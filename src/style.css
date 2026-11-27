@@ -180,10 +180,10 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 @keyframes dash{to{stroke-dashoffset:-12}}
 
 /* 가방 요약 */
-.bag-stats{display:none;gap:0;padding:0 12px 10px}
+.bag-stats{display:none;gap:0;padding:8px 12px 14px;border-top:1px solid rgba(201,162,39,.1);margin-top:2px}
 .bag-stat{display:flex;flex-direction:column;gap:1px;padding:0 14px;border-left:1px solid rgba(201,162,39,.16)}
 .bag-stat:first-child{border-left:none;padding-left:0}
-.bag-stat span{font-size:9.5px;letter-spacing:.06em;color:var(--dim)}
+.bag-stat span{font-size:10px;letter-spacing:.06em;color:var(--muted);opacity:.85;white-space:nowrap}
 .bag-stat b{font-size:15px;color:var(--ivory);font-variant-numeric:tabular-nums;line-height:1.2}
 .bag-stat b em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:1px}
 
