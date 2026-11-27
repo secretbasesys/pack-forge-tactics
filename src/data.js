@@ -1,0 +1,439 @@
+/* 백팩 포지 택틱스 — 데이터 계층 */
+(function (global) {
+  'use strict';
+
+  const TAGS = {
+    weapon: '무기', shield: '방패', armor: '방어구',
+    potion: '물약', food: '음식', gem: '보석', rune: '룬'
+  };
+
+  const RARITY = {
+    common: { name: '일반', color: '#b9ab92' },
+    rare: { name: '고급', color: '#6fa8d8' },
+    epic: { name: '영웅', color: '#b07de0' },
+    legendary: { name: '전설', color: '#e2a33c' },
+    mythic: { name: '신화', color: '#e0524a' }
+  };
+
+  const TAG_COLORS = {
+    weapon: '#d98552', shield: '#8fb0d0', armor: '#a9a9a9',
+    potion: '#7fce8a', food: '#c9a86a', gem: '#b07de0', rune: '#e0a04a'
+  };
+  const DIRS = ['N', 'E', 'S', 'W'];
+  const DIR_KO = { N: '위', E: '오른쪽', S: '아래', W: '왼쪽' };
+  const DELTA = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+
+  /* ── 아이템 ──────────────────────────────────────────────
+     stats: dmg(피해) cd(쿨다운 초) st(스태미나) block(방어도) heal(회복)
+            maxHp, regen(초당), mana, stun(초)
+     stars: dir 방향 이웃의 tag 가 맞으면 발동.
+            to:'self' → 이 아이템 강화, to:'other' → 그 이웃 강화
+     effect 키: speed(공속+), dmg(공격력+), crit, poison, burn, bleed,
+               block, maxHp, regen, lifesteal, mana, stRegen, gold, pierce
+  */
+  const ITEMS = {
+    /* ── 무기 ── */
+    rust_sword: {
+      name: '철검', tag: 'weapon', rarity: 'common', price: 3, w: 1, h: 1,
+      stats: { dmg: 8, cd: 1.4, st: 8 },
+      stars: [{ dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.10 }, label: '공격속도 +10%' }],
+      desc: '모루에서 막 벼려낸 검. 옆에 무기가 있으면 손이 빨라진다.',
+      flavor: '날은 아직 뜨겁다.'
+    },
+    dagger: {
+      name: '단검', tag: 'weapon', rarity: 'common', price: 2, w: 1, h: 1,
+      stats: { dmg: 4, cd: 0.8, st: 5 },
+      stars: [{ dir: 'S', tag: 'gem', to: 'self', effect: { crit: 0.12 }, label: '치명타 +12%' }],
+      desc: '짧고 빠르다. 보석을 아래에 두면 급소를 노린다.',
+      flavor: '한 번에 끝내라.'
+    },
+    axe: {
+      name: '전투도끼', tag: 'weapon', rarity: 'common', price: 5, w: 2, h: 1,
+      stats: { dmg: 14, cd: 2.2, st: 12 },
+      stars: [{ dir: 'W', tag: 'food', to: 'self', effect: { dmg: 3 }, label: '공격력 +3' }],
+      desc: '무겁지만 한 방이 크다. 음식 곁에 두면 배가 불러 더 세진다.',
+      flavor: '나무도 갑옷도 한 몸이다.'
+    },
+    spear: {
+      name: '장창', tag: 'weapon', rarity: 'rare', price: 6, w: 3, h: 1,
+      stats: { dmg: 10, cd: 1.6, st: 10 },
+      stars: [{ dir: 'N', tag: 'weapon', to: 'self', effect: { dmg: 2, pierce: 0.5 }, label: '공격력 +2, 방어 관통' }],
+      desc: '길게 뻗어 방어도를 절반 무시한다. 무기와 나란히 두면 더 길어진다.',
+      flavor: '닿지 않을 적은 없다.'
+    },
+    bow: {
+      name: '사냥꾼의 활', tag: 'weapon', rarity: 'rare', price: 5, w: 2, h: 1,
+      stats: { dmg: 5, cd: 0.9, st: 7 },
+      stars: [{ dir: 'S', tag: 'potion', to: 'self', effect: { speed: 0.12 }, label: '공격속도 +12%' }],
+      desc: '연사가 빠르다. 물약을 아래에 두면 시위가 더 빨리 튕긴다.',
+      flavor: '숨을 고르고, 쏘아라.'
+    },
+    hammer: {
+      name: '대장간 망치', tag: 'weapon', rarity: 'epic', price: 8, w: 2, h: 2,
+      stats: { dmg: 21, cd: 2.8, st: 16 },
+      stars: [{ dir: 'E', tag: 'rune', to: 'self', effect: { burn: 2 }, label: '화상 2 부여' }],
+      desc: '모루를 두드리던 망치. 룬 옆에서 불을 머금는다.',
+      flavor: '쇠는 두들겨야 산다.'
+    },
+    staff: {
+      name: '룬 지팡이', tag: 'weapon', rarity: 'rare', price: 7, w: 3, h: 1,
+      stats: { dmg: 12, cd: 1.8, st: 10, mana: 1 },
+      stars: [{ dir: 'N', tag: 'gem', to: 'self', effect: { mana: 1 }, label: '마나 +1' }],
+      desc: '마나가 쌓일수록 피해가 커진다. 위에 보석을 두면 더 빨리 찬다.',
+      flavor: '룬이 스스로 빛난다.'
+    },
+
+    /* ── 방패·방어구 ── */
+    buckler: {
+      name: '소형 방패', tag: 'shield', rarity: 'common', price: 2, w: 1, h: 1,
+      stats: { block: 5 },
+      stars: [{ dir: 'N', tag: 'weapon', to: 'self', effect: { block: 2 }, label: '방어도 +2' }],
+      desc: '가볍게 막아낸다. 위에 무기를 세우면 더 단단해진다.',
+      flavor: '정면은 내가 맡는다.'
+    },
+    tower_shield: {
+      name: '철벽 방패', tag: 'shield', rarity: 'epic', price: 9, w: 2, h: 2,
+      stats: { block: 14 },
+      stars: [{ dir: 'E', tag: 'armor', to: 'self', effect: { block: 5 }, label: '방어도 +5' }],
+      desc: '몸을 통째로 가리는 방패. 갑옷과 나란히 두면 벽이 된다.',
+      flavor: '한 발짝도 내주지 않는다.'
+    },
+    chain_mail: {
+      name: '사슬 갑옷', tag: 'armor', rarity: 'common', price: 4, w: 2, h: 2,
+      stats: { block: 8, maxHp: 20 },
+      stars: [],
+      desc: '체력과 방어도를 함께 올린다.',
+      flavor: '고리의 수만큼 버틴다.'
+    },
+    gauntlet: {
+      name: '강철 건틀릿', tag: 'armor', rarity: 'common', price: 3, w: 1, h: 1,
+      stats: { block: 3 },
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { dmg: 2 }, label: '그 무기 공격력 +2' }],
+      desc: '왼쪽의 무기를 단단히 쥐여 준다.',
+      flavor: '쥔 손을 믿어라.'
+    },
+
+    /* ── 물약 ── */
+    potion_red: {
+      name: '치유 물약', tag: 'potion', rarity: 'common', price: 3, w: 1, h: 1,
+      stats: { heal: 30 },
+      stars: [{ dir: 'N', tag: 'food', to: 'self', effect: { heal: 10 }, label: '회복량 +10' }],
+      desc: '한 번 사용하면 빈다. 위에 음식을 두면 더 많이 회복한다.',
+      flavor: '쓰라리지만 살아난다.'
+    },
+    potion_blue: {
+      name: '마나 물약', tag: 'potion', rarity: 'common', price: 3, w: 1, h: 1,
+      stats: { mana: 2, st: 25 },
+      stars: [{ dir: 'E', tag: 'rune', to: 'self', effect: { mana: 1 }, label: '마나 +1' }],
+      desc: '마나를 채우고 스태미나를 25 회복한다.',
+      flavor: '차가운 것이 목을 타고 내린다.'
+    },
+    potion_green: {
+      name: '독 물약', tag: 'potion', rarity: 'common', price: 3, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'S', tag: 'weapon', to: 'other', effect: { poison: 2 }, label: '그 무기에 중독 부여' }],
+      desc: '아래의 무기에 중독을 바른다.',
+      flavor: '한 방울이면 충분하다.'
+    },
+
+    /* ── 음식 ── */
+    bread: {
+      name: '호밀 빵', tag: 'food', rarity: 'common', price: 2, w: 1, h: 1,
+      stats: { maxHp: 18, regen: 0.5 },
+      stars: [],
+      desc: '최대 체력 18, 초당 재생 0.5.',
+      flavor: '딱딱하지만 든든하다.'
+    },
+    meat: {
+      name: '구운 고기', tag: 'food', rarity: 'rare', price: 4, w: 1, h: 1,
+      stats: { maxHp: 25 },
+      stars: [{ dir: 'N', tag: 'weapon', to: 'self', effect: { lifesteal: 1 }, label: '흡혈 1' }],
+      desc: '최대 체력 25. 위의 무기에 흡혈을 준다.',
+      flavor: '기름이 떨어진다.'
+    },
+    herb: {
+      name: '약초', tag: 'food', rarity: 'common', price: 2, w: 1, h: 1,
+      stats: { regen: 1.2 },
+      stars: [],
+      desc: '초당 재생 1.2.',
+      flavor: '숲의 냄새가 난다.'
+    },
+
+    /* ── 보석 ── */
+    ruby: {
+      name: '루비', tag: 'gem', rarity: 'rare', price: 4, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { dmg: 3 }, label: '그 무기 공격력 +3' }],
+      desc: '왼쪽 무기에 화염의 힘을 준다.',
+      flavor: '안에서 불이 산다.'
+    },
+    sapphire: {
+      name: '사파이어', tag: 'gem', rarity: 'rare', price: 4, w: 1, h: 1,
+      stats: { mana: 1 },
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { mana: 1 }, label: '그 무기 마나 +1' }],
+      desc: '마나 1. 왼쪽 무기에 마나를 흘려보낸다.',
+      flavor: '바다가 굳으면 이렇다.'
+    },
+    topaz: {
+      name: '토파즈', tag: 'gem', rarity: 'rare', price: 4, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { speed: 0.08 }, label: '그 무기 공속 +8%' }],
+      desc: '왼쪽 무기의 손을 빠르게 한다.',
+      flavor: '번개가 잠든 돌.'
+    },
+
+    /* ── 룬 ── */
+    rune_fire: {
+      name: '화염 룬', tag: 'rune', rarity: 'rare', price: 5, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { burn: 2 }, label: '그 무기에 화상 2' }],
+      desc: '왼쪽 무기의 공격에 화상을 묻힌다.',
+      flavor: '돌이 타들어 간다.'
+    },
+    rune_frost: {
+      name: '서리 룬', tag: 'rune', rarity: 'rare', price: 5, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { slow: 0.08 }, label: '그 무기에 냉기 부여' }],
+      desc: '왼쪽 무기의 적을 늦춘다.',
+      flavor: '숨이 얼어붙는다.'
+    },
+    rune_blood: {
+      name: '피의 룬', tag: 'rune', rarity: 'epic', price: 6, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { bleed: 2 }, label: '그 무기에 출혈 2' }],
+      desc: '왼쪽 무기의 공격에 출혈을 더한다.',
+      flavor: '상처가 아물지 않는다.'
+    },
+
+    /* ── 기타 ── */
+    whetstone: {
+      name: '숫돌', tag: 'food', rarity: 'common', price: 2, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'E', tag: 'weapon', to: 'other', effect: { dmg: 2 }, label: '그 무기 공격력 +2' }],
+      desc: '오른쪽 무기를 갈아 준다. 합성 재료로도 쓴다.',
+      flavor: '날은 갈수록 밝아진다.'
+    },
+    bomb: {
+      name: '화염병', tag: 'potion', rarity: 'rare', price: 3, w: 1, h: 1,
+      stats: { dmg: 25, cd: 999, st: 0, once: true },
+      stars: [{ dir: 'S', tag: 'weapon', to: 'self', effect: { dmg: 3 }, label: '공격력 +3' }],
+      desc: '전투 시작 직후 한 번만 터진다.',
+      flavor: '던지고 뒤로 물러나.'
+    },
+    lantern: {
+      name: '등불', tag: 'gem', rarity: 'common', price: 2, w: 1, h: 1,
+      stats: { crit: 0.08 },
+      stars: [],
+      desc: '치명타 +8%.',
+      flavor: '어둠 속에서도 급소가 보인다.'
+    },
+    bell: {
+      name: '전쟁 종', tag: 'rune', rarity: 'epic', price: 6, w: 1, h: 1,
+      stats: { stun: 1.2 },
+      stars: [{ dir: 'S', tag: 'weapon', to: 'self', effect: { speed: 0.08 }, label: '공격속도 +8%' }],
+      desc: '전투 시작 시 적을 1.2초 기절시킨다.',
+      flavor: '울리면 누구나 멈춘다.'
+    },
+
+    /* ── 합성: 1단계 ── */
+    hero_sword: {
+      name: '영웅검', tag: 'weapon', rarity: 'epic', price: 12, w: 1, h: 1,
+      stats: { dmg: 15, cd: 1.3, st: 9 },
+      stars: [{ dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.10, dmg: 2 }, label: '공속 +10%, 공격력 +2' }],
+      desc: '숫돌로 벼려낸 철검. 날이 훨씬 밝다.',
+      flavor: '이름을 얻을 자격이 있다.'
+    },
+    flame_greatsword: {
+      name: '화염 대검', tag: 'weapon', rarity: 'epic', price: 16, w: 2, h: 2,
+      stats: { dmg: 26, cd: 2.0, st: 14 },
+      stars: [{ dir: 'W', tag: 'food', to: 'self', effect: { dmg: 3 }, label: '공격력 +3' }],
+      desc: '도끼와 화염 룬이 하나가 되었다. 타격마다 화상 3.',
+      flavor: '쇠가 스스로 타오른다.'
+    },
+    frost_shield: {
+      name: '서리 방패', tag: 'shield', rarity: 'epic', price: 16, w: 2, h: 2,
+      stats: { block: 20 },
+      stars: [{ dir: 'E', tag: 'armor', to: 'self', effect: { block: 5 }, label: '방어도 +5' }],
+      desc: '맞을 때마다 적을 늦춘다.',
+      flavor: '부딪히는 순간 얼어붙는다.'
+    },
+    venom_dagger: {
+      name: '독니 단검', tag: 'weapon', rarity: 'epic', price: 12, w: 1, h: 1,
+      stats: { dmg: 7, cd: 0.7, st: 5, poison: 3 },
+      stars: [{ dir: 'S', tag: 'gem', to: 'self', effect: { crit: 0.12 }, label: '치명타 +12%' }],
+      desc: '타격마다 중독 3을 쌓는다.',
+      flavor: '아주 작은 상처면 된다.'
+    },
+    holy_relic: {
+      name: '성수', tag: 'potion', rarity: 'epic', price: 12, w: 1, h: 1,
+      stats: { heal: 50, regen: 1.5 },
+      stars: [{ dir: 'N', tag: 'food', to: 'self', effect: { heal: 15 }, label: '회복량 +15' }],
+      desc: '회복 50, 초당 재생 1.5.',
+      flavor: '축복은 마시는 것이다.'
+    },
+    rune_staff: {
+      name: '대현자의 지팡이', tag: 'weapon', rarity: 'legendary', price: 18, w: 3, h: 1,
+      stats: { dmg: 18, cd: 1.6, st: 10, mana: 2, magic: true },
+      stars: [{ dir: 'N', tag: 'gem', to: 'self', effect: { mana: 1 }, label: '마나 +1' }],
+      desc: '마나가 쌓일수록 피해가 커지는 마법 무기.',
+      flavor: '별이 손끝에서 돈다.'
+    },
+    rune_armor: {
+      name: '룬 갑주', tag: 'armor', rarity: 'epic', price: 14, w: 2, h: 2,
+      stats: { block: 12, maxHp: 30, thorns: 4 },
+      stars: [],
+      desc: '방어도 12, 최대 체력 30, 공격받으면 4 반사.',
+      flavor: '갑옷이 스스로 불을 뿜는다.'
+    },
+    hunter_bow: {
+      name: '폭풍의 활', tag: 'weapon', rarity: 'epic', price: 14, w: 2, h: 1,
+      stats: { dmg: 8, cd: 0.6, st: 6 },
+      stars: [{ dir: 'S', tag: 'potion', to: 'self', effect: { speed: 0.12 }, label: '공격속도 +12%' }],
+      desc: '번개를 시위에 걸었다. 초당 피해가 압도적이다.',
+      flavor: '한 번의 폭풍.'
+    },
+    blood_hammer: {
+      name: '피의 망치', tag: 'weapon', rarity: 'legendary', price: 20, w: 2, h: 2,
+      stats: { dmg: 28, cd: 2.6, st: 16, bleed: 3 },
+      stars: [{ dir: 'E', tag: 'rune', to: 'self', effect: { burn: 2 }, label: '화상 2 부여' }],
+      desc: '타격마다 출혈 3. 룬 옆에서 불까지 붙는다.',
+      flavor: '적힌 이름은 지워진다.'
+    },
+    hero_longsword: {
+      name: '영웅 장검', tag: 'weapon', rarity: 'legendary', price: 24, w: 2, h: 1,
+      stats: { dmg: 23, cd: 1.4, st: 10 },
+      stars: [{ dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.12, dmg: 3 }, label: '공속 +12%, 공격력 +3' }],
+      desc: '두 번 벼려 완성된 장검. 균형이 완벽하다.',
+      flavor: '날카로움의 끝.'
+    },
+
+    /* ── 합성: 2단계 (신화) ── */
+    abyss_blade: {
+      name: '심연의 대검', tag: 'weapon', rarity: 'mythic', price: 40, w: 2, h: 2,
+      stats: { dmg: 38, cd: 1.8, st: 14, burn: 2, bleed: 2 },
+      stars: [{ dir: 'W', tag: 'rune', to: 'self', effect: { dmg: 5 }, label: '공격력 +5' }],
+      desc: '심연이 깃든 검. 화상과 출혈을 함께 남긴다.',
+      flavor: '들고 있는 것만으로 어둠이 자란다.'
+    },
+    eternal_shield: {
+      name: '영겁의 방패', tag: 'shield', rarity: 'mythic', price: 40, w: 2, h: 2,
+      stats: { block: 30, thorns: 8 },
+      stars: [{ dir: 'E', tag: 'armor', to: 'self', effect: { block: 8 }, label: '방어도 +8' }],
+      desc: '방어도 30, 피격 시 8 반사. 사실상 무너지지 않는다.',
+      flavor: '태양이 방패 뒤에 숨었다.'
+    }
+  };
+
+  /* ── 합성 레시피 ── */
+  const RECIPES = [
+    { a: 'rust_sword', b: 'whetstone', into: 'hero_sword' },
+    { a: 'hero_sword', b: 'whetstone', into: 'hero_longsword' },
+    { a: 'axe', b: 'rune_fire', into: 'flame_greatsword' },
+    { a: 'tower_shield', b: 'rune_frost', into: 'frost_shield' },
+    { a: 'dagger', b: 'potion_green', into: 'venom_dagger' },
+    { a: 'potion_red', b: 'herb', into: 'holy_relic' },
+    { a: 'staff', b: 'sapphire', into: 'rune_staff' },
+    { a: 'chain_mail', b: 'rune_fire', into: 'rune_armor' },
+    { a: 'bow', b: 'topaz', into: 'hunter_bow' },
+    { a: 'hammer', b: 'rune_blood', into: 'blood_hammer' },
+    { a: 'flame_greatsword', b: 'rune_blood', into: 'abyss_blade' },
+    { a: 'frost_shield', b: 'ruby', into: 'eternal_shield' }
+  ];
+
+  /* ── 클래스 ── */
+  const CLASSES = {
+    knight: {
+      name: '강철 기사', art: 'knight', tagline: '버티는 자가 이긴다',
+      hp: 115, gold: 12,
+      desc: '방어도 4당 공격력 +1. 받는 피해 10% 감소.',
+      passive: 'knight',
+      passiveText: '방어도 4당 공격력 +1 · 피해 10% 감소',
+      start: ['rust_sword', 'buckler', 'chain_mail']
+    },
+    alchemist: {
+      name: '비전 연금술사', art: 'alchemist', tagline: '한 병에 판이 뒤집힌다',
+      hp: 125, gold: 14,
+      desc: '물약 효과 +50%, 물약을 쓰면 마나 +2. 마나 3당 마법 피해 +20%.',
+      passive: 'alchemist',
+      passiveText: '물약 효과 +50% · 물약 사용 시 마나 +2 · 마나 3당 마법 피해 +20%',
+      start: ['staff', 'dagger', 'potion_blue', 'potion_red']
+    },
+    assassin: {
+      name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
+      hp: 90, gold: 14,
+      desc: '치명타 시 출혈 2 부여, 18% 확률로 피한다. 전투 시작 3초간 공격속도 +40%.',
+      passive: 'assassin',
+      passiveText: '치명타 시 출혈 2 · 개전 3초 공속 +40% · 회피 18%',
+      start: ['dagger', 'potion_green', 'topaz']
+    }
+  };
+
+  /* ── 유물 ── */
+  const RELICS = [
+    { id: 'breath', art: 'relic_breath', name: '대장장이의 숨결', desc: '모든 무기 쿨다운 -8%', effect: { cdMul: 0.92 } },
+    { id: 'greed', art: 'relic_greed', name: '탐욕의 동전', desc: '상점마다 골드 +3', effect: { gold: 3 } },
+    { id: 'heart', art: 'relic_heart', name: '강철 심장', desc: '최대 체력 +25', effect: { maxHp: 25 } },
+    { id: 'notes', art: 'relic_notes', name: '연금술 노트', desc: '물약 효과 +50%', effect: { potionMul: 1.5 } },
+    { id: 'sigil', art: 'relic_sigil', name: '룬 각인', desc: '룬 시너지 효과 2배', effect: { runeMul: 2 } },
+    { id: 'anvil', art: 'relic_anvil', name: '모루의 축복', desc: '합성 시 최대 체력 +10', effect: { forgeHp: 10 } },
+    { id: 'thrift', art: 'relic_thrift', name: '짠돌이 장부', desc: '상점 리롤 첫 2회 무료', effect: { freeReroll: 2 } },
+    { id: 'whet', art: 'relic_whet', name: '갈림의 기억', desc: '무기 공격력 +4', effect: { dmg: 4 } }
+  ];
+
+  /* ── 적 ── */
+  const ENEMIES = {
+    goblin: { name: '고블린 약탈자', art: 'goblin', hp: 62, dmg: 4, cd: 1.5, desc: '주머니를 노린다' },
+    skeleton: { name: '해골 병사', art: 'skeleton', hp: 76, dmg: 5, cd: 1.6, desc: '부서져도 검을 놓지 않는다' },
+    spider: { name: '동굴 거미', art: 'spider', hp: 66, dmg: 3, cd: 1.1, poison: 2, desc: '거미줄에 중독이 묻어 있다' },
+    orc: { name: '오크 투사', art: 'orc', hp: 85, dmg: 8, cd: 2.0, desc: '한 방이 무겁다' },
+    wolf: { name: '굶주린 늑대', art: 'wolf', hp: 72, dmg: 5, cd: 1.2, desc: '빠르게 물어뜯는다' },
+    cultist: { name: '화염 광신도', art: 'cultist', hp: 84, dmg: 6, cd: 1.7, burn: 2, desc: '향로에서 불이 뿜어져 나온다' },
+    gargoyle: { name: '석상 가고일', art: 'gargoyle', hp: 95, dmg: 6, cd: 1.9, armor: 6, desc: '돌 피부가 칼을 튕긴다' },
+    golem: { name: '강철 골렘', art: 'golem', hp: 140, dmg: 9, cd: 2.2, armor: 10, elite: true, desc: '용광로가 심장처럼 뛴다' },
+    tyrant: { name: '모루 폭군', art: 'tyrant', hp: 150, dmg: 9, cd: 1.9, armor: 6, boss: true, desc: '불꽃을 두른 거인', enrage: true },
+    mushroom: { name: '포자 주술사', art: 'mushroom', hp: 92, dmg: 5, cd: 1.8, poison: 3, desc: '숨을 들이마시면 안 된다' },
+    armor: { name: '빈 갑옷', art: 'armor', hp: 112, dmg: 7, cd: 1.8, armor: 8, desc: '안이 비어 있는데도 걷는다' },
+    wraith: { name: '망령', art: 'wraith', hp: 100, dmg: 6, cd: 1.4, bleed: 1, desc: '차가운 손이 스친다' },
+    troll: { name: '동굴 트롤', art: 'troll', hp: 130, dmg: 10, cd: 2.4, desc: '뼈로 만든 몽둥이' },
+    witch: { name: '혈마녀', art: 'witch', hp: 106, dmg: 7, cd: 1.6, bleed: 2, desc: '바늘은 피를 기억한다' },
+    drake: { name: '녹아내린 비룡', art: 'drake', hp: 210, dmg: 11, cd: 1.8, burn: 3, boss: true, desc: '날개가 용암으로 붉다' },
+    ashking: { name: '재의 왕', art: 'ashking', hp: 330, dmg: 12, cd: 1.7, armor: 10, bleed: 2, boss: true, desc: '모든 모루의 주인' }
+  };
+
+  /* ── 막 구성 ── */
+  const ACTS = [
+    {
+      name: '제1막 · 고블린 야영지', sub: '잿더미 위의 첫 모루',
+      waves: [
+        { type: 'normal', enemies: ['goblin', 'spider'] },
+        { type: 'normal', enemies: ['skeleton', 'wolf'] },
+        { type: 'elite', enemies: ['orc'] },
+        { type: 'boss', enemies: ['tyrant'] }
+      ]
+    },
+    {
+      name: '제2막 · 잿불 광산', sub: '용광로가 숨 쉬는 곳',
+      waves: [
+        { type: 'normal', enemies: ['cultist', 'mushroom'] },
+        { type: 'normal', enemies: ['armor', 'wraith'] },
+        { type: 'elite', enemies: ['golem'] },
+        { type: 'boss', enemies: ['drake'] }
+      ]
+    },
+    {
+      name: '제3막 · 재의 왕좌', sub: '마지막 불씨',
+      waves: [
+        { type: 'normal', enemies: ['witch', 'gargoyle'] },
+        { type: 'normal', enemies: ['troll', 'wraith'] },
+        { type: 'elite', enemies: ['golem', 'witch'] },
+        { type: 'boss', enemies: ['ashking'] }
+      ]
+    }
+  ];
+
+  global.PF = global.PF || {};
+  global.PF.asset = id => 'assets/' + id + '.webp';
+  Object.assign(global.PF, {
+    TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS
+  });
+})(window);

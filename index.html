@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#100b07">
+<title>백팩 포지 택틱스</title>
+<meta name="description" content="가방 한 채로 모루의 시련을 통과하는 그리드 시너지 오토배틀러">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23241a12'/%3E%3Cpath d='M8 12h16v4H8z' fill='%23c9a227'/%3E%3Cpath d='M11 16h10l-2 7h-6z' fill='%23c9a227'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 타이틀 -->
+  <section class="screen title-screen active" id="scr-title">
+    <div class="title-bg"></div>
+    <div class="title-vignette"></div>
+    <div class="title-inner">
+      <svg class="crest" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" opacity=".5"/>
+        <circle cx="32" cy="32" r="24" opacity=".25"/>
+        <path d="M18 22h28c1.6 0 2.4 1.8 1.4 3.1L44 29.5H20l-3.4-4.4C15.6 23.8 16.4 22 18 22z" fill="currentColor" opacity=".28"/>
+        <path d="M25 29.5h14v6.5c0 3.2-3.1 5.5-7 5.5s-7-2.3-7-5.5v-6.5z" fill="currentColor" opacity=".12"/>
+        <path d="M13 44h38M19 50h26" opacity=".8"/>
+        <path d="M32 8v8M32 48v8" opacity=".35"/>
+      </svg>
+      <h1 class="game-title">백팩 포지<em>택틱스</em></h1>
+      <p class="game-sub">PACK FORGE TACTICS</p>
+      <div class="title-menu">
+        <button class="btn primary" data-act="new">새로운 여정</button>
+        <button class="btn" data-act="continue" id="btn-continue">이어하기</button>
+        <button class="btn ghost" data-act="codex">도감</button>
+        <button class="btn ghost" data-act="records">기록</button>
+      </div>
+      <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
+      <p class="title-record" id="title-record"></p>
+    </div>
+  </section>
+
+  <!-- 클래스 선택 -->
+  <section class="screen class-screen" id="scr-class">
+    <div class="class-head">
+      <h2>모험자를 고르세요</h2>
+      <p>가방의 모양도, 손버릇도 모두 다릅니다</p>
+    </div>
+    <div class="class-list" id="class-list"></div>
+    <div style="display:flex;justify-content:center;margin-top:14px">
+      <button class="btn ghost" data-act="back-title" style="min-width:140px">돌아가기</button>
+    </div>
+  </section>
+
+  <!-- 상점 -->
+  <section class="screen shop-screen" id="scr-shop">
+    <header class="topbar">
+      <div class="tb-chip gold"><span style="color:#c9a227">◈</span><b id="tb-gold" class="num">0</b></div>
+      <div class="tb-sep"></div>
+      <div class="tb-chip"><span style="color:#d6394a">♥</span><b id="tb-hp" class="num">0</b><span id="tb-hpmax" class="num" style="font-size:11px">/0</span>
+        <div class="hp-mini"><i id="tb-hpbar"></i></div></div>
+      <div class="tb-sep"></div>
+      <div class="tb-chip"><span id="tb-bag" class="num">4×4</span></div>
+      <button class="tb-chip relic-chip" id="tb-relics" style="display:none">◆ 유물 <b class="num">0</b></button>
+      <button class="icon-btn" id="btn-sound" title="소리">♪</button>
+      <div class="tb-round">
+        <div class="act" id="tb-act">제1막</div>
+        <div class="wave" id="tb-wave">1 / 4 웨이브</div>
+      </div>
+    </header>
+
+    <div class="shop-main">
+      <div class="left-col">
+        <div class="panel bag-panel">
+          <div class="panel-head">
+            <h2>가방</h2>
+            <span class="meta" id="bag-meta">4 × 4 · 16칸</span>
+            <button class="btn small" id="btn-expand" style="margin-left:auto">배낭 확장</button>
+          </div>
+          <div class="grid-wrap" id="grid-wrap">
+            <div class="grid" id="grid"></div>
+            <svg id="synergy-svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffe9a8"/>
+                  <stop offset="60%" stop-color="#f0b93c"/>
+                  <stop offset="100%" stop-color="#c07d15"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="bag-stats" id="bag-stats"></div>
+        </div>
+        <div class="storage-inline">
+          <span class="storage-label">보관함</span>
+          <div class="storage" id="storage"></div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="panel shop-panel">
+          <div class="panel-head">
+            <h2>모루 상점</h2>
+            <button class="btn small" id="btn-reroll" style="margin-left:auto">리롤 1골드</button>
+          </div>
+          <div class="shop-cards" id="shop-cards"></div>
+          <div class="forge-strip" id="forge-strip"></div>
+        </div>
+        <div class="panel enemy-panel" id="enemy-panel"></div>
+        <div class="panel recipes-panel" id="recipe-panel"></div>
+        <div class="panel detail-panel" id="detail"></div>
+      </div>
+    </div>
+
+    <footer class="bottom-bar">
+      <div class="run-hint" id="run-hint"></div>
+      <button class="btn primary big" id="btn-fight" style="flex:0 0 auto;min-width:132px">전투 시작</button>
+    </footer>
+  </section>
+
+  <!-- 전투 -->
+  <section class="screen battle-screen" id="scr-battle">
+    <div class="bt-head">
+      <div class="bt-round" id="bt-round"><span>제1막</span> · 1/4</div>
+      <div class="bt-speeds">
+        <button class="speed-btn on" data-sp="1">1×</button>
+        <button class="speed-btn" data-sp="2">2×</button>
+        <button class="speed-btn" data-sp="4">4×</button>
+        <button class="icon-btn" id="btn-bt-sound" style="width:30px;height:30px;margin-left:4px">♪</button>
+      </div>
+    </div>
+    <div class="bt-stage" id="bt-stage">
+      <div class="bt-bg"></div>
+      <div class="fighter player" id="fp">
+        <div class="portrait"><img alt=""></div>
+        <div class="plate">
+          <div class="f-name"></div>
+          <div class="f-hpbar"><div class="post-hp"></div><div class="hp-fill"></div><div class="hp-text num"></div></div>
+          <div class="f-sub"></div>
+        </div>
+      </div>
+      <div class="bt-center">
+        <div class="bt-timer num" id="bt-timer">0.0</div>
+        <div class="bt-vs">VS</div>
+      </div>
+      <div class="fighter enemy" id="fe">
+        <div class="portrait"><img alt=""></div>
+        <div class="plate">
+          <div class="f-name"></div>
+          <div class="f-hpbar"><div class="post-hp"></div><div class="hp-fill"></div><div class="hp-text num"></div></div>
+          <div class="f-sub"></div>
+        </div>
+      </div>
+      <div class="bt-result" id="bt-result"></div>
+    </div>
+    <div class="bt-slots">
+      <div class="slot-row" id="slots-p"></div>
+      <div class="slot-row" id="slots-e"></div>
+    </div>
+    <div class="bt-log" id="bt-log"></div>
+  </section>
+
+  <!-- 보상 -->
+  <section class="screen reward-screen" id="scr-reward">
+    <div class="reward-head">
+      <div class="reward-eyebrow">보스 격파</div>
+      <h2 id="reward-title">모루가 빛난다</h2>
+      <p id="reward-sub">유물 하나를 골라 가방에 새기세요</p>
+      <div class="reward-rule"></div>
+    </div>
+    <div class="relic-list" id="relic-list"></div>
+    <div class="reward-gold" id="reward-gold"></div>
+    <div class="reward-tip">고른 유물은 이번 여정이 끝날 때까지 유지됩니다</div>
+  </section>
+
+  <!-- 도감 -->
+  <section class="screen codex-screen" id="scr-codex">
+    <div class="codex-head">
+      <h2>도감</h2>
+      <div class="codex-tabs">
+        <button class="btn small on" data-cx="items" id="cx-tab-items">아이템</button>
+        <button class="btn small ghost" data-cx="recipes" id="cx-tab-recipes">합성</button>
+        <button class="btn small ghost" id="btn-codex-close">닫기</button>
+      </div>
+    </div>
+    <div class="codex-scroll" id="codex-scroll"></div>
+  </section>
+
+  <!-- 엔딩 -->
+  <section class="screen end-screen" id="scr-end">
+    <div class="end-inner">
+      <div class="end-badge" id="end-badge">여정의 끝</div>
+      <img class="end-portrait" id="end-portrait" alt="" src="">
+      <h2 id="end-title">심연이 닫혔다</h2>
+      <p class="sub" id="end-sub"></p>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="end-actions">
+        <button class="btn primary" data-act="new">다시 도전</button>
+        <button class="btn ghost" data-act="title">타이틀로</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toasts"></div>
+  <div class="modal" id="modal"><div class="panel modal-box" id="modal-box"></div></div>
+</div>
+<script src="src/data.js"></script>
+<script src="src/grid.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/battle.js"></script>
+<script src="src/battleview.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>

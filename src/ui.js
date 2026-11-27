@@ -1,0 +1,1141 @@
+/* 백팩 포지 택틱스 — 화면 제어 */
+(function (global) {
+  'use strict';
+  const PF = global.PF;
+  const { ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS, RARITY, TAGS, DIR_KO, TAG_COLORS } = PF;
+  const G = PF.grid;
+  const A = PF.audio;
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const won = n => n.toLocaleString('ko-KR');
+
+  const SAVE_KEY = 'pft.run.v1';
+  const META_KEY = 'pft.meta.v1';
+
+  const S = {
+    screen: 'title', run: null, sel: null, cell: 44,
+    meta: { codex: {}, recipes: {}, history: [], sound: true },
+    drag: null
+  };
+
+  /* ── 저장 ─────────────────────────────────── */
+  function loadMeta() {
+    try {
+      const raw = localStorage.getItem(META_KEY);
+      if (raw) Object.assign(S.meta, JSON.parse(raw));
+    } catch (e) {}
+  }
+  function saveMeta() {
+    try { localStorage.setItem(META_KEY, JSON.stringify(S.meta)); } catch (e) {}
+  }
+  function saveRun() {
+    try {
+      if (S.run) localStorage.setItem(SAVE_KEY, JSON.stringify(S.run));
+      else localStorage.removeItem(SAVE_KEY);
+    } catch (e) {}
+  }
+  function loadRun() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  /* ── 토스트 ───────────────────────────────── */
+  let toastN = 0;
+  function toast(msg, kind) {
+    const box = $('#toasts');
+    const d = document.createElement('div');
+    d.className = 'toast ' + (kind || '');
+    d.innerHTML = msg;
+    box.appendChild(d);
+    toastN++;
+    setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, 2000);
+    setTimeout(() => { d.remove(); toastN--; }, 2350);
+    while (box.children.length > 3) box.firstChild.remove();
+  }
+
+  /* ── 화면 전환 ────────────────────────────── */
+  function show(id) {
+    S.screen = id;
+    $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + id));
+    if (id !== 'shop') closeDetail();
+    window.scrollTo(0, 0);
+  }
+
+  function modal(html, onClose) {
+    const m = $('#modal');
+    $('#modal-box').innerHTML = html;
+    m.classList.add('show');
+    m.onclick = e => { if (e.target === m) { m.classList.remove('show'); if (onClose) onClose(); } };
+    const closeBtn = $('#modal-box').querySelector('[data-close]');
+    if (closeBtn) closeBtn.onclick = () => { m.classList.remove('show'); if (onClose) onClose(); };
+  }
+  function closeModal() { $('#modal').classList.remove('show'); }
+
+  /* ── 아이템 발견 ──────────────────────────── */
+  function discover(id) {
+    if (!S.meta.codex[id]) { S.meta.codex[id] = 1; saveMeta(); }
+  }
+  function discoverRecipe(id) {
+    if (!S.meta.recipes[id]) { S.meta.recipes[id] = 1; saveMeta(); }
+  }
+
+  /* ── 런 상태 ──────────────────────────────── */
+  function maxHpOf(run) {
+    let hp = CLASSES[run.cls].hp;
+    for (const it of run.items) hp += (ITEMS[it.id].stats.maxHp || 0);
+    for (const r of run.relics) {
+      const rel = RELICS.find(x => x.id === r);
+      if (rel && rel.effect.maxHp) hp += rel.effect.maxHp;
+    }
+    return hp;
+  }
+  function relicFx(run) {
+    const e = { gold: 0, freeReroll: 0 };
+    for (const r of run.relics) {
+      const rel = RELICS.find(x => x.id === r);
+      if (!rel) continue;
+      if (rel.effect.gold) e.gold += rel.effect.gold;
+      if (rel.effect.freeReroll) e.freeReroll += rel.effect.freeReroll;
+    }
+    return e;
+  }
+
+  function newRun(clsKey) {
+    const cls = CLASSES[clsKey];
+    const run = {
+      cls: clsKey, act: 1, wave: 1, hp: cls.hp, gold: cls.gold + 2,
+      level: 0, items: [], storage: [], shop: [], locked: [],
+      reroll: 0, relics: [], forgeDone: 0,
+      stats: { battles: 0, wins: 0, goldSpent: 0, forged: 0, dmg: 0, start: Date.now() },
+      enemySeed: Math.floor(Math.random() * 1e6)
+    };
+    for (const id of cls.start) {
+      const uid = G.nextUid();
+      const ap = G.autoPlace(run.items, id, run.level);
+      if (ap) run.items.push({ uid, id, x: ap.x, y: ap.y, rot: ap.rot });
+      else run.storage.push({ uid, id, rot: 0 });
+      discover(id);
+    }
+    return run;
+  }
+
+  /* ── 상점 생성 ────────────────────────────── */
+  const SOLD_BASE = Object.keys(ITEMS).filter(id => !RECIPES.some(r => r.into === id));
+
+  function rarityWeights(p) {
+    return {
+      common: Math.max(14, 86 - p * 7),
+      rare: Math.min(34, 12 + p * 2.4),
+      epic: Math.max(0, Math.min(28, (p - 3) * 5.5)),
+      legendary: Math.max(0, Math.min(18, (p - 7) * 4.5)),
+      mythic: 0
+    };
+  }
+  function pickOne(run, exclude) {
+    const p = (run.act - 1) * 4 + run.wave;
+    const w = rarityWeights(p);
+    const pool = SOLD_BASE.filter(id => !exclude.includes(id));
+    let total = 0;
+    const arr = pool.map(id => {
+      const wt = w[ITEMS[id].rarity] || 0;
+      total += wt;
+      return { id, wt };
+    });
+    let r = Math.random() * total;
+    for (const a of arr) { r -= a.wt; if (r <= 0) return a.id; }
+    return pool[pool.length - 1];
+  }
+  function rollShop(run, count) {
+    const keep = run.shop.filter(s => s.locked && !s.sold);
+    const n = (count || 5) - keep.length;
+    const ids = keep.map(k => k.id);
+    const arr = [];
+    for (let i = 0; i < n; i++) {
+      const id = pickOne(run, ids);
+      ids.push(id);
+      const base = ITEMS[id].price;
+      const sale = Math.random() < 0.12;
+      arr.push({ id, price: sale ? Math.max(1, Math.round(base * 0.6)) : base, sale, locked: false, sold: false });
+    }
+    run.shop = keep.concat(arr);
+    run.reroll = 0;
+  }
+
+  /* ── 상점 화면 렌더 ───────────────────────── */
+  function renderShop() {
+    const run = S.run;
+    if (!run) return;
+    const cls = CLASSES[run.cls];
+    $('#tb-gold').textContent = won(run.gold);
+    const mh = maxHpOf(run);
+    if (run.hp > mh) run.hp = mh;
+    $('#tb-hp').textContent = won(Math.round(run.hp));
+    $('#tb-hpmax').textContent = '/' + won(mh);
+    $('#tb-hpbar').style.width = Math.max(0, Math.min(100, run.hp / mh * 100)) + '%';
+    $('#tb-bag').textContent = G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h;
+    $('#tb-act').textContent = ACTS[run.act - 1].name.split(' · ')[0];
+    $('#tb-wave').textContent = run.wave + ' / 4 웨이브';
+    const rc = $('#tb-relics');
+    if (rc) {
+      if (run.relics.length) {
+        rc.style.display = '';
+        rc.querySelector('b').textContent = run.relics.length;
+        rc.onclick = () => showRelics();
+      } else rc.style.display = 'none';
+    }
+    $('#btn-sound').classList.toggle('on', S.meta.sound);
+    $('#btn-sound').textContent = S.meta.sound ? '♪' : '✕';
+    const u = G.UNLOCKS[run.level];
+    $('#bag-meta').textContent = u.w + ' × ' + u.h + ' · ' + (u.w * u.h) + '칸';
+    const nextCost = G.UNLOCK_COST[run.level + 1];
+    const ex = $('#btn-expand');
+    if (nextCost == null) { ex.style.display = 'none'; }
+    else {
+      ex.style.display = '';
+      ex.textContent = '배낭 확장 ' + nextCost + '골드';
+      ex.disabled = run.gold < nextCost;
+    }
+    const rrCost = rerollCost(run);
+    $('#btn-reroll').textContent = rrCost > 0 ? '리롤 ' + rrCost + '골드' : '리롤 무료';
+    $('#btn-reroll').disabled = rrCost > run.gold;
+
+    renderGrid();
+    renderBagStats();
+    renderStorage();
+    renderShopCards();
+    renderRecipes();
+    renderEnemyPanel();
+    renderForgeStrip();
+    renderDetail();
+    renderHint();
+    layoutCell();
+    saveRun();
+  }
+
+  function rerollCost(run) {
+    const free = relicFx(run).freeReroll;
+    if (run.reroll < free) return 0;
+    return run.reroll < free + 2 ? 1 : 2;
+  }
+
+  function pickEnemy(run) {
+    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    if (!run.nextEnemy || !wave.enemies.includes(run.nextEnemy)) {
+      run.nextEnemy = wave.enemies[Math.floor(Math.random() * wave.enemies.length)];
+    }
+    return run.nextEnemy;
+  }
+
+  function renderEnemyPanel() {
+    const run = S.run;
+    const box = $('#enemy-panel');
+    if (!box) return;
+    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const id = pickEnemy(run);
+    const d = ENEMIES[id];
+    const type = wave.type === 'boss' ? '보스' : wave.type === 'elite' ? '정예' : '일반';
+    const scale = 1 + (run.act - 1) * 0.55 + (run.wave - 1) * 0.10;
+    const hp = Math.round(d.hp * scale);
+    const dmg = Math.round(d.dmg * (1 + (run.act - 1) * 0.35 + (run.wave - 1) * 0.07));
+    const traits = [];
+    if (d.poison) traits.push(`<span class="trait">중독 ${d.poison}</span>`);
+    if (d.burn) traits.push(`<span class="trait">화상 ${d.burn}</span>`);
+    if (d.bleed) traits.push(`<span class="trait">출혈 ${d.bleed}</span>`);
+    if (d.armor) traits.push(`<span class="trait">방어도 ${d.armor}</span>`);
+    if (wave.type !== 'normal') traits.push(`<span class="trait boss">${type}</span>`);
+    box.classList.add('show');
+    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${type} · ${run.wave}/4</span></div>
+      <div class="enemy-body">
+        <img class="enemy-art" src="${PF.asset(d.art)}" alt="">
+        <div>
+          <div class="enemy-name">${d.name}</div>
+          <div class="enemy-desc">${d.desc}</div>
+          <div class="enemy-stats"><span>체력 <b class="num">${hp}</b></span><span>공격 <b class="num">${dmg}</b></span>
+            <span>주기 <b class="num">${d.cd}초</b></span></div>
+          <div class="enemy-traits">${traits.join('')}</div>
+        </div>
+      </div>`;
+  }
+
+  function renderBagStats() {
+    const box = $('#bag-stats');
+    if (!box) return;
+    const run = S.run;
+    const syn = G.synergy(run.items);
+    let dps = 0, block = 0, cdSum = 0, weapons = 0;
+    for (const it of run.items) {
+      const d = ITEMS[it.id];
+      const b = syn.bonus[it.uid] || {};
+      const s = G.baseStats(it.id);
+      block += (s.block || 0) + (b.block || 0);
+      if (s.dmg > 0 && s.cd > 0 && !s.once) {
+        const speed = 1 + (b.speed || 0);
+        dps += (s.dmg + (b.dmg || 0)) / (s.cd / speed);
+        weapons++;
+      }
+    }
+    const u = G.UNLOCKS[run.level];
+    const free = u.w * u.h - run.items.reduce((n, it) => n + (G.dims(ITEMS[it.id], it.rot)[0] * G.dims(ITEMS[it.id], it.rot)[1]), 0);
+    const mit = Math.round(PF.battle.mitigation(block, 0) * 100);
+    const active = Object.values(syn.starOn).reduce((n, o) => n + Object.keys(o).length, 0);
+    box.innerHTML = `
+      <div class="bag-stat"><span>무기 피해</span><b>${dps.toFixed(1)}<em>/초</em></b></div>
+      <div class="bag-stat"><span>방어</span><b>${mit}<em>%</em></b></div>
+      <div class="bag-stat"><span>시너지</span><b>${active}<em>개</em></b></div>
+      <div class="bag-stat"><span>빈 칸</span><b>${free}<em>칸</em></b></div>`;
+  }
+
+  function renderHint() {
+    const run = S.run;
+    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    if (run.storage.length) {
+      $('#run-hint').innerHTML = `보관함에 <b>${run.storage.length}개</b>가 대기 중입니다 · 눌러서 가방에 배치하세요`;
+    } else if (wave.type === 'boss') {
+      $('#run-hint').innerHTML = `막을 마무리하는 <b>보스전</b>입니다 · 가방을 정비하세요`;
+    } else {
+      $('#run-hint').innerHTML = `아이템을 눌러 배치 · <b>★</b> 이웃 태그로 시너지`;
+    }
+    $('#btn-fight').textContent = wave.type === 'boss' ? '보스전 시작' : '전투 시작';
+  }
+
+  function layoutCell() {
+    if (S.screen !== 'shop') return;
+    const wrap = $('#grid-wrap');
+    if (!wrap) return;
+    const avail = wrap.clientWidth - 12;
+    let c = Math.floor(avail / 7) - 2;
+    const desktop = window.innerWidth >= 900;
+    c = Math.min(c, desktop ? 88 : 48);
+    c = Math.max(c, 32);
+    S.cell = c;
+    document.documentElement.style.setProperty('--cell', c + 'px');
+  }
+
+  function renderGrid() {
+    const run = S.run;
+    const grid = $('#grid');
+    const u = G.UNLOCKS[run.level];
+    const occ = G.occMap(run.items);
+    const sel = S.sel;
+    const placing = sel && sel.mode === 'place';
+    const valid = {};
+    if (placing) {
+      const ps = G.placements(run.items, sel.id, sel.rot, run.level, sel.uid);
+      for (const [x, y] of ps) {
+        const d = ITEMS[sel.id];
+        const [w, h] = G.dims(d, sel.rot);
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) valid[(x + xx) + ',' + (y + yy)] = true;
+      }
+    }
+    grid.style.gridTemplateColumns = `repeat(${u.w}, var(--cell))`;
+    let html = '';
+    for (let y = 0; y < u.h; y++) {
+      for (let x = 0; x < u.w; x++) {
+        let cls = 'cell empty';
+        if (placing && valid[x + ',' + y]) cls += ' valid';
+        html += `<div class="${cls}" data-x="${x}" data-y="${y}"></div>`;
+      }
+    }
+    grid.innerHTML = html;
+    // 아이템 배치
+    const syn = G.synergy(run.items);
+    for (const it of run.items) {
+      const d = ITEMS[it.id];
+      const [w, h] = G.dims(d, it.rot);
+      const el = document.createElement('div');
+      el.className = 'item rarity-' + d.rarity + (sel && sel.uid === it.uid ? ' selected' + (sel.mode === 'place' ? ' placing' : '') : '');
+      el.dataset.uid = it.uid;
+      el.style.left = (it.x * S.cell + 2) + 'px';
+      el.style.top = (it.y * S.cell + 2) + 'px';
+      el.style.width = (w * S.cell - 4) + 'px';
+      el.style.height = (h * S.cell - 4) + 'px';
+      el.style.setProperty('--tag', TAG_COLORS[d.tag] || '#8d949c');
+      el.innerHTML = `<img alt="${d.name}" src="${PF.asset(it.id)}" draggable="false"><span class="tagbar"></span>`;
+      if (it.rot % 2) {
+        const img = el.querySelector('img');
+        const cw = w * S.cell - 4, ch = h * S.cell - 4;
+        img.style.position = 'absolute';
+        img.style.width = ch + 'px';
+        img.style.height = cw + 'px';
+        img.style.left = ((cw - ch) / 2) + 'px';
+        img.style.top = ((ch - cw) / 2) + 'px';
+        img.style.transform = 'rotate(90deg)';
+      }
+      // 별 표시
+      if (d.stars && d.stars.length) {
+        const stars = document.createElement('div');
+        stars.className = 'stars';
+        for (const st of d.stars) {
+          const s = document.createElement('span');
+          const dir = rotDir(st.dir, it.rot);
+          const on = syn.starOn[it.uid] && syn.starOn[it.uid][dir];
+          s.className = 'star ' + dir + (on ? ' on' : '');
+          s.textContent = '★';
+          s.title = st.label;
+          stars.appendChild(s);
+        }
+        el.appendChild(stars);
+      }
+      if (syn.links.some(l => l.a === it.uid || l.b === it.uid)) el.classList.add('syn-active');
+      grid.appendChild(el);
+    }
+    drawSynergyLines(syn);
+  }
+
+  function rotDir(dir, rot) {
+    if (!rot) return dir;
+    const order = ['N', 'E', 'S', 'W'];
+    return order[(order.indexOf(dir) + rot) % 4];
+  }
+
+  function drawSynergyLines(syn) {
+    const svg = $('#synergy-svg');
+    const gridEl = $('#grid');
+    const gw = gridEl.offsetWidth, gh = gridEl.offsetHeight;
+    svg.style.left = (gridEl.offsetLeft) + 'px';
+    svg.style.top = (gridEl.offsetTop) + 'px';
+    svg.style.width = gw + 'px';
+    svg.style.height = gh + 'px';
+    svg.setAttribute('viewBox', `0 0 ${gw} ${gh}`);
+    const run = S.run;
+    const byUid = {};
+    for (const it of run.items) byUid[it.uid] = it;
+    const c = S.cell;
+    let paths = '';
+    for (const l of syn.links) {
+      const a = byUid[l.a], b = byUid[l.b];
+      if (!a || !b) continue;
+      const ca = itemCenter(a, c), cb = itemCenter(b, c);
+      const mx = (ca.x + cb.x) / 2 + (Math.random() - 0.5) * 2;
+      const my = (ca.y + cb.y) / 2;
+      paths += `<path class="syn-line" d="M${ca.x} ${ca.y} Q${mx} ${my} ${cb.x} ${cb.y}" stroke-dasharray="4 4"/>`;
+      paths += `<circle cx="${cb.x}" cy="${cb.y}" r="1.8" fill="#ffe9a8"/>`;
+    }
+    svg.innerHTML = `<defs><linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe9a8"/><stop offset="60%" stop-color="#f0b93c"/>
+      <stop offset="100%" stop-color="#c07d15"/></linearGradient></defs>` + paths;
+  }
+
+  function itemCenter(it, c) {
+    const d = ITEMS[it.id];
+    const [w, h] = G.dims(d, it.rot);
+    return { x: (it.x + w / 2) * c, y: (it.y + h / 2) * c };
+  }
+
+  function renderStorage() {
+    const run = S.run;
+    const box = $('#storage');
+    box.innerHTML = '';
+    const slots = Math.max(6, run.storage.length + 1);
+    for (let i = 0; i < slots; i++) {
+      const it = run.storage[i];
+      const d = document.createElement('div');
+      if (it) {
+        const def = ITEMS[it.id];
+        d.className = 'slot filled';
+        d.dataset.storage = i;
+        d.innerHTML = `<img alt="${def.name}" src="${PF.asset(it.id)}" draggable="false">`;
+        if (S.sel && S.sel.src === 'storage' && S.sel.index === i) d.style.outline = '2px solid #f0d27a';
+      } else {
+        d.className = 'slot';
+        d.innerHTML = '<span class="empty-mark">·</span>';
+      }
+      box.appendChild(d);
+    }
+  }
+
+  function renderShopCards() {
+    const run = S.run;
+    const box = $('#shop-cards');
+    box.innerHTML = '';
+    run.shop.forEach((o, i) => {
+      const d = ITEMS[o.id];
+      const el = document.createElement('div');
+      el.className = 'shop-card' + (run.gold >= o.price ? ' afford' : '') +
+        (o.locked ? ' locked' : '') + (o.sold ? ' sold' : '') +
+        (S.sel && S.sel.src === 'shop' && S.sel.index === i ? ' selected' : '');
+      el.dataset.shop = i;
+      el.innerHTML = `
+        <div class="thumb"><img alt="${d.name}" src="${PF.asset(o.id)}" draggable="false">
+          ${o.sale ? '<span class="badge">세일</span>' : ''}</div>
+        <div class="nm">${d.name}</div>
+        <div class="pr num">◈ ${o.price}</div>`;
+      box.appendChild(el);
+    });
+    if (!run.shop.length) box.innerHTML = '<div class="shop-empty">상점이 비었다</div>';
+  }
+
+  function renderRecipes() {
+    const run = S.run;
+    const box = $('#recipe-panel');
+    const owned = new Set(run.items.map(i => i.id).concat(run.storage.map(i => i.id)));
+    const hints = RECIPES.filter(r => owned.has(r.a) || owned.has(r.b)).slice(0, 3);
+    if (!hints.length) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    const rows = hints.map(r => {
+      const hasA = owned.has(r.a), hasB = owned.has(r.b);
+      const out = ITEMS[r.into];
+      return `<div class="rec-item">
+        <span>${ITEMS[r.a].name} <span class="forge-arrow">+</span> ${ITEMS[r.b].name}</span>
+        <b style="color:${hasA && hasB ? '#ffe6a8' : '#7d6e5c'}">${hasA && hasB ? '합성 가능' : (hasA ? ITEMS[r.b].name + ' 필요' : ITEMS[r.a].name + ' 필요')}</b>
+      </div>`;
+    }).join('');
+    box.innerHTML = `<div class="panel-head"><h3>합성 목표</h3><span class="meta">${hints.length}개</span></div>
+      <div style="padding:4px 10px 8px">${rows}</div>`;
+  }
+
+  function renderForgeStrip() {
+    const run = S.run;
+    const strip = $('#forge-strip');
+    const opts = G.forgeOptions(run.items);
+    if (!opts.length) { strip.classList.remove('show'); strip.innerHTML = ''; return; }
+    const o = opts[0];
+    const out = ITEMS[o.recipe.into];
+    strip.classList.add('show');
+    strip.innerHTML = `<span>합성 가능</span>
+      <b style="color:#ffe6a8">${ITEMS[o.a.id].name} + ${ITEMS[o.b.id].name} → ${out.name}</b>
+      <button class="btn small primary" id="btn-forge">합성</button>`;
+    $('#btn-forge').onclick = () => doForge(o);
+  }
+
+  function doForge(o) {
+    const run = S.run;
+    const a = o.a, b = o.b;
+    const idxA = run.items.findIndex(i => i.uid === a.uid);
+    const idxB = run.items.findIndex(i => i.uid === b.uid);
+    if (idxA < 0 || idxB < 0) return;
+    const pa = { x: a.x, y: a.y, rot: a.rot };
+    run.items.splice(Math.max(idxA, idxB), 1);
+    run.items.splice(Math.min(idxA, idxB), 1);
+    const uid = G.nextUid();
+    let placed = null;
+    const rots = [0, 1];
+    for (const rot of rots) {
+      if (G.canPlace(run.items, o.recipe.into, rot, pa.x, pa.y, run.level)) { placed = { x: pa.x, y: pa.y, rot }; break; }
+    }
+    if (!placed) {
+      const ap = G.autoPlace(run.items, o.recipe.into, run.level);
+      if (ap) placed = ap;
+    }
+    if (placed) run.items.push({ uid, id: o.recipe.into, x: placed.x, y: placed.y, rot: placed.rot });
+    else run.storage.push({ uid, id: o.recipe.into, rot: 0 });
+    run.stats.forged++;
+    const rel = relicFx(run);
+    const forgeHp = RELICS.find(r => r.id === 'anvil');
+    if (run.relics.includes('anvil')) { run.hp += 10; }
+    discover(o.recipe.into);
+    discoverRecipe(o.recipe.into);
+    A.play('forge');
+    toast(`<b>${o.recipe.into === null ? '' : ITEMS[o.recipe.into].name}</b> 합성 완료`, 'gold');
+    S.sel = null;
+    renderShop();
+  }
+
+  /* ── 상세 패널 ────────────────────────────── */
+  function itemInfoHTML(id, extra) {
+    const d = ITEMS[id];
+    const s = d.stats || {};
+    const bits = [];
+    if (s.dmg) bits.push(`공격력 <b>${s.dmg}</b>`);
+    if (s.cd) bits.push(`쿨다운 <b>${s.cd}초</b>`);
+    if (s.st) bits.push(`스태미나 <b>${s.st}</b>`);
+    if (s.block) bits.push(`방어도 <b>${s.block}</b>`);
+    if (s.heal) bits.push(`회복 <b>${s.heal}</b>`);
+    if (s.maxHp) bits.push(`최대 체력 <b>+${s.maxHp}</b>`);
+    if (s.regen) bits.push(`재생 <b>${s.regen}/초</b>`);
+    if (s.mana) bits.push(`마나 <b>+${s.mana}</b>`);
+    if (s.crit) bits.push(`치명타 <b>+${Math.round(s.crit * 100)}%</b>`);
+    if (s.stun) bits.push(`기절 <b>${s.stun}초</b>`);
+    if (s.thorns) bits.push(`반사 <b>${s.thorns}</b>`);
+    if (s.once) bits.push(`<b>1회성</b>`);
+    const stars = (d.stars || []).map(st =>
+      `<span class="${extra && extra.on && extra.on[st.dir] ? 'on' : ''}">★ ${DIR_KO[st.dir]} ${TAGS[st.tag] || '아무'} → ${st.label}</span>`).join('<br>');
+    return `
+      <div class="detail-body">
+        <img class="detail-art" src="${PF.asset(id)}" alt="">
+        <div>
+          <div class="detail-name">${d.name}</div>
+          <div class="detail-tags"><span class="tag" style="color:${RARITY[d.rarity].color};border-color:${RARITY[d.rarity].color}66">${RARITY[d.rarity].name}</span>
+            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${G.dims(d, 0)[0]}×${G.dims(d, 0)[1]}</span></div>
+          <div class="detail-stats num">${bits.join('')}</div>
+        </div>
+      </div>
+      ${stars ? `<div class="detail-stars">${stars}</div>` : ''}
+      <div class="detail-desc">${d.desc}</div>`;
+  }
+
+  function renderDetail() {
+    const panel = $('#detail');
+    const sel = S.sel;
+    if (!sel) { closeDetail(); return; }
+    const run = S.run;
+    let html = '';
+    if (sel.src === 'shop') {
+      const o = run.shop[sel.index];
+      if (!o) { S.sel = null; closeDetail(); return; }
+      html = itemInfoHTML(o.id) + `
+        <div class="detail-actions">
+          <button class="btn primary" id="d-buy" ${run.gold < o.price ? 'disabled' : ''}>구매 ◈${o.price}</button>
+          <button class="btn" id="d-lock">${o.locked ? '잠금 해제' : '잠금'}</button>
+        </div>
+        <div class="detail-hint">구매하면 가방의 빈 자리에 바로 놓입니다.</div>`;
+    } else if (sel.src === 'storage') {
+      const it = run.storage[sel.index];
+      if (!it) { S.sel = null; closeDetail(); return; }
+      html = itemInfoHTML(it.id) + `
+        <div class="detail-actions">
+          <button class="btn primary" id="d-place">배치하기</button>
+          <button class="btn danger" id="d-sell">판매 ◈${Math.max(1, Math.floor(ITEMS[it.id].price / 2))}</button>
+        </div>`;
+    } else if (sel.src === 'grid') {
+      const it = run.items.find(i => i.uid === sel.uid);
+      if (!it) { S.sel = null; closeDetail(); return; }
+      const syn = G.synergy(run.items);
+      if (sel.mode === 'place') {
+        html = itemInfoHTML(it.id) + `
+          <div class="detail-actions">
+            <button class="btn primary" id="d-rot">회전</button>
+            <button class="btn" id="d-cancel">취소</button>
+          </div>
+          <div class="detail-hint">금빛으로 빛나는 칸을 누르세요.</div>`;
+      } else {
+        html = itemInfoHTML(it.id, { on: syn.starOn[it.uid] }) + `
+          <div class="detail-actions">
+            <button class="btn primary" id="d-move">위치 이동</button>
+            <button class="btn" id="d-store">보관함</button>
+            <button class="btn danger" id="d-sell">판매 ◈${Math.max(1, Math.floor(ITEMS[it.id].price / 2))}</button>
+          </div>`;
+      }
+    }
+    panel.innerHTML = html;
+    panel.classList.add('show');
+    document.body.classList.add('has-detail');
+    bindDetail();
+  }
+
+  function closeDetail() {
+    const p = $('#detail');
+    p.classList.remove('show');
+    p.innerHTML = '';
+    document.body.classList.remove('has-detail');
+  }
+
+  function bindDetail() {
+    const sel = S.sel;
+    if (!sel) return;
+    const run = S.run;
+    const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+    on('d-buy', () => buyShop(sel.index));
+    on('d-lock', () => { const o = run.shop[sel.index]; o.locked = !o.locked; renderShop(); });
+    on('d-place', () => { sel.mode = 'place'; sel.uid = null; sel.rot = run.storage[sel.index].rot || 0; renderGrid(); renderDetail(); });
+    on('d-move', () => { sel.mode = 'place'; sel.rot = run.items.find(i => i.uid === sel.uid).rot; renderGrid(); renderDetail(); });
+    on('d-rot', () => { sel.rot = (sel.rot + 1) % 2; renderGrid(); renderDetail(); });
+    on('d-cancel', () => { sel.mode = 'info'; renderGrid(); renderDetail(); });
+    on('d-store', () => {
+      const i = run.items.findIndex(x => x.uid === sel.uid);
+      if (i >= 0) { const it = run.items.splice(i, 1)[0]; run.storage.push({ uid: it.uid, id: it.id, rot: 0 }); }
+      S.sel = null; renderShop(); A.play('ui');
+    });
+    on('d-sell', () => {
+      const price = sel.src === 'storage'
+        ? Math.max(1, Math.floor(ITEMS[run.storage[sel.index].id].price / 2))
+        : Math.max(1, Math.floor(ITEMS[run.items.find(i => i.uid === sel.uid).id].price / 2));
+      if (sel.src === 'storage') run.storage.splice(sel.index, 1);
+      else { const i = run.items.findIndex(x => x.uid === sel.uid); run.items.splice(i, 1); }
+      run.gold += price;
+      S.sel = null; A.play('coin'); toast('◈ ' + price + ' 획득');
+      renderShop();
+    });
+  }
+
+  function buyShop(i) {
+    const run = S.run;
+    const o = run.shop[i];
+    if (!o || o.sold) return;
+    if (run.gold < o.price) { A.play('error'); toast('골드가 부족하다', 'warn'); return; }
+    run.gold -= o.price;
+    run.stats.goldSpent += o.price;
+    o.sold = true;
+    const uid = G.nextUid();
+    const ap = G.autoPlace(run.items, o.id, run.level);
+    if (ap) { run.items.push({ uid, id: o.id, x: ap.x, y: ap.y, rot: ap.rot }); }
+    else { run.storage.push({ uid, id: o.id, rot: 0 }); toast('가방이 가득 차 보관함에 넣었습니다'); }
+    discover(o.id);
+    A.play('buy');
+    S.sel = null;
+    renderShop();
+  }
+
+  /* ── 그리드 · 상점 상호작용 ──────────────── */
+  function handleGridClick(x, y) {
+    const run = S.run;
+    const sel = S.sel;
+    if (sel && sel.mode === 'place') {
+      const ok = G.canPlace(run.items, sel.id, sel.rot, x, y, run.level, sel.uid);
+      if (!ok) {
+        const occItem = G.occMap(run.items).get(x + ',' + y);
+        if (occItem && occItem.uid !== sel.uid) { selectGridItem(occItem.uid); }
+        return;
+      }
+      if (sel.src === 'grid') {
+        const it = run.items.find(i => i.uid === sel.uid);
+        it.x = x; it.y = y; it.rot = sel.rot;
+      } else if (sel.src === 'storage') {
+        const it = run.storage.splice(sel.index, 1)[0];
+        it.x = x; it.y = y; it.rot = sel.rot;
+        run.items.push(it);
+      } else if (sel.src === 'new') {
+        const o = run.shop[sel.index];
+        if (run.gold < o.price) { A.play('error'); toast('골드가 부족하다', 'warn'); return; }
+        run.gold -= o.price; run.stats.goldSpent += o.price; o.sold = true;
+        run.items.push({ uid: G.nextUid(), id: o.id, x, y, rot: sel.rot });
+        discover(o.id); A.play('buy');
+      }
+      S.sel = null;
+      A.play('ui');
+      renderShop();
+      return;
+    }
+    const occ = G.occMap(run.items).get(x + ',' + y);
+    if (occ) selectGridItem(occ.uid);
+    else { S.sel = null; closeDetail(); renderGrid(); }
+  }
+
+  function selectGridItem(uid) {
+    S.sel = { src: 'grid', uid, id: S.run.items.find(i => i.uid === uid).id, mode: 'info', rot: 0 };
+    renderGrid(); renderDetail(); A.play('ui');
+  }
+
+  /* ── 드래그 배치 ──────────────────────────── */
+  const drag = { active: false, pending: null, ghost: null, src: null, id: null, uid: null, rot: 0, moved: false };
+
+  function startDrag(e, info, el) {
+    if (S.screen !== 'shop' || !S.run) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag.pending = { x: e.clientX, y: e.clientY, info, el };
+    drag.moved = false;
+    drag.active = false;
+  }
+
+  function onPointerMove(e) {
+    if (!drag.pending || drag.active) {
+      if (drag.active && drag.ghost) {
+        drag.ghost.style.left = (e.clientX - drag.ghostW / 2) + 'px';
+        drag.ghost.style.top = (e.clientY - drag.ghostH - 24) + 'px';
+      }
+      return;
+    }
+    const dx = e.clientX - drag.pending.x, dy = e.clientY - drag.pending.y;
+    if (Math.hypot(dx, dy) < 8) return;
+    beginDrag(e);
+  }
+
+  function beginDrag(e) {
+    const p = drag.pending;
+    const info = p.info;
+    drag.active = true;
+    drag.moved = true;
+    drag.src = info.src;
+    drag.uid = info.uid;
+    drag.id = info.id;
+    drag.rot = info.rot || 0;
+    // 고스트
+    const def = ITEMS[drag.id];
+    const [w, h] = G.dims(def, drag.rot);
+    const size = S.cell;
+    drag.ghostW = w * size; drag.ghostH = h * size;
+    const g = document.createElement('div');
+    g.style.cssText = `position:fixed;z-index:80;pointer-events:none;width:${drag.ghostW}px;height:${drag.ghostH}px;
+      border-radius:5px;overflow:hidden;opacity:.9;border:1px solid rgba(240,210,122,.9);
+      box-shadow:0 10px 24px rgba(0,0,0,.7),0 0 18px rgba(255,180,70,.5);left:${e.clientX - drag.ghostW / 2}px;
+      top:${e.clientY - drag.ghostH - 24}px;background:#0e0906`;
+    g.innerHTML = `<img src="${PF.asset(drag.id)}" style="width:100%;height:100%;object-fit:cover">`;
+    document.body.appendChild(g);
+    drag.ghost = g;
+    p.el.classList.add('dragging');
+
+    S.sel = { src: drag.src, uid: drag.uid, index: info.index, id: drag.id, mode: 'place', rot: drag.rot };
+    renderGrid();
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+  }
+
+  function onPointerUp(e) {
+    if (!drag.active) { drag.pending = null; return; }
+    const g = drag.ghost;
+    if (g) g.remove();
+    drag.ghost = null;
+    drag.active = false;
+    const pending = drag.pending;
+    drag.pending = null;
+    if (pending && pending.el) pending.el.classList.remove('dragging');
+
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = el && el.closest ? el.closest('.cell') : null;
+    if (cell && cell.classList.contains('valid')) {
+      handleGridClick(+cell.dataset.x, +cell.dataset.y);
+    } else {
+      S.sel = null;
+      closeDetail();
+      renderGrid();
+      renderStorage();
+    }
+    // 클릭 억제
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 60);
+  }
+  let suppressClick = false;
+  document.addEventListener('click', e => {
+    if (suppressClick) { e.stopPropagation(); e.preventDefault(); suppressClick = false; }
+  }, true);
+  document.addEventListener('pointermove', onPointerMove, { passive: true });
+  document.addEventListener('pointerup', onPointerUp);
+  document.addEventListener('pointercancel', onPointerUp);
+
+  function setupDrag() {
+    $('#grid').addEventListener('pointerdown', e => {
+      const el = e.target.closest('.item');
+      if (!el) return;
+      const uid = el.dataset.uid;
+      const it = S.run && S.run.items.find(i => i.uid === uid);
+      if (!it) return;
+      startDrag(e, { src: 'grid', uid, id: it.id, rot: it.rot }, el);
+    });
+    $('#storage').addEventListener('pointerdown', e => {
+      const slot = e.target.closest('.slot.filled');
+      if (!slot) return;
+      const i = +slot.dataset.storage;
+      const it = S.run.storage[i];
+      if (!it) return;
+      startDrag(e, { src: 'storage', index: i, id: it.id, rot: it.rot || 0 }, slot);
+    });
+  }
+
+  /* ── 배틀 ─────────────────────────────────── */
+  function startBattle() {
+    const run = S.run;
+    if (!run) return;
+    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const def = ENEMIES[run.nextEnemy || pickEnemy(run)];
+    S.sel = null; closeDetail();
+    show('battle');
+    run.stats.battles++;
+    PF.battleView.start(run, def, run.act, run.wave, (win, side) => onBattleEnd(win, side, wave));
+  }
+
+  function onBattleEnd(win, side, wave) {
+    const run = S.run;
+    run.hp = Math.max(1, Math.round(side.hp));
+    if (!win) { endRun(false); return; }
+    run.stats.wins++;
+    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold;
+    run.gold += gold;
+    const heal = Math.round(maxHpOf(run) * 0.35);
+    run.hp = Math.min(maxHpOf(run), run.hp + heal);
+    A.play('coin');
+    if (wave.type === 'boss') {
+      if (run.act >= 3) { endRun(true); return; }
+      showReward(gold);
+      return;
+    }
+    run.wave++;
+    toast(`승리 · ◈${gold} 획득, 체력 +${heal}`, 'gold');
+    rollShop(run);
+    show('shop');
+    renderShop();
+  }
+
+  function showReward(gold) {
+    const run = S.run;
+    const pool = RELICS.filter(r => !run.relics.includes(r.id));
+    const pick = [];
+    while (pick.length < 3 && pool.length) {
+      const i = Math.floor(Math.random() * pool.length);
+      pick.push(pool.splice(i, 1)[0]);
+    }
+    if (!pick.length) { advanceAct(); return; }
+    $('#reward-gold').innerHTML = `보스 격파 · <b>◈${gold}</b> 획득`;
+    $('#relic-list').innerHTML = pick.map(r => `
+      <div class="panel relic-card" data-relic="${r.id}">
+        <img class="relic-art" src="${PF.asset(r.art)}" alt="">
+        <div><h3>${r.name}</h3><p>${r.desc}</p></div>
+      </div>`).join('');
+    $$('#relic-list .relic-card').forEach(el => {
+      el.onclick = () => {
+        run.relics.push(el.dataset.relic);
+        A.play('forge');
+        advanceAct();
+      };
+    });
+    show('reward');
+  }
+
+  function advanceAct() {
+    const run = S.run;
+    run.act++;
+    run.wave = 1;
+    run.gold += 8;
+    run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * 0.45));
+    rollShop(run);
+    show('shop');
+    renderShop();
+    toast(`${ACTS[run.act - 1].name}에 들어섰다`, 'gold');
+  }
+
+  function endRun(victory) {
+    const run = S.run;
+    const entry = {
+      date: Date.now(), cls: run.cls, act: run.act, wave: run.wave,
+      victory, forged: run.stats.forged, battles: run.stats.battles
+    };
+    S.meta.history.unshift(entry);
+    S.meta.history = S.meta.history.slice(0, 20);
+    saveMeta();
+    S.run = null;
+    saveRun();
+    $('#end-title').textContent = victory ? '모루가 다시 뜨겁다' : '가방이 바닥에 떨어졌다';
+    $('#end-badge').textContent = victory ? '완주' : '패배';
+    $('#end-badge').style.color = victory ? '#f0d27a' : '#c98a80';
+    $('#end-portrait').src = PF.asset(CLASSES[run.cls].art);
+    $('#end-sub').textContent = victory
+      ? '재의 왕이 쓰러지고, 마지막 불씨가 다시 모루에 깃들었다.'
+      : `${ACTS[run.act - 1].name} · ${run.wave}웨이브에서 쓰러졌다.`;
+    const elapsed = Math.max(1, Math.round((Date.now() - run.stats.start) / 60000));
+    $('#end-stats').innerHTML = `
+      <div class="end-stat"><span>도달</span><b>${ACTS[run.act - 1].name.split(' · ')[0]} ${run.wave}웨이브</b></div>
+      <div class="end-stat"><span>합성</span><b>${run.stats.forged}회</b></div>
+      <div class="end-stat"><span>전투</span><b>${run.stats.wins}승 / ${run.stats.battles}전</b></div>
+      <div class="end-stat"><span>유물</span><b>${run.relics.length}개</b></div>`;
+    show('end');
+  }
+
+  /* ── 타이틀 ───────────────────────────────── */
+  function renderTitle() {
+    const has = !!loadRun();
+    $('#btn-continue').disabled = !has;
+    const h = S.meta.history;
+    if (!h.length) { $('#title-record').textContent = ''; return; }
+    const best = h.filter(e => e.victory).length;
+    const last = h[0];
+    $('#title-record').textContent = best
+      ? `완주 ${best}회 · 최근 ${ACTS[Math.min(last.act, 3) - 1].name.split(' · ')[0]} ${last.wave}웨이브`
+      : `최근 기록 ${ACTS[Math.min(last.act, 3) - 1].name.split(' · ')[0]} ${last.wave}웨이브`;
+  }
+
+  function renderClassSelect() {
+    $('#class-list').innerHTML = Object.entries(CLASSES).map(([k, c]) => `
+      <div class="panel class-card" data-cls="${k}">
+        <img class="class-portrait" src="${PF.asset(c.art)}" alt="">
+        <div class="class-info">
+          <h3>${c.name}</h3>
+          <div class="tagline">${c.tagline}</div>
+          <div class="passive">${c.passiveText}</div>
+          <div class="class-stats"><span>체력 <b>${c.hp}</b></span><span>골드 <b>${c.gold}</b></span></div>
+          <div class="class-stats" style="gap:3px">${c.start.map(id => `<span class="tag">${ITEMS[id].name}</span>`).join('')}</div>
+        </div>
+      </div>`).join('');
+    $$('#class-list .class-card').forEach(el => {
+      el.onclick = () => {
+        S.run = newRun(el.dataset.cls);
+        rollShop(S.run);
+        A.play('forge');
+        show('shop');
+        renderShop();
+      };
+    });
+  }
+
+  /* ── 도감 ─────────────────────────────────── */
+  let codexTab = 'items';
+  function renderCodex(tab) {
+    codexTab = tab || codexTab;
+    $('#cx-tab-items').classList.toggle('on', codexTab === 'items');
+    $('#cx-tab-items').classList.toggle('ghost', codexTab !== 'items');
+    $('#cx-tab-recipes').classList.toggle('on', codexTab === 'recipes');
+    $('#cx-tab-recipes').classList.toggle('ghost', codexTab !== 'recipes');
+    const box = $('#codex-scroll');
+    if (codexTab === 'items') {
+      const groups = {};
+      for (const id in ITEMS) (groups[ITEMS[id].tag] = groups[ITEMS[id].tag] || []).push(id);
+      let html = '';
+      for (const tag in groups) {
+        const found = groups[tag].filter(id => S.meta.codex[id]).length;
+        html += `<div class="cx-head"><h3>${TAGS[tag]}</h3><span class="cx-count">${found} / ${groups[tag].length}</span></div>
+          <div class="codex-grid">${groups[tag].map(id => {
+            const d = ITEMS[id];
+            const has = S.meta.codex[id];
+            return `<div class="cx ${has ? '' : 'locked'}" data-cx-item="${has ? id : ''}">
+              <img src="${PF.asset(id)}" alt=""><div class="cx-nm">${has ? d.name : '???'}</div></div>`;
+          }).join('')}</div>`;
+      }
+      box.innerHTML = html;
+      box.querySelectorAll('[data-cx-item]').forEach(el => {
+        const id = el.dataset.cxItem;
+        if (id) el.onclick = () => modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
+          <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+      });
+    } else {
+      const rows = RECIPES.map(r => {
+        const has = S.meta.recipes[r.into];
+        return `<div class="recipe ${has ? '' : 'locked'}">
+          <div class="rpart"><img src="${PF.asset(r.a)}" alt=""><span>${has ? ITEMS[r.a].name : '???'}</span></div>
+          <span class="rarrow">+</span>
+          <div class="rpart"><img src="${PF.asset(r.b)}" alt=""><span>${has ? ITEMS[r.b].name : '???'}</span></div>
+          <span class="rarrow">→</span>
+          <div class="rpart out"><img src="${PF.asset(r.into)}" alt=""><span>${has ? ITEMS[r.into].name : '???'}</span></div>
+        </div>`;
+      }).join('');
+      box.innerHTML = `<div class="cx-head"><h3>합성</h3><span>재료를 인접하게 두면 합성할 수 있다</span>
+        <span class="cx-count">${RECIPES.filter(r => S.meta.recipes[r.into]).length} / ${RECIPES.length}</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>`;
+    }
+  }
+
+  /* ── 이벤트 바인딩 ───────────────────────── */
+  function bind() {
+    document.addEventListener('click', e => {
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        const a = act.dataset.act;
+        A.unlock(); A.play('ui');
+        if (a === 'new') { S.run = null; saveRun(); renderClassSelect(); show('class'); }
+        else if (a === 'continue') {
+          const r = loadRun();
+          if (!r) { toast('이어할 기록이 없다', 'warn'); return; }
+          S.run = r; show('shop'); renderShop();
+        }
+        else if (a === 'codex') { renderCodex('items'); show('codex'); }
+        else if (a === 'records') { showRecords(); }
+        else if (a === 'title') { S.run = null; renderTitle(); show('title'); }
+        else if (a === 'back-title') { show('title'); }
+      }
+    });
+
+    $('#grid').addEventListener('click', e => {
+      const cell = e.target.closest('.cell');
+      if (cell) { handleGridClick(+cell.dataset.x, +cell.dataset.y); return; }
+      const item = e.target.closest('.item');
+      if (item) { selectGridItem(item.dataset.uid); }
+    });
+
+    $('#storage').addEventListener('click', e => {
+      const slot = e.target.closest('.slot');
+      if (!slot || !slot.classList.contains('filled')) return;
+      const i = +slot.dataset.storage;
+      S.sel = { src: 'storage', index: i, id: S.run.storage[i].id, mode: 'info', rot: 0 };
+      renderStorage(); renderDetail(); A.play('ui');
+    });
+
+    $('#shop-cards').addEventListener('click', e => {
+      const card = e.target.closest('.shop-card');
+      if (!card) return;
+      const i = +card.dataset.shop;
+      const o = S.run.shop[i];
+      if (!o || o.sold) return;
+      S.sel = { src: 'shop', index: i, id: o.id, mode: 'info', rot: 0 };
+      renderShopCards(); renderDetail(); A.play('ui');
+    });
+
+    $('#btn-fight').onclick = () => { A.play('ui'); startBattle(); };
+    $('#btn-reroll').onclick = () => {
+      const run = S.run;
+      const cost = rerollCost(run);
+      if (run.gold < cost) { A.play('error'); return; }
+      run.gold -= cost; run.reroll++;
+      rollShop(run, 5);
+      A.play('buy');
+      renderShop();
+    };
+    $('#btn-expand').onclick = () => {
+      const run = S.run;
+      const cost = G.UNLOCK_COST[run.level + 1];
+      if (cost == null || run.gold < cost) return;
+      run.gold -= cost; run.level++;
+      A.play('forge');
+      toast('배낭이 넓어졌다 · ' + G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h, 'gold');
+      renderShop();
+    };
+    $('#btn-sound').onclick = () => {
+      S.meta.sound = !S.meta.sound;
+      A.setEnabled(S.meta.sound);
+      saveMeta();
+      renderShop();
+    };
+    $('#btn-bt-sound').onclick = () => {
+      S.meta.sound = !S.meta.sound;
+      A.setEnabled(S.meta.sound);
+      $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
+      saveMeta();
+    };
+    $$('.speed-btn').forEach(b => {
+      b.onclick = () => {
+        PF.battleView.setSpeed(+b.dataset.sp);
+        $$('.speed-btn').forEach(x => x.classList.toggle('on', x === b));
+        A.play('ui');
+      };
+    });
+    $('#cx-tab-items').onclick = () => renderCodex('items');
+    $('#cx-tab-recipes').onclick = () => renderCodex('recipes');
+    $('#btn-codex-close').onclick = () => show('title');
+
+    window.addEventListener('resize', () => {
+      layoutCell();
+      if (S.screen === 'shop' && S.run) { renderGrid(); }
+    });
+    window.addEventListener('orientationchange', () => setTimeout(() => {
+      layoutCell();
+      if (S.screen === 'shop' && S.run) renderGrid();
+    }, 200));
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { S.sel = null; closeDetail(); if (S.screen === 'shop') renderGrid(); }
+      if (S.screen === 'shop' && S.sel && S.sel.mode === 'place' && (e.key === 'r' || e.key === 'R')) {
+        S.sel.rot = (S.sel.rot + 1) % 2; renderGrid(); renderDetail();
+      }
+    });
+  }
+
+  function showRelics() {
+    const run = S.run;
+    if (!run) return;
+    const rows = run.relics.map(id => {
+      const r = RELICS.find(x => x.id === id);
+      return `<div class="rec-item" style="align-items:center;gap:8px;display:flex">
+        <img src="${PF.asset(r.art)}" alt="" style="width:32px;height:32px;border-radius:4px;border:1px solid rgba(201,162,39,.4)">
+        <span style="flex:1;text-align:left">${r.name}<br><span style="font-size:10.5px;color:#7d6e5c">${r.desc}</span></span></div>`;
+    }).join('');
+    modal(`<h3>유물</h3>${rows || '<div class="rec-empty">아직 유물이 없다</div>'}
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+  }
+
+  function showRecords() {
+    const h = S.meta.history;
+    const body = h.length ? h.map(e => `
+      <div class="rec-item">
+        <span>${ACTS[Math.min(e.act, 3) - 1].name.split(' · ')[0]} ${e.wave}웨이브 · ${CLASSES[e.cls].name}</span>
+        <b style="color:${e.victory ? '#ffe6a8' : '#b8a488'}">${e.victory ? '완주' : '패배'}</b>
+      </div>`).join('') : '<div class="rec-empty">아직 기록이 없다</div>';
+    modal(`<h3>기록</h3>${body}
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+  }
+
+  /* ── 시작 ─────────────────────────────────── */
+  function init() {
+    loadMeta();
+    A.setEnabled(S.meta.sound);
+    bind();
+    setupDrag();
+    renderClassSelect();
+    renderTitle();
+    layoutCell();
+    const saved = loadRun();
+    if (saved) $('#btn-continue').disabled = false;
+    $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
+  }
+
+  PF.ui = { S, show, toast, init, renderShop, startBattle, api: { newRun, rollShop, maxHpOf, pickEnemy } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})(window);

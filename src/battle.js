@@ -1,0 +1,305 @@
+/* 백팩 포지 택틱스 — 전투 엔진 */
+(function (global) {
+  'use strict';
+  const PF = global.PF;
+  const { ITEMS, RELICS, CLASSES } = PF;
+  const G = PF.grid;
+
+  const MAX_HP_CAP = 9999;
+
+  function relicSet(run) {
+    const set = new Set(run.relics || []);
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0 };
+    for (const id of run.relics || []) {
+      const r = RELICS.find(x => x.id === id);
+      if (!r) continue;
+      const ef = r.effect;
+      if (ef.cdMul) e.cdMul *= ef.cdMul;
+      if (ef.gold) e.gold += ef.gold;
+      if (ef.maxHp) e.maxHp += ef.maxHp;
+      if (ef.potionMul) e.potionMul *= ef.potionMul;
+      if (ef.runeMul) e.runeMul *= ef.runeMul;
+      if (ef.forgeHp) e.forgeHp += ef.forgeHp;
+      if (ef.freeReroll) e.freeReroll += ef.freeReroll;
+      if (ef.dmg) e.dmg += ef.dmg;
+    }
+    return e;
+  }
+
+  function buildPlayer(run) {
+    G.setRelicCtx({ hasSigil: (run.relics || []).includes('sigil') });
+    const syn = G.synergy(run.items);
+    const rel = relicSet(run);
+    const cls = CLASSES[run.cls];
+    const items = [];
+    let maxHp = cls.hp + rel.maxHp;
+    let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
+
+    for (const it of run.items) {
+      const d = ITEMS[it.id];
+      const b = syn.bonus[it.uid] || {};
+      const s = G.baseStats(it.id);
+      maxHp += (s.maxHp || 0) + (b.maxHp || 0);
+      block += (s.block || 0) + (b.block || 0);
+      regen += (s.regen || 0) + (b.regen || 0);
+      manaStart += (s.mana || 0) + (b.mana || 0);
+      crit += (s.crit || 0) + (b.crit || 0);
+      stRegen += b.stRegen || 0;
+
+      const rt = {
+        uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id,
+        dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0),
+        cd: s.cd, st: s.st, once: s.once, magic: s.magic,
+        crit: (s.crit || 0) + (b.crit || 0) + crit * 0,
+        poison: (s.poison || 0) + (b.poison || 0),
+        burn: (s.burn || 0) + (b.burn || 0),
+        bleed: (s.bleed || 0) + (b.bleed || 0),
+        pierce: b.pierce || 0, lifesteal: b.lifesteal || 0,
+        slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
+        heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul : 1) + (b.heal || 0),
+        stun: s.stun || 0, speed: 1 + (b.speed || 0),
+        uses: s.once ? 1 : Infinity, timer: 0, ready: false
+      };
+      if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
+      if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
+        if (rt.heal > 0) { rt.timer = 0; rt.cond = 0.62; }
+        else if (rt.stun > 0 || (rt.once && rt.dmg > 0)) rt.timer = 0.15 + Math.random() * 0.1;
+        else if (rt.cd > 0) rt.timer = 0.25 + Math.random() * 0.35;
+      } else {
+        rt.passive = true; rt.timer = 999999;
+      }
+      items.push(rt);
+    }
+    // 클래스 패시브
+    const side = {
+      isPlayer: true, cls: run.cls, name: CLASSES[run.cls].name, art: CLASSES[run.cls].art,
+      hp: Math.min(maxHp, run.hp), maxHp: maxHp,
+      baseMaxHp: maxHp,
+      block, regen, stRegen, mana: manaStart, manaMax: 10,
+      st: 60, stMax: 100,
+      items, statuses: { poison: 0, burn: 0, bleed: 0 },
+      relics: rel, syn, crit: 0.05 + crit,
+      speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0, blockRating: block,
+      guard: 0
+    };
+    applyClass(side, run, rel);
+    return side;
+  }
+
+  function applyClass(side, run, rel) {
+    if (run.cls === 'knight') {
+      side.takenMul = 0.90;
+      side.clsDmgBonus = () => Math.floor(side.block / 4);
+    } else if (run.cls === 'alchemist') {
+      side.potionMana = 2;
+      side.potionBoost = 1.5;
+      side.magicMul = () => 1 + Math.floor(side.mana / 3) * 0.2;
+    } else if (run.cls === 'assassin') {
+      side.critBleed = 2;
+      side.openingSpeed = 3;
+      side.dodge = 0.18;
+    }
+  }
+
+  function buildEnemy(def, act, wave) {
+    const scale = 1 + (wave - 1) * 0.06;
+    const hp = Math.round(def.hp * scale * 1.05);
+    const dmg = Math.round(def.dmg * (1 + (wave - 1) * 0.05) * 1.16);
+    const cd = def.cd;
+    const items = [{
+      uid: 'e1', id: def.art, name: def.name, art: def.art,
+      dmg, cd, st: 0, once: false, magic: false,
+      crit: 0.05, poison: def.poison || 0, burn: def.burn || 0, bleed: def.bleed || 0,
+      pierce: 0, lifesteal: 0, slow: 0, thorns: 0, heal: 0, stun: 0, speed: 1,
+      uses: Infinity, timer: 0.6 + Math.random() * 0.4
+    }];
+    return {
+      isPlayer: false, name: def.name, art: def.art, boss: !!def.boss, elite: !!def.elite,
+      desc: def.desc,
+      hp, maxHp: hp, block: (def.armor || 0), regen: 0, stRegen: 0, mana: 0, manaMax: 0,
+      st: 100, stMax: 100, items, statuses: { poison: 0, burn: 0, bleed: 0 },
+      crit: 0.05, speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0,
+      blockRating: def.armor || 0, enrage: !!def.enrage, enraged: false
+    };
+  }
+
+  const MAX_STACK = 8;
+  function addStatus(side, key, n) {
+    side.statuses[key] = Math.min(MAX_STACK, (side.statuses[key] || 0) + n);
+  }
+
+  function mitigation(block, pierce) {
+    const eff = block * (1 - (pierce || 0));
+    if (eff <= 0) return 0;
+    return Math.min(0.7, eff / (eff + 42));
+  }
+
+  class Battle {
+    constructor(player, enemy, onEvent) {
+      this.p = player; this.e = enemy;
+      this.t = 0; this.over = false; this.winner = null;
+      this.onEvent = onEvent || function () {};
+      this.cd = {}; this.fatigue = 0;
+      this.log = [];
+    }
+    emit(ev) { this.onEvent(ev); }
+
+    hurt(target, amount, opts) {
+      opts = opts || {};
+      if (target.dodge && Math.random() < target.dodge) {
+        this.emit({ type: 'dodge', side: target.isPlayer ? 'p' : 'e' });
+        return 0;
+      }
+      const mit = mitigation(target.blockRating || target.block, opts.pierce);
+      let dmg = amount * (1 - mit);
+      if (target.takenMul) dmg *= target.takenMul;
+      dmg = Math.max(1, Math.round(dmg));
+      if (target.isPlayer && target.shield) dmg = Math.max(1, dmg);
+      target.hp -= dmg;
+      target.taken += dmg;
+      const src = opts.source;
+      if (src) src.dealt += dmg;
+      this.emit({ type: 'hit', side: target.isPlayer ? 'p' : 'e', amount: dmg, crit: !!opts.crit, blocked: mit > 0.02, kind: opts.kind || 'phys' });
+      if (target.hp <= 0) this.finish(!target.isPlayer ? 'p' : 'e');
+      return dmg;
+    }
+
+    heal(target, amount) {
+      const before = target.hp;
+      target.hp = Math.min(target.maxHp, target.hp + amount);
+      const got = Math.round(target.hp - before);
+      target.healed += got;
+      if (got > 0) this.emit({ type: 'heal', side: target.isPlayer ? 'p' : 'e', amount: got });
+    }
+
+    finish(who) {
+      if (this.over) return;
+      this.over = true; this.winner = who;
+      this.emit({ type: 'end', winner: who, time: this.t });
+    }
+
+    step(dt) {
+      if (this.over) return;
+      const p = this.p, e = this.e;
+      this.t += dt;
+      p.t = this.t; e.t = this.t;
+
+      // 개전 효과
+      if (p.cls === 'assassin' && this.t < (p.openingSpeed || 3)) p.speedMul = 1.4;
+      else if (p.cls === 'assassin') p.speedMul = 1;
+
+      // 스태미나·재생
+      for (const s of [p, e]) {
+        if (s.stMax) s.st = Math.min(s.stMax, s.st + (s.stRegen || 0) * dt);
+        if (s.regen) this.heal(s, s.regen * dt);
+        if (s.stunned > 0) s.stunned -= dt;
+      }
+
+      // 상태이상 틱
+      for (const s of [p, e]) {
+        s._stAcc = (s._stAcc || 0) + dt;
+        if (s._stAcc >= 2) {
+          s._stAcc -= 2;
+          const dmg = (s.statuses.poison || 0) + (s.statuses.burn || 0) + (s.statuses.bleed || 0);
+          if (dmg > 0) {
+            const tgt = s;
+            tgt.hp -= dmg;
+            this.emit({ type: 'status', side: s.isPlayer ? 'p' : 'e', amount: dmg });
+            if (tgt.hp <= 0) { this.finish(s.isPlayer ? 'e' : 'p'); return; }
+          }
+          for (const k of ['poison', 'burn', 'bleed']) {
+            if (s.statuses[k] > 0) s.statuses[k] = Math.max(0, s.statuses[k] - 1);
+          }
+        }
+      }
+
+      // 무기 발동
+      for (const s of [p, e]) {
+        if (s.stunned > 0) continue;
+        for (const it of s.items) {
+          if (it.passive || it.uses <= 0) continue;
+          it.timer -= dt * (s.speedMul || 1) * (it.speed || 1);
+          if (it.timer > 0) continue;
+          if (it.cond && s.hp / s.maxHp > it.cond) { it.timer = 0; continue; }
+          if (it.st > 0 && s.st < it.st) { it.timer = 0; continue; }
+          this.activate(s, it, s === p ? e : p);
+          if (this.over) return;
+        }
+      }
+
+      // 피로
+      if (this.t > 26) {
+        this.fatigue += dt;
+        const fdmg = Math.pow(this.t - 26, 1.35) * 0.55 * dt;
+        p.hp -= fdmg; e.hp -= fdmg;
+        if (p.hp <= 0 && e.hp <= 0) { this.finish('e'); return; }
+        if (p.hp <= 0) { this.finish('e'); return; }
+        if (e.hp <= 0) { this.finish('p'); return; }
+      }
+      if (this.t > 90) {
+        const pr = p.hp / p.maxHp, er = e.hp / e.maxHp;
+        this.finish(pr >= er ? 'p' : 'e');
+      }
+    }
+
+    activate(side, it, foe) {
+      if (it.uses !== Infinity) it.uses -= 1;
+      // 쿨다운 리셋
+      if (it.cd > 0) it.timer = it.cd;
+      else it.timer = 999;
+
+      if (it.st > 0) side.st -= it.st;
+
+      if (it.heal > 0) {
+        this.heal(side, it.heal * (side.potionBoost || 1));
+        if (side.potionMana) { side.mana = Math.min(side.manaMax, side.mana + side.potionMana); }
+        this.emit({ type: 'potion', side: side.isPlayer ? 'p' : 'e', name: it.name });
+      }
+      if (it.stun > 0) {
+        foe.stunned = Math.max(foe.stunned, it.stun);
+        this.emit({ type: 'stun', side: foe.isPlayer ? 'p' : 'e' });
+      }
+      if (it.dmg > 0) {
+        let dmg = it.dmg;
+        if (it.magic) {
+          dmg += side.mana * 1.0;
+          if (side.magicMul) dmg *= side.magicMul();
+        }
+        if (side.clsDmgBonus) dmg += side.clsDmgBonus();
+        let crit = Math.random() < (it.crit + (side.isPlayer ? 0.02 : 0));
+        if (crit) dmg *= 2;
+        this.emit({ type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name });
+        this.hurt(foe, dmg, { crit, pierce: it.pierce, source: it, kind: it.magic ? 'magic' : 'phys' });
+        if (this.over) return;
+        if (it.poison) addStatus(foe, 'poison', it.poison);
+        if (it.burn) addStatus(foe, 'burn', it.burn);
+        if (it.bleed) addStatus(foe, 'bleed', it.bleed);
+        if (crit && side.critBleed) addStatus(foe, 'bleed', side.critBleed);
+        if (it.lifesteal) this.heal(side, it.lifesteal);
+        if (foe.thorns && !it.magic) this.hurt(side, foe.thorns, { kind: 'thorns' });
+        // 적 반격 태세
+      }
+      if (it.slow) foe.speedMul = Math.max(0.6, (foe.speedMul || 1) - it.slow * 0.5);
+      if (side.enrage && !side.enraged && side.hp / side.maxHp < 0.35) {
+        side.enraged = true;
+        side.speedMul = 1.35;
+        side.blockRating += 6;
+        this.emit({ type: 'enrage', side: side.isPlayer ? 'p' : 'e' });
+      }
+      if (it.once) this.emit({ type: 'spent', side: side.isPlayer ? 'p' : 'e', uid: it.uid });
+    }
+  }
+
+  /* 헤드리스 시뮬레이션 (밸런스 검증용) */
+  function simulate(run, def, act, wave, maxT) {
+    const p = buildPlayer(run);
+    p.hp = Math.min(p.maxHp, run.hp);
+    const e = buildEnemy(def, act, wave);
+    const b = new Battle(p, e);
+    let guard = 0;
+    while (!b.over && b.t < (maxT || 95) && guard++ < 20000) b.step(1 / 30);
+    return { win: b.winner === 'p', time: b.t, hp: Math.max(0, p.hp), maxHp: p.maxHp, enemyHp: Math.max(0, e.hp) };
+  }
+
+  PF.battle = { buildPlayer, buildEnemy, Battle, simulate, relicSet, mitigation };
+})(window);
