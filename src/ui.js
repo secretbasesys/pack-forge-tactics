@@ -373,7 +373,8 @@
       el.style.height = (h * S.cell - 4) + 'px';
       el.style.setProperty('--tag', TAG_COLORS[d.tag] || '#8d949c');
       el.innerHTML = `<img alt="${d.name}" src="${PF.asset(it.id)}" draggable="false"><span class="tagbar"></span>`;
-      if (it.rot % 2) {
+      if (w > h) {
+        // 가로로 긴 아이템은 원화를 눕혀서 긴 축에 맞춘다
         const img = el.querySelector('img');
         const cw = w * S.cell - 4, ch = h * S.cell - 4;
         img.style.position = 'absolute';
