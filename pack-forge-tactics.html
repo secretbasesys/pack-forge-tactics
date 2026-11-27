@@ -388,6 +388,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .bt-result h2{font-size:26px;letter-spacing:.14em;color:var(--brass-l);text-shadow:0 4px 20px rgba(255,150,50,.4)}
 .bt-result p{font-size:12.5px;color:var(--muted);margin:0}
+.bt-result .btn.big{flex:0 0 auto;width:100%;max-width:260px;min-height:44px}
 .bt-result .stats{display:flex;gap:16px;font-size:11.5px;color:var(--muted);margin:2px 0 4px}
 .bt-result .stats b{display:block;font-size:15px;color:var(--ivory);font-variant-numeric:tabular-nums}
 
@@ -510,6 +511,13 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   .detail-body{grid-template-columns:76px 1fr;padding:11px}
   .detail-art{width:76px;height:76px}
   .bt-stage{padding:10px 24px 0}
+  .fighter .portrait{width:min(100%,440px);height:min(48dvh,430px)}
+  .fighter .plate{max-width:440px}
+  .bt-timer{font-size:20px}
+  .f-name{font-size:13px}
+  .f-hpbar{height:14px}
+  .hp-text{font-size:10.5px;line-height:14px}
+  .bt-log{font-size:12.5px;max-height:92px}
   .fighter .portrait img{max-height:340px}
   .bt-slots{padding:6px 24px 0}
   .bchip{width:40px;height:40px}
@@ -2131,6 +2139,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     $('#btn-reroll').textContent = rrCost > 0 ? '리롤 ' + rrCost + '골드' : '리롤 무료';
     $('#btn-reroll').disabled = rrCost > run.gold;
 
+    layoutCell();
     renderGrid();
     renderBagStats();
     renderStorage();
@@ -2141,7 +2150,6 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     renderForgeStrip();
     renderDetail();
     renderHint();
-    layoutCell();
     saveRun();
   }
 

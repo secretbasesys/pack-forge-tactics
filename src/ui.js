@@ -202,6 +202,7 @@
     $('#btn-reroll').textContent = rrCost > 0 ? '리롤 ' + rrCost + '골드' : '리롤 무료';
     $('#btn-reroll').disabled = rrCost > run.gold;
 
+    layoutCell();
     renderGrid();
     renderBagStats();
     renderStorage();
@@ -212,7 +213,6 @@
     renderForgeStrip();
     renderDetail();
     renderHint();
-    layoutCell();
     saveRun();
   }
 
