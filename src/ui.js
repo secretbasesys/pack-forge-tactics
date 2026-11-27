@@ -208,6 +208,7 @@
     renderShopCards();
     renderRecipes();
     renderEnemyPanel();
+    renderTips();
     renderForgeStrip();
     renderDetail();
     renderHint();
@@ -288,6 +289,24 @@
       <div class="bag-stat"><span>빈 칸</span><b>${free}<em>칸</em></b></div>`;
   }
 
+  const TIPS = [
+    '<b>★</b>은 아이템마다 붙은 방향이 다릅니다. 그 방향 이웃의 태그가 맞으면 효과가 켜집니다.',
+    '아이템을 <b>회전</b>하면 별의 방향도 함께 돕니다. 같은 재료로 다른 시너지를 노려 보세요.',
+    '인접한 두 재료가 레시피를 만족하면 상점 단계에서 <b>합성</b>할 수 있습니다.',
+    '<b>숫돌</b>은 오른쪽 무기를 강화하고, 철검과 합치면 영웅검이 됩니다.',
+    '물약은 체력이 <b>62% 아래</b>로 떨어지면 자동으로 사용됩니다.',
+    '보관함의 아이템은 효과가 없습니다. 가방에 넣어야 시너지가 켜집니다.',
+    '보스는 막의 마지막 웨이브입니다. 그 전에 <b>배낭 확장</b>과 합성을 마치세요.'
+  ];
+
+  function renderTips() {
+    const box = $('#tips-panel');
+    if (!box) return;
+    const i = Math.floor(Math.random() * TIPS.length);
+    box.classList.add('show');
+    box.innerHTML = `<h3>모루의 조언</h3><p>${TIPS[i]}</p>`;
+  }
+
   function renderHint() {
     const run = S.run;
     const wave = ACTS[run.act - 1].waves[run.wave - 1];
@@ -308,7 +327,7 @@
     const avail = wrap.clientWidth - 12;
     let c = Math.floor(avail / 7) - 2;
     const desktop = window.innerWidth >= 900;
-    c = Math.min(c, desktop ? 88 : 48);
+    c = Math.min(c, desktop ? 96 : 48);
     c = Math.max(c, 32);
     S.cell = c;
     document.documentElement.style.setProperty('--cell', c + 'px');
@@ -943,8 +962,21 @@
         A.play('forge');
         show('shop');
         renderShop();
+        maybeTutorial();
       };
     });
+  }
+
+  function maybeTutorial() {
+    if (S.meta.tutorial) return;
+    S.meta.tutorial = 1;
+    saveMeta();
+    modal(`<h3>모루에 오신 것을 환영합니다</h3>
+      <div class="tut-row"><b>1</b><span>아이템을 눌러 가방에 배치하세요. 끌어다 놓아도 됩니다.</span></div>
+      <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 금빛 선이 이어집니다.</span></div>
+      <div class="tut-row"><b>3</b><span>인접한 재료 두 개로 <b>합성</b>하면 더 강한 장비가 됩니다.</span></div>
+      <div class="tut-row"><b>4</b><span>준비가 끝나면 전투는 자동으로 진행됩니다.</span></div>
+      <div class="btn-row"><button class="btn primary" data-close>가방 열기</button></div>`);
   }
 
   /* ── 도감 ─────────────────────────────────── */
