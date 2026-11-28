@@ -1847,6 +1847,8 @@
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
       <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물을 만날 수 있습니다.</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
+      <div class="help-sec"><b>자동 배치 · 비교</b><p>[자동 배치]는 모든 회전과 자리를 훑어 시너지·피해가 가장 높은 배치로 정리합니다. [↺]로 한 번 되돌릴 수 있고, 상점 상세에는 지금 가방에 넣었을 때의 변화량이 표시됩니다.</p></div>
+      <div class="help-sec"><b>목표와 계약</b><p>여정마다 목표 3개가 주어지고 달성하면 골드를 받습니다. 심연에 내려갈 때는 축복과 저주가 함께 붙는 <b>계약</b>을 하나 고르고, 층마다 <b>변칙</b>이 판을 바꿉니다.</p></div>
       <div class="btn-row"><button class="btn primary" data-close>알겠습니다</button></div>`);
   }
 
@@ -1859,7 +1861,9 @@
       <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 길게 누르면 상세가 보입니다.</span></div>
       <div class="tut-row"><b>3</b><span>인접한 재료는 금빛 선으로 이어집니다. 오른쪽 아래 <b>합성</b> 단추를 누르세요.</span></div>
       <div class="tut-row"><b>4</b><span>전투는 자동입니다. 결과 화면의 <b>피해 기여</b>로 무엇이 강했는지 확인하세요.</span></div>
-      <div class="tut-row"><b>5</b><span>이기면 3막 보스 뒤에 <b>무한 심연</b>이 열립니다. 승천 난이도도 도전해 보세요.</span></div>
+      <div class="tut-row"><b>5</b><span>오른쪽 위 <b>목표</b> 3개를 달성하면 골드를 받습니다.</span></div>
+      <div class="tut-row"><b>6</b><span>가방의 <b>자동 배치</b>를 누르면 시너지가 최대가 되도록 다시 놓아 줍니다.</span></div>
+      <div class="tut-row"><b>7</b><span>3막 보스 뒤 <b>무한 심연</b>이 열립니다. 내려갈 때마다 <b>계약</b>을 하나 맺습니다.</span></div>
       <div class="btn-row"><button class="btn" id="tut-help">도움말</button><button class="btn primary" data-close>가방 열기</button></div>`);
     const th = document.getElementById('tut-help');
     if (th) th.onclick = () => { closeModal(); showHelp(); };

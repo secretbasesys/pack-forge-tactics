@@ -60,7 +60,7 @@
       barrierPotion += (s.barrierPotion || 0) + (b.barrierPotion || 0);
 
       const rt = {
-        uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id,
+        uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id, rot: it.rot || 0,
         dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk + abyssDmg + forgeAtk : 0),
         cd: s.cd, st: s.st, once: s.once, magic: s.magic,
         crit: (s.crit || 0) + (b.crit || 0) + crit * 0,

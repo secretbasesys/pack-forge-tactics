@@ -214,6 +214,12 @@
     sub.innerHTML = bits.join('');
   }
 
+  function rotDirOf(dir, rot) {
+    if (!rot) return dir;
+    const order = ['N', 'E', 'S', 'W'];
+    return order[(order.indexOf(dir) + (rot || 0)) % 4];
+  }
+
   function imgSrc(side) {
     return PF.asset(side.art);
   }
@@ -435,6 +441,21 @@
       ? `<div class="dmg-row"><span class="zap-ico">✦</span><span class="n">비전</span>
           <span class="bar"><i class="magic" style="width:${Math.round(pSide.arcaneDealt / maxDeal * 100)}%"></i></span>
           <b class="num">${Math.round(pSide.arcaneDealt)}</b></div>` : '';
+    // 발동한 시너지 요약
+    const synRows = [];
+    try {
+      for (const it of pSide.items) {
+        const on = pSide.syn.starOn[it.uid] || {};
+        for (const dir in on) {
+          const d = PF.ITEMS[it.id];
+          const st = (d.stars || []).find(x => rotDirOf(x.dir, it.rot) === dir);
+          if (st) synRows.push(`${d.name} ★${st.label}`);
+        }
+      }
+    } catch (e) {}
+    const synHTML = synRows.length
+      ? `<div class="syn-sum"><span class="ss-head">발동한 시너지 ${synRows.length}</span>${synRows.slice(0, 4).map(t => `<span class="ss">${t}</span>`).join('')}${synRows.length > 4 ? `<span class="ss more">+${synRows.length - 4}</span>` : ''}</div>`
+      : '';
     res.innerHTML = `
       <h2>${win ? '승리' : '패배'}</h2>
       <p>${win ? (eSide.boss ? '모루가 다시 뜨거워진다' : '적이 쓰러졌다') : '가방이 바닥에 떨어졌다'}</p>
@@ -444,6 +465,7 @@
         <div><b class="num">${Math.round(pSide.taken)}</b>받은 피해</div>
       </div>
       ${(rows || zapRow || arcRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}${arcRow}</div>` : ''}
+      ${synHTML}
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');

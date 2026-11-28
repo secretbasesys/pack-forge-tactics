@@ -237,7 +237,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .shop-empty{grid-column:1/-1;text-align:center;color:var(--dim);font-size:12px;padding:16px}
 
 .tut-row{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(201,162,39,.12);font-size:12px;color:var(--muted);line-height:1.5}
-.tut-row b{flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid rgba(201,162,39,.6);color:var(--brass-l);
+.tut-row > b{flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid rgba(201,162,39,.6);color:var(--brass-l);
   font-size:10.5px;display:flex;align-items:center;justify-content:center;margin-top:1px}
 .tut-row span b{color:var(--brass-l);font-weight:600}
 
@@ -847,6 +847,13 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .quest.done .qm{color:#a9d98b}
 .quest.done .qp{color:#6b6248}
 
+/* 전투 결과: 발동 시너지 */
+.syn-sum{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:6px 12px 2px;max-width:520px;margin:0 auto}
+.syn-sum .ss-head{width:100%;text-align:center;font-size:10px;letter-spacing:.08em;color:#8d7d68}
+.syn-sum .ss{font-size:9.5px;padding:2px 6px;border-radius:10px;color:#ffe6a8;
+  background:rgba(255,170,60,.10);border:1px solid rgba(240,210,122,.32)}
+.syn-sum .ss.more{color:#b8a488;background:transparent}
+
 </style>
 </head>
 <body>
@@ -877,7 +884,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v2.7.0</p>
+      <p class="title-record" style="opacity:.55">v2.8.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -2179,7 +2186,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       barrierPotion += (s.barrierPotion || 0) + (b.barrierPotion || 0);
 
       const rt = {
-        uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id,
+        uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id, rot: it.rot || 0,
         dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk + abyssDmg + forgeAtk : 0),
         cd: s.cd, st: s.st, once: s.once, magic: s.magic,
         crit: (s.crit || 0) + (b.crit || 0) + crit * 0,
@@ -2811,6 +2818,12 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     sub.innerHTML = bits.join('');
   }
 
+  function rotDirOf(dir, rot) {
+    if (!rot) return dir;
+    const order = ['N', 'E', 'S', 'W'];
+    return order[(order.indexOf(dir) + (rot || 0)) % 4];
+  }
+
   function imgSrc(side) {
     return PF.asset(side.art);
   }
@@ -3032,6 +3045,21 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       ? `<div class="dmg-row"><span class="zap-ico">✦</span><span class="n">비전</span>
           <span class="bar"><i class="magic" style="width:${Math.round(pSide.arcaneDealt / maxDeal * 100)}%"></i></span>
           <b class="num">${Math.round(pSide.arcaneDealt)}</b></div>` : '';
+    // 발동한 시너지 요약
+    const synRows = [];
+    try {
+      for (const it of pSide.items) {
+        const on = pSide.syn.starOn[it.uid] || {};
+        for (const dir in on) {
+          const d = PF.ITEMS[it.id];
+          const st = (d.stars || []).find(x => rotDirOf(x.dir, it.rot) === dir);
+          if (st) synRows.push(`${d.name} ★${st.label}`);
+        }
+      }
+    } catch (e) {}
+    const synHTML = synRows.length
+      ? `<div class="syn-sum"><span class="ss-head">발동한 시너지 ${synRows.length}</span>${synRows.slice(0, 4).map(t => `<span class="ss">${t}</span>`).join('')}${synRows.length > 4 ? `<span class="ss more">+${synRows.length - 4}</span>` : ''}</div>`
+      : '';
     res.innerHTML = `
       <h2>${win ? '승리' : '패배'}</h2>
       <p>${win ? (eSide.boss ? '모루가 다시 뜨거워진다' : '적이 쓰러졌다') : '가방이 바닥에 떨어졌다'}</p>
@@ -3041,6 +3069,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <div><b class="num">${Math.round(pSide.taken)}</b>받은 피해</div>
       </div>
       ${(rows || zapRow || arcRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}${arcRow}</div>` : ''}
+      ${synHTML}
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');
@@ -4987,6 +5016,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
       <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물을 만날 수 있습니다.</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
+      <div class="help-sec"><b>자동 배치 · 비교</b><p>[자동 배치]는 모든 회전과 자리를 훑어 시너지·피해가 가장 높은 배치로 정리합니다. [↺]로 한 번 되돌릴 수 있고, 상점 상세에는 지금 가방에 넣었을 때의 변화량이 표시됩니다.</p></div>
+      <div class="help-sec"><b>목표와 계약</b><p>여정마다 목표 3개가 주어지고 달성하면 골드를 받습니다. 심연에 내려갈 때는 축복과 저주가 함께 붙는 <b>계약</b>을 하나 고르고, 층마다 <b>변칙</b>이 판을 바꿉니다.</p></div>
       <div class="btn-row"><button class="btn primary" data-close>알겠습니다</button></div>`);
   }
 
@@ -4999,7 +5030,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 길게 누르면 상세가 보입니다.</span></div>
       <div class="tut-row"><b>3</b><span>인접한 재료는 금빛 선으로 이어집니다. 오른쪽 아래 <b>합성</b> 단추를 누르세요.</span></div>
       <div class="tut-row"><b>4</b><span>전투는 자동입니다. 결과 화면의 <b>피해 기여</b>로 무엇이 강했는지 확인하세요.</span></div>
-      <div class="tut-row"><b>5</b><span>이기면 3막 보스 뒤에 <b>무한 심연</b>이 열립니다. 승천 난이도도 도전해 보세요.</span></div>
+      <div class="tut-row"><b>5</b><span>오른쪽 위 <b>목표</b> 3개를 달성하면 골드를 받습니다.</span></div>
+      <div class="tut-row"><b>6</b><span>가방의 <b>자동 배치</b>를 누르면 시너지가 최대가 되도록 다시 놓아 줍니다.</span></div>
+      <div class="tut-row"><b>7</b><span>3막 보스 뒤 <b>무한 심연</b>이 열립니다. 내려갈 때마다 <b>계약</b>을 하나 맺습니다.</span></div>
       <div class="btn-row"><button class="btn" id="tut-help">도움말</button><button class="btn primary" data-close>가방 열기</button></div>`);
     const th = document.getElementById('tut-help');
     if (th) th.onclick = () => { closeModal(); showHelp(); };
