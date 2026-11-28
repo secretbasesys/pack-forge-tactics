@@ -671,6 +671,15 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .rec-detail{align-items:flex-start;gap:8px}
 .rec-detail > span{text-align:left;line-height:1.4}
 .rec-meta{font-size:10px;color:var(--dim)}
+.rec-seed{flex:0 0 auto;margin-left:8px;min-height:26px;padding:0 8px;font-size:10.5px}
+.modal-box .rec-item.rec-detail{align-items:center;gap:6px}
+.preset-list{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.preset-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(201,162,39,.22);
+  border-radius:5px;background:rgba(255,255,255,.02)}
+.preset-row .pr-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.preset-row .pr-txt b{font-size:12px;color:var(--ivory);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset-row .pr-txt span{font-size:10px;color:var(--dim)}
+.preset-row .btn{flex:0 0 auto;min-height:28px;padding:0 9px;font-size:11px}
 .modal-box .rec-item{display:flex;justify-content:space-between}
 
 .reward-pick{display:flex;gap:9px;align-items:center;margin:8px 0 2px;padding:8px;border:1px solid rgba(201,162,39,.35);border-radius:5px;background:rgba(255,190,80,.06)}
@@ -1007,7 +1016,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .anomaly-bar.trial select{flex:1 1 auto;min-width:0;max-width:180px;background:#181209;color:var(--ivory);
   border:1px solid rgba(201,162,39,.45);border-radius:4px;padding:2px 5px;font-size:11px;font-family:inherit}
 .anomaly-bar.trial .tb-note{flex:0 0 auto;font-size:9.5px;color:#8d8272;white-space:nowrap}
-@media (max-width:400px){ .anomaly-bar.trial .tb-note{display:none} }
+@media (max-width:430px){ .anomaly-bar.trial{gap:4px} .anomaly-bar.trial .tb-note{display:none}
+  .anomaly-bar.trial select{max-width:112px;font-size:10.5px;padding:2px 4px}
+  .anomaly-bar.trial .btn{padding:0 7px;min-height:26px;font-size:10.5px;flex:0 0 auto} }
 
 /* 상점 카드 손익 배지 (v4.2) */
 .shop-card .delta{position:absolute;right:3px;bottom:3px;z-index:2;font-size:9px;line-height:1.5;

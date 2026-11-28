@@ -681,6 +681,15 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .rec-detail{align-items:flex-start;gap:8px}
 .rec-detail > span{text-align:left;line-height:1.4}
 .rec-meta{font-size:10px;color:var(--dim)}
+.rec-seed{flex:0 0 auto;margin-left:8px;min-height:26px;padding:0 8px;font-size:10.5px}
+.modal-box .rec-item.rec-detail{align-items:center;gap:6px}
+.preset-list{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.preset-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(201,162,39,.22);
+  border-radius:5px;background:rgba(255,255,255,.02)}
+.preset-row .pr-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.preset-row .pr-txt b{font-size:12px;color:var(--ivory);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset-row .pr-txt span{font-size:10px;color:var(--dim)}
+.preset-row .btn{flex:0 0 auto;min-height:28px;padding:0 9px;font-size:11px}
 .modal-box .rec-item{display:flex;justify-content:space-between}
 
 .reward-pick{display:flex;gap:9px;align-items:center;margin:8px 0 2px;padding:8px;border:1px solid rgba(201,162,39,.35);border-radius:5px;background:rgba(255,190,80,.06)}
@@ -1017,7 +1026,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .anomaly-bar.trial select{flex:1 1 auto;min-width:0;max-width:180px;background:#181209;color:var(--ivory);
   border:1px solid rgba(201,162,39,.45);border-radius:4px;padding:2px 5px;font-size:11px;font-family:inherit}
 .anomaly-bar.trial .tb-note{flex:0 0 auto;font-size:9.5px;color:#8d8272;white-space:nowrap}
-@media (max-width:400px){ .anomaly-bar.trial .tb-note{display:none} }
+@media (max-width:430px){ .anomaly-bar.trial{gap:4px} .anomaly-bar.trial .tb-note{display:none}
+  .anomaly-bar.trial select{max-width:112px;font-size:10.5px;padding:2px 4px}
+  .anomaly-bar.trial .btn{padding:0 7px;min-height:26px;font-size:10.5px;flex:0 0 auto} }
 
 /* 상점 카드 손익 배지 (v4.2) */
 .shop-card .delta{position:absolute;right:3px;bottom:3px;z-index:2;font-size:9px;line-height:1.5;
@@ -1061,7 +1072,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v4.4.0</p>
+      <p class="title-record" style="opacity:.55">v4.5.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -3718,6 +3729,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 
   const SAVE_KEY = 'pft.run.v1';
   const META_KEY = 'pft.meta.v1';
+  const PRESET_KEY = 'pft.presets.v1';
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
@@ -3838,7 +3850,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     const run = {
       cls: clsKey, act: trial ? 3 : 1, wave: 1, hp: cls.hp, trial,
       trialEnemy: opts.trialEnemy || 'golem',
-      gold: trial ? 999 : Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
+      gold: trial ? (opts.trialGold || 999) : Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
+      trialGold: trial ? (opts.trialGold || 0) : 0,
       level: trial ? 4 : (cls.startLevel || 0), items: [], storage: [], shop: [], locked: [],
       reroll: 0, relics: [], forgeDone: 0,
       asc, daily, seed, rng: seed || 1, dailyKey: daily ? dailyKey() : null,
@@ -3855,6 +3868,95 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       discover(id);
     }
     return run;
+  }
+
+  /* ── 시련장 장비 프리셋 ─────────────────── */
+  function loadPresets() {
+    try { return JSON.parse(localStorage.getItem(PRESET_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function storePresets(list) {
+    try { localStorage.setItem(PRESET_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+  }
+  function savePreset() {
+    const run = S.run;
+    if (!run) return null;
+    const p = {
+      id: 'p' + Date.now(),
+      name: `${CLASSES[run.cls].name} · ${G.UNLOCKS[run.level].w}×${G.UNLOCKS[run.level].h} · ${run.items.length}개`,
+      at: Date.now(), cls: run.cls, level: run.level,
+      items: run.items.map(it => ({ id: it.id, x: it.x, y: it.y, rot: it.rot || 0, up: it.up || 0 })),
+      storage: (run.storage || []).map(it => ({ id: it.id, rot: it.rot || 0, up: it.up || 0 }))
+    };
+    const list = loadPresets();
+    list.unshift(p);
+    storePresets(list);
+    return p;
+  }
+  function applyPreset(p) {
+    const run = S.run;
+    if (!run) return 0;
+    run.level = Math.max(run.level, Math.min(4, p.level || 0));
+    run.items = [];
+    run.storage = [];
+    let placed = 0;
+    for (const it of p.items || []) {
+      discover(it.id);
+      const rot = it.rot || 0;
+      let spot = null;
+      if (G.canPlace(run.items, it.id, rot, it.x, it.y, run.level)) spot = { x: it.x, y: it.y, rot };
+      else spot = G.autoPlace(run.items, it.id, run.level, rot);
+      if (spot) { run.items.push({ uid: G.nextUid(), id: it.id, x: spot.x, y: spot.y, rot: spot.rot, up: it.up || 0 }); placed++; }
+      else run.storage.push({ uid: G.nextUid(), id: it.id, rot: 0, up: it.up || 0 });
+    }
+    for (const it of p.storage || []) {
+      discover(it.id);
+      run.storage.push({ uid: G.nextUid(), id: it.id, rot: it.rot || 0, up: it.up || 0 });
+    }
+    run.hp = Math.min(maxHpOf(run), Math.max(run.hp, 1));
+    return placed;
+  }
+  function showPresets() {
+    const list = loadPresets();
+    const rows = list.map(p => {
+      const d = new Date(p.at || Date.now());
+      const dt = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      return `<div class="preset-row">
+        <div class="pr-txt"><b>${p.name}</b><span>${dt} · 강화 ${(p.items || []).reduce((n, it) => n + (it.up || 0), 0)}단계</span></div>
+        <button class="btn small" data-preset-load="${p.id}">불러오기</button>
+        <button class="btn small ghost" data-preset-del="${p.id}">✕</button></div>`;
+    }).join('');
+    modal(`<h3>장비 프리셋</h3>
+      <p class="detail-hint">지금 시련장의 가방과 보관함을 그대로 저장해 두고, 다음에 한 번에 불러옵니다. 최대 8개.</p>
+      <div class="preset-list">${rows || '<div class="rec-empty">저장된 프리셋이 없다</div>'}</div>
+      <div class="btn-row"><button class="btn primary" id="preset-save">지금 가방 저장</button><button class="btn" data-close>닫기</button></div>`);
+    const sv = document.getElementById('preset-save');
+    if (sv) sv.onclick = () => {
+      if (!S.run) return;
+      const p = savePreset();
+      A.play('forge');
+      toast(`프리셋 저장 · <b>${p.name}</b>`, 'gold');
+      closeModal();
+      showPresets();
+    };
+    document.querySelectorAll('[data-preset-load]').forEach(el => {
+      el.onclick = () => {
+        const p = loadPresets().find(x => x.id === el.dataset.presetLoad);
+        if (!p) return;
+        const n = applyPreset(p);
+        A.play('ui');
+        closeModal();
+        renderShop();
+        toast(`프리셋 불러오기 · ${n}개 배치`, 'gold');
+      };
+    });
+    document.querySelectorAll('[data-preset-del]').forEach(el => {
+      el.onclick = () => {
+        storePresets(loadPresets().filter(x => x.id !== el.dataset.presetDel));
+        A.play('error');
+        closeModal();
+        showPresets();
+      };
+    });
   }
 
   /* ── 시드 난수 (오늘의 도전) ─────────────── */
@@ -4182,11 +4284,24 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       trialBar.style.display = run.trial ? '' : 'none';
       if (run.trial) {
         const cur = run.trialEnemy || 'golem';
+        const g = run.trialGold || 0;
         trialBar.innerHTML = `<span class="tb-lbl">시련장</span>
           <select id="trial-enemy">${Object.keys(ENEMIES).map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${ENEMIES[k].name}${ENEMIES[k].boss ? ' · 보스' : ENEMIES[k].elite ? ' · 정예' : ''}</option>`).join('')}</select>
-          <span class="tb-note">연습 · 기록 없음 · 리롤 무료</span>`;
+          <select id="trial-gold">${[[0, '골드 ∞'], [30, '골드 30'], [60, '골드 60'], [120, '골드 120']].map(([v, l]) => `<option value="${v}"${g === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+          <button class="btn small" id="trial-preset">프리셋</button>
+          <span class="tb-note">연습 · 기록 없음</span>`;
         const tsel = $('#trial-enemy');
         if (tsel) tsel.onchange = () => { run.trialEnemy = tsel.value; A.play('ui'); renderShop(); };
+        const gsel = $('#trial-gold');
+        if (gsel) gsel.onchange = () => {
+          run.trialGold = +gsel.value || 0;
+          run.gold = run.trialGold || 999;
+          A.play('ui');
+          toast(run.trialGold ? `실전 모의전 · 골드 ${run.trialGold}에서 시작` : '연습 모드 · 골드 무한', 'gold');
+          renderShop();
+        };
+        const pb = $('#trial-preset');
+        if (pb) pb.onclick = () => { A.play('ui'); showPresets(); };
       }
     }
     const anBar = $('#anomaly-bar');
@@ -4244,7 +4359,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   }
 
   function rerollCost(run) {
-    if (run.trial) return 0;
+    if (run.trial && !run.trialGold) return 0;
     const free = relicFx(run).freeReroll + (run.freeReroll || 0) + (CLASSES[run.cls].freeReroll || 0);
     if (run.reroll < free) return 0;
     return (run.reroll < free + 2 ? 1 : 2) + (run.asc >= 3 ? 1 : 0);
@@ -5597,14 +5712,16 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       seedBtn.onclick = () => {
         const L = S.lastRun;
         if (!L) return;
-        S.run = newRun(L.cls, { asc: L.asc, daily: L.daily, seed: L.seed });
-        S.daily = false;
-        rollShop(S.run);
-        A.play('forge');
-        show('shop');
-        renderShop();
-        maybeTutorial();
-        toast(`같은 시드 · <b>#${String(L.seed).slice(-6)}</b> — 같은 상점과 적이 기다린다`, 'gold');
+        if (L.daily) {
+          S.run = newRun(L.cls, { asc: L.asc, daily: true, seed: L.seed });
+          S.daily = false;
+          rollShop(S.run);
+          A.play('forge');
+          show('shop');
+          renderShop();
+          maybeTutorial();
+          toast(`같은 시드 · <b>#${String(L.seed).slice(-6)}</b> — 같은 상점과 적이 기다린다`, 'gold');
+        } else startSeedRun(L.cls, L.asc, L.seed);
       };
     }
     show('end');
@@ -5854,8 +5971,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       <div class="help-sec"><b>합성</b><p>인접한 두 재료가 레시피를 만족하면 금빛 선이 이어지고, 오른쪽 아래 <b>합성</b> 단추로 한 번에 합칩니다. 도감의 '합성' 탭에서 계보를 미리 볼 수 있습니다.</p></div>
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
       <div class="help-sec"><b>승천과 심연</b><p>승천 0~8은 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물, 그리고 <b>층 전리품</b>이 기다립니다(금고·6칸 상점·유물·최대 체력·아이템·심연 파편이 6층 주기로 돌아갑니다).</p></div>
-      <div class="help-sec"><b>시련장(연습)</b><p>타이틀의 [시련장]은 기록에 남지 않는 연습 모드입니다. 7×5 가방과 무한 골드, 무료 리롤로 아무 클래스나 골라 3막 기준의 적(보스 포함)과 싸워 보며 빌드를 시험할 수 있습니다. 상단 바에서 상대를 바꿀 수 있습니다.</p></div>
+      <div class="help-sec"><b>시련장(연습)</b><p>타이틀의 [시련장]은 기록에 남지 않는 연습 모드입니다. 7×5 가방으로 아무 클래스나 골라 3막 기준의 적(보스 포함)과 싸워 보며 빌드를 시험합니다. 상단 바에서 <b>상대</b>를 바꾸고, <b>골드 제한(30·60·120)</b>을 걸면 실전처럼 가격·리롤을 치르는 모의전이 됩니다. <b>[프리셋]</b>으로 지금 가방과 보관함을 저장해 두고 다음에 한 번에 불러올 수 있습니다.</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
+      <div class="help-sec"><b>기록과 시드 재도전</b><p>기록의 각 줄에 있는 <b>↻ 시드</b>를 누르면 그때의 클래스·승천·시드 그대로 새 여정을 시작합니다. 같은 상점과 적이 나오니 같은 판을 다르게 풀어 볼 수 있습니다.</p></div>
       <div class="help-sec"><b>모루 강화</b><p>가방 아이템을 눌러 상세를 열면 [강화]가 있습니다. 골드를 내고 아이템을 ＋1~＋3까지 벼릴 수 있고, 무기는 공격력 15%·방어구는 방어도 2·체력 4·물약은 회복 12%가 단계마다 붙습니다. 합성하면 강화 단계는 초기화됩니다.</p></div>
       <div class="help-sec"><b>자동 배치 · 비교</b><p>[자동 배치]는 모든 회전과 자리를 훑어 시너지·피해가 가장 높은 배치로 정리합니다. [↺]로 한 번 되돌릴 수 있고, 상점 상세에는 지금 가방에 넣었을 때의 변화량이 표시됩니다.</p></div>
       <div class="help-sec"><b>목표와 계약</b><p>여정마다 목표 3개가 주어지고 달성하면 골드를 받습니다. 심연에 내려갈 때는 축복과 저주가 함께 붙는 <b>계약</b>을 하나 고르고, 층마다 <b>변칙</b>이 판을 바꿉니다.</p></div>
@@ -6328,6 +6446,17 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     });
   }
 
+  function startSeedRun(cls, asc, seed) {
+    S.run = newRun(cls, { asc: asc || 0, daily: false, seed: seed >>> 0 });
+    S.daily = false;
+    rollShop(S.run);
+    A.play('forge');
+    show('shop');
+    renderShop();
+    maybeTutorial();
+    toast(`같은 시드 · <b>#${String(seed).slice(-6)}</b> — 같은 상점과 적이 기다린다`, 'gold');
+  }
+
   function showRecords() {
     const h = S.meta.history;
     const wins = h.filter(e => e.victory).length;
@@ -6357,12 +6486,19 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       const where = (e.depth > 0 ? '심연 ' + e.depth + '층' : PF.actOf(Math.min(e.act, 3)).name.split(' · ')[0]) + ' ' + e.wave + '웨이브';
       const mins = e.ms ? Math.max(1, Math.round(e.ms / 60000)) + '분 · ' : '';
       return `<div class="rec-item rec-detail">
-        <span>${where}<br><span class="rec-meta">${CLASSES[e.cls].name}${e.asc ? ' · 승천 ' + e.asc : ''}${e.daily ? ' · 도전' : ''} · ${md}</span>
+        <span>${where}<br><span class="rec-meta">${CLASSES[e.cls].name}${e.asc ? ' · 승천 ' + e.asc : ''}${e.daily ? ' · 도전' : ''}${e.seed ? ' · #' + String(e.seed).slice(-6) : ''} · ${md}</span>
           <br><span class="rec-meta">${mins}합성 ${e.forged || 0}회 · 전투 ${e.wins || 0}승${e.quests ? ' · 목표 ' + e.quests + '/3' : ''}</span></span>
-        <b style="color:${e.victory ? '#ffe6a8' : '#b8a488'}">${e.victory ? '완주' : '패배'}</b></div>`;
+        <b style="color:${e.victory ? '#ffe6a8' : '#b8a488'}">${e.victory ? '완주' : '패배'}</b>
+        ${e.seed ? `<button class="btn small rec-seed" data-rec-seed="${e.seed}" data-rec-cls="${e.cls}" data-rec-asc="${e.asc || 0}" title="이 시드로 재도전">↻ 시드</button>` : ''}</div>`;
     }).join('') : '<div class="rec-empty">아직 기록이 없다</div>';
     modal(`<h3>기록</h3>${head}${body}
       <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+    document.querySelectorAll('[data-rec-seed]').forEach(el => {
+      el.onclick = () => {
+        closeModal();
+        startSeedRun(el.dataset.recCls, +el.dataset.recAsc || 0, +el.dataset.recSeed);
+      };
+    });
   }
 
   /* ── 시작 ─────────────────────────────────── */
