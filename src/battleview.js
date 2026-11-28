@@ -239,8 +239,17 @@
       const cdEl = el.querySelector('.cd');
       if (it.passive) { cdEl.style.transform = 'scaleY(0)'; el.classList.add('ready'); continue; }
       let frac = 0;
-      if (it.uses <= 0) { frac = 1; el.classList.add('spent'); }
-      else if (it.cd > 0) frac = Math.max(0, Math.min(1, it.timer / it.cd));
+      if (it.uses <= 0) {
+        el.classList.add('spent');
+        if (it.rechTime > 0) {
+          el.classList.remove('spent'); el.classList.add('charging');
+          frac = Math.max(0, Math.min(1, (it.rech || 0) / it.rechTime));
+        }
+      } else {
+        el.classList.remove('spent', 'charging');
+        if (it.cd > 0) frac = Math.max(0, Math.min(1, it.timer / it.cd));
+      }
+      if (isFinite(it.maxUses) && it.maxUses > 1 && it.uses > 0) el.dataset.uses = '×' + it.uses; else delete el.dataset.uses;
       cdEl.style.transform = 'scaleY(' + frac + ')';
       if (frac <= 0.02 && it.uses > 0) el.classList.add('ready'); else el.classList.remove('ready');
     }
@@ -303,6 +312,28 @@
         if (fxOn) burst(a.x, a.y, '#9be07a', 10, 60, 70);
         A.play('heal');
         last = `회복 <b>+${ev.amount}</b>`;
+      } else if (ev.type === 'potion') {
+        A.play('potion');
+      } else if (ev.type === 'burst') {
+        // 물약이 터져 마법 피해
+        const a = anchor(ev.side === 'p', 0.5);
+        if (fxOn) { ring(a.x, a.y, 'rgba(255,196,110,.95)', 20); burst(a.x, a.y, '#ffc46b', 26, 210, 40); }
+        kick(5); A.play('arcane');
+        floatText(ev.side === 'p', '폭발 ' + ev.amount, 'crit');
+        last = `<b>${ev.name || '물약'}</b>이 터졌다 · <b>${ev.amount}</b> 피해`;
+      } else if (ev.type === 'arcane') {
+        const a = anchor(ev.side === 'p', 0.5);
+        if (fxOn) { ring(a.x, a.y, 'rgba(160,140,255,.95)', 26); burst(a.x, a.y, '#b9a4ff', 22, 190, 50); }
+        kick(4.5); A.play('arcane');
+        last = `<b>비전 폭발</b> · ${ev.amount} 마법 피해`;
+      } else if (ev.type === 'barrier') {
+        floatText(ev.side === 'p', '방벽 +' + ev.amount, 'block');
+        const a = anchor(ev.side === 'p', 0.62);
+        if (fxOn) ring(a.x, a.y, 'rgba(140,190,255,.8)', 16);
+        last = `마나 방벽 — 방어도 +${ev.amount}`;
+      } else if (ev.type === 'recharge') {
+        floatText(ev.side === 'p', ev.name + ' 충전', 'block');
+        last = `<b>${ev.name}</b> 다시 채워졌다`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
         const a = anchor(ev.side === 'p', 0.45);
@@ -394,6 +425,10 @@
       ? `<div class="dmg-row"><span class="zap-ico">⚡</span><span class="n">번개</span>
           <span class="bar"><i class="magic" style="width:${Math.round(pSide.zapDealt / maxDeal * 100)}%"></i></span>
           <b class="num">${Math.round(pSide.zapDealt)}</b></div>` : '';
+    const arcRow = (pSide.arcaneDealt || 0) > 0
+      ? `<div class="dmg-row"><span class="zap-ico">✦</span><span class="n">비전</span>
+          <span class="bar"><i class="magic" style="width:${Math.round(pSide.arcaneDealt / maxDeal * 100)}%"></i></span>
+          <b class="num">${Math.round(pSide.arcaneDealt)}</b></div>` : '';
     res.innerHTML = `
       <h2>${win ? '승리' : '패배'}</h2>
       <p>${win ? (eSide.boss ? '모루가 다시 뜨거워진다' : '적이 쓰러졌다') : '가방이 바닥에 떨어졌다'}</p>
@@ -402,7 +437,7 @@
         <div><b class="num">${Math.max(0, Math.round(pSide.hp))}</b>남은 체력</div>
         <div><b class="num">${Math.round(pSide.taken)}</b>받은 피해</div>
       </div>
-      ${(rows || zapRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}</div>` : ''}
+      ${(rows || zapRow || arcRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}${arcRow}</div>` : ''}
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');

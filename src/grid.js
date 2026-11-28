@@ -212,7 +212,8 @@
       maxHp: s.maxHp || 0, regen: s.regen || 0, mana: s.mana || 0,
       stun: s.stun || 0, once: !!s.once, magic: !!s.magic,
       crit: s.crit || 0, thorns: s.thorns || 0, arc: s.arc || 0,
-      poison: s.poison || 0, burn: s.burn || 0, bleed: s.bleed || 0
+      poison: s.poison || 0, burn: s.burn || 0, bleed: s.bleed || 0,
+      barrier: s.barrier || 0, barrierPotion: s.barrierPotion || 0
     };
   }
 

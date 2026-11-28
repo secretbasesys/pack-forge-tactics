@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -25,6 +25,7 @@
       if (ef.zapBoost) e.zapBoost *= ef.zapBoost;
       if (ef.zapEvery) e.zapEvery = Math.min(e.zapEvery || 99, ef.zapEvery);
       if (ef.stunStart) e.stunStart += ef.stunStart;
+      if (ef.potionMana) e.potionMana += ef.potionMana;
     }
     return e;
   }
@@ -37,6 +38,7 @@
     const items = [];
     let maxHp = cls.hp + rel.maxHp;
     let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
+    let barrierPerMana = 0, barrierPotion = 0;
 
     for (const it of run.items) {
       const d = ITEMS[it.id];
@@ -48,6 +50,8 @@
       manaStart += (s.mana || 0) + (b.mana || 0);
       crit += (s.crit || 0) + (b.crit || 0);
       stRegen += b.stRegen || 0;
+      barrierPerMana += (s.barrier || 0) + (b.barrier || 0);
+      barrierPotion += (s.barrierPotion || 0) + (b.barrierPotion || 0);
 
       const rt = {
         uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id,
@@ -62,9 +66,14 @@
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
         heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul : 1) + (b.heal || 0),
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
-        uses: s.once ? 1 : Infinity, timer: 0, ready: false, dealt: 0
+        uses: s.once ? 1 : Infinity, maxUses: s.once ? 1 : Infinity, rech: 0, rechTime: 0, timer: 0, ready: false, dealt: 0
       };
-      if (run.cls === 'alchemist' && rt.heal > 0) rt.uses = 2;
+      // 물약 충전: 연금술사는 2회 충전 후 6.5초마다 다시 찬다
+      if (rt.heal > 0 && !rt.once) {
+        const charges = run.cls === 'alchemist' ? 2 : 1;
+        rt.uses = charges; rt.maxUses = charges;
+        if (run.cls === 'alchemist') { rt.rechTime = 6.5; rt.potion = true; }
+      }
       if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
         if (rt.heal > 0) { rt.timer = 0; rt.cond = run.cls === 'alchemist' ? 0.72 : 0.62; }
@@ -85,12 +94,17 @@
       items, statuses: { poison: 0, burn: 0, bleed: 0 },
       relics: rel, syn, crit: 0.05 + crit,
       speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0, blockRating: block,
+      barrierPotion, burstDealt: 0, arcaneDealt: 0,
       guard: 0, zapBoost: rel.zapBoost || 1, _zapAcc: 0, asc: run.asc || 0
     };
     if (rel.zapEvery) {
       side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
     }
     applyClass(side, run, rel);
+    // 마나 방벽: 마나가 방어도로 변한다
+    if (barrierPerMana) side.blockRating += barrierPerMana * side.mana;
+    if (side.manaBarrier) side.blockRating += side.manaBarrier * side.mana;
+    side.block = side.blockRating;
     return side;
   }
 
@@ -105,6 +119,12 @@
       side.mana += 2;
       side.potionRecharge = 7;
       side.magicMul = () => 1 + Math.floor(side.mana / 2) * 0.2;
+      side.manaBarrier = 1.5;        // 마나 1당 방어도 +1.5
+      side.potionBurst = 0.4;        // 물약 회복량의 40%를 마법 피해로
+      side.manaBurstEvery = 5;       // 5초마다 마나 3을 태워 비전 폭발
+      side.manaBurstCost = 3;
+      side.manaBurstBase = 5;
+      side.manaBurstMul = 1.6;
     } else if (run.cls === 'assassin') {
       side.critBleed = 2;
       side.openingSpeed = 3;
@@ -260,11 +280,40 @@
         }
       }
 
+      // 연금술사의 비전 폭발: 마나를 태워 터뜨린다
+      for (const s of [p, e]) {
+        if (!s.manaBurstEvery || s.stunned > 0) continue;
+        s._mbAcc = (s._mbAcc || 0) + dt;
+        if (s._mbAcc >= s.manaBurstEvery) {
+          if (s.mana < s.manaBurstCost) { s._mbAcc = s.manaBurstEvery; continue; }
+          s._mbAcc = 0;
+          s.mana -= s.manaBurstCost;
+          const foe = s === p ? e : p;
+          let d = s.manaBurstBase + s.mana * s.manaBurstMul;
+          if (s.magicMul) d = Math.round(d * s.magicMul());
+          this.emit({ type: 'arcane', side: foe.isPlayer ? 'p' : 'e', amount: d, mana: Math.round(s.mana) });
+          const ad = this.hurt(foe, d, { kind: 'magic', pierce: 0.35 });
+          s.arcaneDealt = (s.arcaneDealt || 0) + ad;
+          if (this.over) return;
+        }
+      }
+
       // 무기 발동
       for (const s of [p, e]) {
         if (s.stunned > 0) continue;
         for (const it of s.items) {
-          if (it.passive || it.uses <= 0) continue;
+          if (it.passive) continue;
+          if (it.uses <= 0) {
+            // 물약 재충전
+            if (it.rechTime > 0) {
+              it.rech += dt * (s.speedMul || 1);
+              if (it.rech >= it.rechTime) {
+                it.rech = 0; it.uses = it.maxUses || 1; it.timer = 0;
+                this.emit({ type: 'recharge', side: s.isPlayer ? 'p' : 'e', uid: it.uid, name: it.name });
+              }
+            }
+            continue;
+          }
           it.timer -= dt * (s.speedMul || 1) * (it.speed || 1);
           if (it.timer > 0) continue;
           if (it.cond && s.hp / s.maxHp > it.cond) { it.timer = 0; continue; }
@@ -298,10 +347,24 @@
       if (it.st > 0) side.st -= it.st;
 
       if (it.heal > 0) {
-        this.heal(side, it.heal * (side.potionBoost || 1));
-        if (side.potionMana) { side.mana = Math.min(side.manaMax, side.mana + side.potionMana); }
+        const amt = it.heal * (side.potionBoost || 1);
+        this.heal(side, amt);
+        const manaGain = (side.potionMana || 0) + ((side.relics && side.relics.potionMana) || 0);
+        if (manaGain) { side.mana = Math.min(side.manaMax, side.mana + manaGain); }
         this.emit({ type: 'potion', side: side.isPlayer ? 'p' : 'e', name: it.name });
-        if (side.potionRecharge && it.uses > 0) it.timer = side.potionRecharge;
+        if (side.barrierPotion) {
+          side.blockRating += side.barrierPotion;
+          this.emit({ type: 'barrier', side: side.isPlayer ? 'p' : 'e', amount: side.barrierPotion });
+        }
+        // 연금술: 마신 물약이 곧 폭발한다
+        if (side.potionBurst) {
+          let bd = Math.max(2, Math.round(amt * side.potionBurst));
+          if (side.magicMul) bd = Math.round(bd * side.magicMul());
+          this.emit({ type: 'burst', side: foe.isPlayer ? 'p' : 'e', amount: bd, name: it.name });
+          const bdealt = this.hurt(foe, bd, { kind: 'magic', pierce: 0.3, source: it });
+          side.burstDealt = (side.burstDealt || 0) + bdealt;
+          if (this.over) return;
+        }
       }
       if (it.stun > 0) {
         foe.stunned = Math.max(foe.stunned, it.stun);

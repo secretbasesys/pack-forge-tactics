@@ -405,6 +405,8 @@
     '인접한 두 재료가 레시피를 만족하면 상점 단계에서 <b>합성</b>할 수 있습니다.',
     '<b>숫돌</b>은 오른쪽 무기를 강화하고, 철검과 합치면 영웅검이 됩니다.',
     '물약은 체력이 <b>62% 아래</b>로 떨어지면 자동으로 사용됩니다.',
+    '연금술사의 물약은 <b>마법 폭발</b>을 일으킵니다. 회복량이 클수록 폭발도 커집니다.',
+    '마나 방벽 룬은 <b>마나 1당 방어도 +3</b>. 마법 지팡이와 함께 두면 벽이 됩니다.',
     '보관함의 아이템은 효과가 없습니다. 가방에 넣어야 시너지가 켜집니다.',
     '보스는 막의 마지막 웨이브입니다. 그 전에 <b>배낭 확장</b>과 합성을 마치세요.',
     '도감의 <b>시너지</b> 탭에서 모든 ★ 조건을 표로 볼 수 있습니다.',
@@ -747,7 +749,9 @@
     if (s.burn) bits.push(`화상 <b>${s.burn}</b>`);
     if (s.bleed) bits.push(`출혈 <b>${s.bleed}</b>`);
     if (s.arc) bits.push(`번개 <b>+${s.arc}</b>`);
-    if (d.magic) bits.push(`<b>마법</b>`);
+    if (s.barrier) bits.push(`마나당 방어도 <b>+${s.barrier}</b>`);
+    if (s.barrierPotion) bits.push(`물약 시 방어도 <b>+${s.barrierPotion}</b>`);
+    if (s.magic) bits.push(`<b>마법</b>`);
     if (s.once) bits.push(`<b>1회성</b>`);
     const stars = (d.stars || []).map(st =>
       `<span class="${extra && extra.on && extra.on[st.dir] ? 'on' : ''}">★ ${DIR_KO[st.dir]} ${TAGS[st.tag] || '아무'} → ${st.label}</span>`).join('<br>');
@@ -958,6 +962,8 @@
     if (st.burn) bits.push('화상 <b>' + st.burn + '</b>');
     if (st.bleed) bits.push('출혈 <b>' + st.bleed + '</b>');
     if (st.arc) bits.push('번개 <b>+' + st.arc + '</b>');
+    if (st.barrier) bits.push('마나당 방어 <b>+' + st.barrier + '</b>');
+    if (st.barrierPotion) bits.push('물약 방어 <b>+' + st.barrierPotion + '</b>');
     const stars = (d.stars || []).map(x => '★ ' + DIR_KO[x.dir] + ' ' + (TAGS[x.tag] || '아무') + ' → ' + x.label).join('<br>');
     return `<div class="t-nm"><img src="${PF.asset(id)}" alt="">${d.name}</div>
       <div class="t-tag">${TAGS[d.tag]} · ${d.shape ? '특수형 ' + d.shape.join('').split('').filter(c => c !== '.').length + '칸' : d.w + '×' + d.h} · ${RARITY[d.rarity].name}</div>

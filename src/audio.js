@@ -48,6 +48,8 @@
     status: () => tone(220, 0.12, 'triangle', 0.04, 160),
     forge: () => { noise(0.3, 0.14, 500); tone(180, 0.3, 'sawtooth', 0.07, 520); setTimeout(() => tone(720, 0.25, 'sine', 0.06, 1180), 120); },
     zap: () => { noise(0.09, 0.12, 2600); tone(1400, 0.1, 'square', 0.05, 420); },
+    potion: () => { tone(300, 0.16, 'sine', 0.05, 640); setTimeout(() => tone(720, 0.14, 'triangle', 0.04, 980), 90); },
+    arcane: () => { noise(0.12, 0.07, 1800); tone(660, 0.22, 'sawtooth', 0.045, 1500); setTimeout(() => tone(990, 0.18, 'sine', 0.04, 1800), 60); },
     whoosh: () => noise(0.09, 0.05, 1400),
     boss: () => { tone(62, 0.9, 'sawtooth', 0.07, 44); noise(0.5, 0.07, 220); },
     win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 90)); },

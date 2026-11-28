@@ -234,6 +234,32 @@
       flavor: '하늘이 대신 내리친다.'
     },
 
+    /* ── 연금 확장 (v2.0) ── */
+    alchemy_flask: {
+      name: '연금 플라스크', tag: 'potion', rarity: 'rare', price: 6, w: 2, h: 1,
+      stats: { heal: 13, mana: 1, cd: 3.4 },
+      stars: [
+        { dir: 'W', tag: 'weapon', to: 'self', effect: { heal: 7 }, label: '회복량 +7' },
+        { dir: 'E', tag: 'rune', to: 'self', effect: { mana: 1 }, label: '마나 +1' }
+      ],
+      desc: '덜어 마셔도 다시 차오르는 플라스크. 체력이 낮으면 3.4초마다 한 모금씩 마신다.',
+      flavor: '바닥을 봐도 다시 찬다.'
+    },
+    mana_barrier: {
+      name: '마나 방벽 룬', tag: 'rune', rarity: 'epic', price: 7, w: 1, h: 1,
+      stats: { mana: 1, barrier: 3, barrierPotion: 4 },
+      stars: [{ dir: 'S', tag: 'potion', to: 'self', effect: { block: 4 }, label: '방어도 +4' }],
+      desc: '마나 1마다 방어도 +3, 물약을 마실 때마다 방어도 +4. 마나가 곧 벽이 된다.',
+      flavor: '빛이 굳어 막아선다.'
+    },
+    boiling_elixir: {
+      name: '끓는 비약', tag: 'potion', rarity: 'epic', price: 8, w: 1, h: 1,
+      stats: { dmg: 15, cd: 4.2, st: 6, mana: 1, magic: true, burn: 1 },
+      stars: [{ dir: 'N', tag: 'rune', to: 'self', effect: { dmg: 4 }, label: '공격력 +4' }],
+      desc: '4.2초마다 적에게 던져 마법 피해 15와 화상 1. 마나가 쌓이면 더 뜨겁게 끓는다.',
+      flavor: '뚜껑을 열면 안 된다.'
+    },
+
     /* ── 특수 형태(폴리오미노) ── */
     hook_axe: {
       name: '갈고리 도끼', tag: 'weapon', rarity: 'rare', price: 6, w: 2, h: 2,
@@ -386,7 +412,10 @@
     { a: 'flame_greatsword', b: 'rune_blood', into: 'abyss_blade' },
     { a: 'frost_shield', b: 'ruby', into: 'eternal_shield' },
     { a: 'staff', b: 'rune_storm', into: 'storm_staff' },
-    { a: 'hammer', b: 'rune_storm', into: 'thunderstaff' }
+    { a: 'hammer', b: 'rune_storm', into: 'thunderstaff' },
+    { a: 'potion_green', b: 'rune_fire', into: 'boiling_elixir' },
+    { a: 'potion_blue', b: 'rune_frost', into: 'mana_barrier' },
+    { a: 'alchemy_flask', b: 'herb', into: 'holy_relic' }
   ];
 
   /* ── 클래스 ── */
@@ -401,10 +430,10 @@
     },
     alchemist: {
       name: '비전 연금술사', art: 'alchemist', tagline: '한 병에 판이 뒤집힌다',
-      hp: 135, gold: 14,
-      desc: '물약 효과 +50%에 물약을 두 번 마신다. 물약마다 마나 +3, 마나 2당 마법 피해 +20%. 마나가 피해를 10% 막는다.',
+      hp: 132, gold: 14,
+      desc: '물약 2회 충전(6.5초 재충전), 효과 +60%. 물약이 되돌아오면 마법 폭발, 마나 1당 방어도 +2, 4.5초마다 마나 3을 태워 비전 폭발. 마나 2당 마법 피해 +20%, 피해 10% 감소.',
       passive: 'alchemist',
-      passiveText: '물약 2회 충전 · 효과 +50% · 마나 +3 · 마나 2당 마법 피해 +20% · 피해 10% 감소',
+      passiveText: '물약 2회 충전·재충전 · 효과 +60% · 물약 사용 시 마법 폭발 · 마나 1당 방어도 +2 · 4.5초마다 비전 폭발 · 마나 2당 마법 +20%',
       start: ['staff', 'dagger', 'potion_blue', 'potion_red']
     },
     runesmith: {
@@ -436,7 +465,8 @@
     { id: 'thrift', art: 'relic_thrift', name: '짠돌이 장부', desc: '상점 리롤 첫 2회 무료', effect: { freeReroll: 2 } },
     { id: 'whet', art: 'relic_whet', name: '갈림의 기억', desc: '무기 공격력 +4', effect: { dmg: 4 } },
     { id: 'storm', art: 'relic_storm', name: '폭풍의 심장', desc: '번개 피해 +50% · 4초마다 벼락', effect: { zapBoost: 1.5, zapEvery: 4 } },
-    { id: 'hourglass', art: 'relic_hourglass', name: '멈춘 모래시계', desc: '전투 시작 시 적 2초 기절', effect: { stunStart: 2 } }
+    { id: 'hourglass', art: 'relic_hourglass', name: '멈춘 모래시계', desc: '전투 시작 시 적 2초 기절', effect: { stunStart: 2 } },
+    { id: 'crucible', art: 'relic_crucible', name: '연금 도가니', desc: '물약 효과 +40% · 물약 사용 시 마나 +1', effect: { potionMul: 1.4, potionMana: 1 } }
   ];
 
   /* ── 적 ── */
