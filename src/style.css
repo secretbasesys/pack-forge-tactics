@@ -820,6 +820,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .compare.bad{color:#e08a7c}
 
 .pip.combo{color:#ffc98a;border-color:rgba(255,170,80,.45)}
+.pip.dodge{color:#c9d4e2;border-color:rgba(170,190,215,.5)}
 
 /* ── 런 목표 ── */
 .quest-panel{display:none;padding:0 0 4px}

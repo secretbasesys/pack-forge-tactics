@@ -925,6 +925,7 @@
     const s = d.stats || {};
     if (s.dmg && s.cd && !s.once) return `${s.dmg} · ${s.cd}초`;
     if (s.once && s.dmg) return `한번 ${s.dmg}`;
+    if (s.block && s.dodge) return `방어 ${s.block}·회피 ${Math.round(s.dodge * 100)}%`;
     if (s.block && s.maxHp) return `방어 ${s.block}·체력 ${s.maxHp}`;
     if (s.block) return `방어 ${s.block}`;
     if (s.heal && s.cd) return `회복 ${s.heal}·${s.cd}초`;
@@ -1059,6 +1060,9 @@
     if (s.regen) bits.push(`재생 <b>${s.regen}/초</b>`);
     if (s.mana) bits.push(`마나 <b>+${s.mana}</b>`);
     if (s.crit) bits.push(`치명타 <b>+${Math.round(s.crit * 100)}%</b>`);
+    if (s.dodge) bits.push(`회피 <b>+${Math.round(s.dodge * 100)}%</b>`);
+    if (s.lifesteal) bits.push(`흡혈 <b>${s.lifesteal}</b>`);
+    if (s.pierce) bits.push(`방어 무시 <b>${Math.round(s.pierce * 100)}%</b>`);
     if (s.stun) bits.push(`기절 <b>${s.stun}초</b>`);
     if (s.thorns) bits.push(`반사 <b>${s.thorns}</b>`);
     if (s.poison) bits.push(`중독 <b>${s.poison}</b>`);

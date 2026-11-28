@@ -410,6 +410,32 @@
       flavor: '날카로움의 끝.'
     },
 
+    /* ── 그림자 (v2.9) ── */
+    shadow_cloak: {
+      name: '그림자 망토', tag: 'armor', rarity: 'epic', price: 8, w: 2, h: 2,
+      stats: { block: 8, maxHp: 14, dodge: 0.07 },
+      stars: [
+        { dir: 'W', tag: 'weapon', to: 'self', effect: { dodge: 0.04 }, label: '회피 +4%' },
+        { dir: 'S', tag: 'gem', to: 'self', effect: { block: 4 }, label: '방어도 +4' }
+      ],
+      desc: '방어도 8, 최대 체력 14, 회피 +7%. 왼쪽 무기를 두르면 그림자가 더 짙어진다.',
+      flavor: '빛이 지나가도 자국이 없다.'
+    },
+    poison_needle: {
+      name: '독침 비수', tag: 'weapon', rarity: 'rare', price: 6, w: 1, h: 1,
+      stats: { dmg: 5, cd: 0.65, st: 4, poison: 3, pierce: 0.25 },
+      stars: [{ dir: 'S', tag: 'potion', to: 'self', effect: { poison: 2 }, label: '중독 +2' }],
+      desc: '아주 빠른 잽. 타격마다 중독 3을 쌓고 방어도를 25% 무시한다. 아래 물약이 독을 진하게 만든다.',
+      flavor: '한 방울이면 사흘을 앓는다.'
+    },
+    blood_dagger: {
+      name: '혈액 단검', tag: 'weapon', rarity: 'epic', price: 10, w: 1, h: 1,
+      stats: { dmg: 8, cd: 0.85, st: 5, bleed: 2, lifesteal: 2 },
+      stars: [{ dir: 'S', tag: 'gem', to: 'self', effect: { crit: 0.10, lifesteal: 1 }, label: '치명타 +10%, 흡혈 +1' }],
+      desc: '타격마다 출혈 2, 입힌 상처에서 체력 2를 되받는다. 아래 보석이 급소를 밝힌다.',
+      flavor: '피는 흘리되, 버리지는 않는다.'
+    },
+
     /* ── 심연 전용 (v2.4) ── */
     abyss_shard: {
       name: '심연 파편', tag: 'gem', rarity: 'legendary', price: 7, w: 1, h: 1, abyss: true,
@@ -443,6 +469,16 @@
       stars: [{ dir: 'E', tag: 'armor', to: 'self', effect: { block: 8 }, label: '방어도 +8' }],
       desc: '방어도 30, 피격 시 8 반사. 사실상 무너지지 않는다.',
       flavor: '태양이 방패 뒤에 숨었다.'
+    },
+    shadow_fang: {
+      name: '그림자 송곳니', tag: 'weapon', rarity: 'mythic', price: 34, w: 2, h: 1,
+      stats: { dmg: 14, cd: 0.8, st: 6, bleed: 3, poison: 2, lifesteal: 3, pierce: 0.3 },
+      stars: [
+        { dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.14 }, label: '공격속도 +14%' },
+        { dir: 'W', tag: 'rune', to: 'self', effect: { bleed: 2 }, label: '출혈 +2' }
+      ],
+      desc: '두 비수가 하나로 녹아 붙었다. 타격마다 출혈 3·중독 2, 흡혈 3, 방어도 30% 무시.',
+      flavor: '상처가 어둠을 기억한다.'
     }
   };
 
@@ -468,6 +504,9 @@
     { a: 'hook_axe', b: 'rune_blood', into: 'saw_axe' },
     { a: 'tower_shield', b: 'rune_blood', into: 'keep_shield' },
     { a: 'staff', b: 'topaz', into: 'fork_staff' },
+    { a: 'dagger', b: 'rune_blood', into: 'blood_dagger' },
+    { a: 'poison_needle', b: 'potion_green', into: 'venom_dagger' },
+    { a: 'blood_dagger', b: 'poison_needle', into: 'shadow_fang' },
     { a: 'rune_blood', b: 'abyss_shard', into: 'abyss_blade' },
     { a: 'alchemy_flask', b: 'abyss_shard', into: 'ash_grail' }
   ];
@@ -508,10 +547,10 @@
     },
     assassin: {
       name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
-      hp: 104, gold: 14,
-      desc: '치명타 피해 2.3배, 치명타 시 출혈 3. 20% 확률로 피하며 회피할 때마다 5 반격. 전투 시작 4초간 공격속도 +40%.',
+      hp: 116, gold: 14,
+      desc: '치명타 피해 2.3배, 치명타 시 출혈 3. 22% 확률로 피하며 회피할 때마다 5 반격. 출혈 중인 적에게 치명타 +3%/중첩(최대 15%), 적이 출혈로 잃는 체력의 60%를 되찾는다. 전투 시작 4초간 공격속도 +40%.',
       passive: 'assassin',
-      passiveText: '치명타 피해 2.3배·출혈 3 · 회피 20% + 반격 5 · 개전 4초 공속 +40%',
+      passiveText: '치명타 2.3배·출혈 3 · 회피 22% + 반격 5 · 출혈 적 치명타 +3%/중첩 · 출혈 피해 60% 흡혈 · 개전 4초 공속 +40%',
       start: ['dagger', 'potion_green', 'topaz']
     }
   };
@@ -530,7 +569,8 @@
     { id: 'hourglass', art: 'relic_hourglass', name: '멈춘 모래시계', desc: '전투 시작 시 적 2초 기절', effect: { stunStart: 2 } },
     { id: 'crucible', art: 'relic_crucible', name: '연금 도가니', desc: '물약 효과 +40% · 물약 사용 시 마나 +1', effect: { potionMul: 1.4, potionMana: 1 } },
     { id: 'abyss_heart', art: 'relic_abyss_heart', name: '심연의 심장', desc: '심연 층당 무기 공격력 +2', effect: { abyssDmg: 2 }, abyss: true },
-    { id: 'corrupt_anvil', art: 'relic_corrupt_anvil', name: '타락한 모루', desc: '합성할 때마다 모든 무기 공격력 +1 (누적)', effect: { forgeAtk: 1 }, abyss: true }
+    { id: 'corrupt_anvil', art: 'relic_corrupt_anvil', name: '타락한 모루', desc: '합성할 때마다 모든 무기 공격력 +1 (누적)', effect: { forgeAtk: 1 }, abyss: true },
+    { id: 'shadow', art: 'relic_shadow', name: '그림자 서약', desc: '회피 +7% · 회피할 때마다 체력 3 회복', effect: { dodge: 0.07, dodgeHeal: 3 } }
   ];
 
   /* ── 적 ── */

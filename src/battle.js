@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0, dodge: 0, dodgeHeal: 0 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -28,6 +28,8 @@
       if (ef.potionMana) e.potionMana += ef.potionMana;
       if (ef.abyssDmg) e.abyssDmg += ef.abyssDmg;
       if (ef.forgeAtk) e.forgeAtk += ef.forgeAtk;
+      if (ef.dodge) e.dodge += ef.dodge;
+      if (ef.dodgeHeal) e.dodgeHeal += ef.dodgeHeal;
     }
     return e;
   }
@@ -44,7 +46,7 @@
     const items = [];
     let maxHp = cls.hp + rel.maxHp;
     let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
-    let barrierPerMana = 0, barrierPotion = 0;
+    let barrierPerMana = 0, barrierPotion = 0, dodgeSum = 0; 
 
     for (const it of run.items) {
       const d = ITEMS[it.id];
@@ -56,6 +58,7 @@
       manaStart += (s.mana || 0) + (b.mana || 0);
       crit += (s.crit || 0) + (b.crit || 0);
       stRegen += b.stRegen || 0;
+      dodgeSum += (s.dodge || 0) + (b.dodge || 0);
       barrierPerMana += (s.barrier || 0) + (b.barrier || 0);
       barrierPotion += (s.barrierPotion || 0) + (b.barrierPotion || 0);
 
@@ -68,7 +71,7 @@
         burn: (s.burn || 0) + (b.burn || 0),
         bleed: (s.bleed || 0) + (b.bleed || 0),
         arc: (s.arc || 0) + (b.arc || 0),
-        pierce: b.pierce || 0, lifesteal: b.lifesteal || 0,
+        pierce: (s.pierce || 0) + (b.pierce || 0), lifesteal: (s.lifesteal || 0) + (b.lifesteal || 0),
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
         heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul * ct.potion : 1) + (b.heal || 0),
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
@@ -110,6 +113,9 @@
       side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
     }
     applyClass(side, run, rel);
+    // 회피: 클래스 + 아이템 + 유물 (최대 45%)
+    side.dodge = Math.min(0.45, (side.dodge || 0) + dodgeSum + (rel.dodge || 0));
+    side.dodgeHeal = rel.dodgeHeal || 0;
     // 마나 방벽: 마나가 방어도로 변한다
     if (barrierPerMana) side.blockRating += barrierPerMana * side.mana;
     if (side.manaBarrier) side.blockRating += side.manaBarrier * side.mana;
@@ -137,9 +143,11 @@
     } else if (run.cls === 'assassin') {
       side.critBleed = 3;
       side.openingSpeed = 4;
-      side.dodge = 0.20;
+      side.dodge = 0.22;
       side.critMul = 2.3;
       side.counter = 5;
+      side.bleedLeech = 0.6;     // 적이 출혈로 잃는 체력의 60%를 되찾는다
+      side.markCrit = 0.03;      // 출혈 중첩당 치명타 +3% (최대 +15%)
     } else if (run.cls === 'monk') {
       side.stRegen += 3;
       side.combo = 0;
@@ -234,6 +242,10 @@
       opts = opts || {};
       if (target.dodge && Math.random() < target.dodge) {
         this.emit({ type: 'dodge', side: target.isPlayer ? 'p' : 'e' });
+        if (target.dodgeHeal) {
+          this.heal(target, target.dodgeHeal);
+          this.emit({ type: 'dodgeheal', side: target.isPlayer ? 'p' : 'e', amount: target.dodgeHeal });
+        }
         // 암살자: 흘려보내며 반격한다
         if (target.counter && !opts.noCounter) {
           const foe = target.isPlayer ? this.e : this.p;
@@ -300,6 +312,13 @@
             const tgt = s;
             tgt.hp -= dmg;
             this.emit({ type: 'status', side: s.isPlayer ? 'p' : 'e', amount: dmg });
+            // 암살자: 출혈로 흘린 피를 되찾는다
+            const foeS = s === p ? e : p;
+            if (foeS.bleedLeech && s.statuses.bleed > 0 && foeS.hp > 0) {
+              const back = Math.max(1, Math.round(s.statuses.bleed * foeS.bleedLeech));
+              this.heal(foeS, back);
+              this.emit({ type: 'leech', side: foeS.isPlayer ? 'p' : 'e', amount: back });
+            }
             if (tgt.hp <= 0) { this.finish(s.isPlayer ? 'e' : 'p'); return; }
           }
           for (const k of ['poison', 'burn', 'bleed']) {
@@ -424,7 +443,9 @@
         }
         if (side.clsDmgBonus) dmg += side.clsDmgBonus();
         if (side.comboMax && side.combo >= side.comboMax) dmg *= 1.18;  // 연격 만개: 강타
-        let crit = Math.random() < (it.crit + (side.isPlayer ? 0.02 : 0));
+        let critChance = it.crit + (side.isPlayer ? 0.02 : 0);
+        if (side.markCrit && foe.statuses && foe.statuses.bleed > 0) critChance += Math.min(0.15, foe.statuses.bleed * side.markCrit);
+        let crit = Math.random() < critChance;
         if (crit) dmg *= (side.critMul || 2);
         const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;
         this.emit({

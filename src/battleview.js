@@ -210,6 +210,7 @@
     if (side.statuses.bleed > 0) bits.push(`<span class="pip bleed">출혈 ${side.statuses.bleed}</span>`);
     if (side.isPlayer && side.mana > 0) bits.push(`<span class="pip mana">마나 ${Math.floor(side.mana)}</span>`);
     if (side.isPlayer && side.comboMax && side.combo > 0) bits.push(`<span class="pip combo">연격 ${side.combo}</span>`);
+    if (side.isPlayer && side.dodge > 0.02) bits.push(`<span class="pip dodge">회피 ${Math.round(side.dodge * 100)}%</span>`);
     if (side.isPlayer && side.stunned > 0) bits.push(`<span class="pip">기절</span>`);
     sub.innerHTML = bits.join('');
   }
@@ -356,6 +357,14 @@
         const a = anchor(ev.side === 'p', 0.5);
         if (fxOn) ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
+      } else if (ev.type === 'dodgeheal') {
+        floatText(ev.side === 'p', '+' + ev.amount, 'heal');
+        last = `그림자 서약 — 회피하며 <b>${ev.amount}</b> 회복`;
+      } else if (ev.type === 'leech') {
+        floatText(ev.side === 'p', '+' + ev.amount, 'heal');
+        const a = anchor(ev.side === 'p', 0.58);
+        if (fxOn) burst(a.x, a.y, '#c2564f', 8, 50, 60);
+        last = `흘린 피가 돌아온다 · <b>${ev.amount}</b> 회복`;
       } else if (ev.type === 'stun') {
         floatText(ev.side === 'p', '기절', 'status');
         const a = anchor(ev.side === 'p', 0.35);
