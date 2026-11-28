@@ -1117,7 +1117,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v5.0.0</p>
+      <p class="title-record" style="opacity:.55">v5.1.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -6596,7 +6596,10 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.contracts || 0), 0), max: 3 },
     { id: 'quest_all', name: '목표 달성', desc: '한 여정에서 목표 3개를 모두 달성', icon: '◎', cur: m => (m.history || []).reduce((n, e) => Math.max(n, e.quests || 0), 0), max: 3 },
     { id: 'up3', name: '벼림의 극치', desc: '한 아이템을 ＋3까지 강화', icon: '✷', cur: m => m.stats.maxUp || 0, max: 3 },
-    { id: 'up10', name: '모루의 손', desc: '아이템 강화 누적 10회', icon: '✷', cur: m => m.upTotal || 0, max: 10 }
+    { id: 'up10', name: '모루의 손', desc: '아이템 강화 누적 10회', icon: '✷', cur: m => m.upTotal || 0, max: 10 },
+    { id: 'frost3', name: '서리의 자취', desc: '서리 모루지기로 승천 3 완주', icon: '❄', cur: m => (m.history || []).filter(e => e.victory && e.cls === 'frostsmith').reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 3 },
+    { id: 'abyss8', name: '심연의 끝', desc: '심연 8층 도달', icon: '▼', cur: m => bestDepthOf(m), max: 8 },
+    { id: 'contract5', name: '계약 수집가', desc: '계약 5개를 맺고 완주', icon: '✖', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.contracts || 0), 0), max: 5 }
   ];
   function achValue(a, m) {
     let v = 0;
