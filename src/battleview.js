@@ -199,6 +199,15 @@
     const pct = Math.max(0, Math.min(100, side.hp / side.maxHp * 100));
     el.querySelector('.hp-fill').style.width = pct + '%';
     el.querySelector('.post-hp').style.width = pct + '%';
+    const cdb = el.querySelector('.f-cd i');
+    if (cdb) {
+      const atk = side.items && side.items.find(i => !i.passive && i.cd > 0 && (!isFinite(i.uses) || i.uses > 0));
+      let frac = 0;
+      if (atk) frac = Math.max(0, Math.min(1, 1 - atk.timer / atk.cd));
+      if (side.stunned > 0) frac = 0;
+      cdb.style.width = (frac * 100).toFixed(1) + '%';
+      cdb.classList.toggle('ready', frac > 0.97);
+    }
     const sub = el.querySelector('.f-sub');
     const bits = [];
     if (side.blockRating > 0) {

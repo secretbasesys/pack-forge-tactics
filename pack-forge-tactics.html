@@ -1023,6 +1023,12 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   padding:0 4px;border-radius:3px;background:rgba(12,9,6,.82);border:1px solid rgba(169,217,139,.5);color:#b6e39a}
 .shop-card .delta.down{border-color:rgba(224,138,124,.45);color:#e0a89e}
 
+/* 적 다음 공격 게이지 (v4.3) */
+.f-cd{height:3px;margin-top:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.f-cd i{display:block;height:100%;width:0;border-radius:2px;
+  background:linear-gradient(90deg,#a8663c,#e08a5c);transition:width .08s linear}
+.f-cd i.ready{background:linear-gradient(90deg,#e0a33c,#ffe08a);box-shadow:0 0 6px rgba(255,200,110,.7)}
+
 </style>
 </head>
 <body>
@@ -1054,7 +1060,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v4.2.0</p>
+      <p class="title-record" style="opacity:.55">v4.3.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -1192,6 +1198,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <div class="plate">
           <div class="f-name"></div>
           <div class="f-hpbar"><div class="post-hp"></div><div class="hp-fill"></div><div class="hp-text num"></div></div>
+          <div class="f-cd"><i></i></div>
           <div class="f-sub"></div>
         </div>
       </div>
@@ -3174,6 +3181,15 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     const pct = Math.max(0, Math.min(100, side.hp / side.maxHp * 100));
     el.querySelector('.hp-fill').style.width = pct + '%';
     el.querySelector('.post-hp').style.width = pct + '%';
+    const cdb = el.querySelector('.f-cd i');
+    if (cdb) {
+      const atk = side.items && side.items.find(i => !i.passive && i.cd > 0 && (!isFinite(i.uses) || i.uses > 0));
+      let frac = 0;
+      if (atk) frac = Math.max(0, Math.min(1, 1 - atk.timer / atk.cd));
+      if (side.stunned > 0) frac = 0;
+      cdb.style.width = (frac * 100).toFixed(1) + '%';
+      cdb.classList.toggle('ready', frac > 0.97);
+    }
     const sub = el.querySelector('.f-sub');
     const bits = [];
     if (side.blockRating > 0) {
