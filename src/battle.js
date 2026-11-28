@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0, dodge: 0, dodgeHeal: 0 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0, dodge: 0, dodgeHeal: 0, critAdd: 0, critMulBonus: 0, burnAdd: 0, blockStart: 0, takenMul: 1 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -30,6 +30,11 @@
       if (ef.forgeAtk) e.forgeAtk += ef.forgeAtk;
       if (ef.dodge) e.dodge += ef.dodge;
       if (ef.dodgeHeal) e.dodgeHeal += ef.dodgeHeal;
+      if (ef.critAdd) e.critAdd += ef.critAdd;
+      if (ef.critMulBonus) e.critMulBonus += ef.critMulBonus;
+      if (ef.burnAdd) e.burnAdd += ef.burnAdd;
+      if (ef.blockStart) e.blockStart += ef.blockStart;
+      if (ef.takenMul) e.takenMul *= ef.takenMul;
     }
     return e;
   }
@@ -95,8 +100,9 @@
       }
       items.push(rt);
     }
-    // 계약: 방어도
+    // 계약·유물: 방어도
     block += ct.block || 0;
+    block += rel.blockStart || 0;
     // 클래스 패시브
     const side = {
       isPlayer: true, cls: run.cls, name: CLASSES[run.cls].name, art: CLASSES[run.cls].art,
@@ -115,6 +121,10 @@
       side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
     }
     applyClass(side, run, rel);
+    if (rel.takenMul && rel.takenMul !== 1) side.takenMul = (side.takenMul || 1) * rel.takenMul;
+    side.critBonus = rel.critAdd || 0;
+    side.critMulBonus = rel.critMulBonus || 0;
+    side.burnAdd = rel.burnAdd || 0;
     // 회피: 클래스 + 아이템 + 유물 (최대 45%)
     side.dodge = Math.min(0.45, (side.dodge || 0) + dodgeSum + (rel.dodge || 0));
     side.dodgeHeal = rel.dodgeHeal || 0;
@@ -451,10 +461,10 @@
         }
         if (side.clsDmgBonus) dmg += side.clsDmgBonus();
         if (side.comboMax && side.combo >= side.comboMax) dmg *= 1.18;  // 연격 만개: 강타
-        let critChance = it.crit + (side.isPlayer ? 0.02 : 0);
+        let critChance = it.crit + (side.isPlayer ? 0.02 : 0) + (side.critBonus || 0);
         if (side.markCrit && foe.statuses && foe.statuses.bleed > 0) critChance += Math.min(0.15, foe.statuses.bleed * side.markCrit);
         let crit = Math.random() < critChance;
-        if (crit) dmg *= (side.critMul || 2);
+        if (crit) dmg *= (side.critMul || 2) + (side.critMulBonus || 0);
         const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;
         this.emit({
           type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name,
@@ -471,6 +481,7 @@
         }
         if (it.poison) addStatus(foe, 'poison', it.poison);
         if (it.burn) addStatus(foe, 'burn', it.burn);
+        if (side.burnAdd && !it.magic) addStatus(foe, 'burn', side.burnAdd);
         if (it.bleed) addStatus(foe, 'bleed', it.bleed);
         if (crit && side.critBleed) addStatus(foe, 'bleed', side.critBleed);
         if (it.lifesteal) this.heal(side, it.lifesteal);

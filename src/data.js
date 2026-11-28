@@ -596,7 +596,10 @@
     { id: 'crucible', art: 'relic_crucible', name: '연금 도가니', desc: '물약 효과 +40% · 물약 사용 시 마나 +1', effect: { potionMul: 1.4, potionMana: 1 } },
     { id: 'abyss_heart', art: 'relic_abyss_heart', name: '심연의 심장', desc: '심연 층당 무기 공격력 +2', effect: { abyssDmg: 2 }, abyss: true },
     { id: 'corrupt_anvil', art: 'relic_corrupt_anvil', name: '타락한 모루', desc: '합성할 때마다 모든 무기 공격력 +1 (누적)', effect: { forgeAtk: 1 }, abyss: true },
-    { id: 'shadow', art: 'relic_shadow', name: '그림자 서약', desc: '회피 +7% · 회피할 때마다 체력 3 회복', effect: { dodge: 0.07, dodgeHeal: 3 } }
+    { id: 'shadow', art: 'relic_shadow', name: '그림자 서약', desc: '회피 +7% · 회피할 때마다 체력 3 회복', effect: { dodge: 0.07, dodgeHeal: 3 } },
+    { id: 'sharpeye', art: 'relic_sharpeye', name: '정밀의 눈', desc: '치명타 +10% · 치명타 피해 2.4배', effect: { critAdd: 0.10, critMulBonus: 0.4 } },
+    { id: 'bellows', art: 'relic_bellows', name: '불씨 주머니', desc: '모든 무기 공격에 화상 1 부여', effect: { burnAdd: 1 } },
+    { id: 'bulwark', art: 'relic_bulwark', name: '수호의 맹세', desc: '전투 시작 시 방어도 +10 · 받는 피해 4% 감소', effect: { blockStart: 10, takenMul: 0.96 } }
   ];
 
   /* ── 적 ── */
