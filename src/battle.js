@@ -44,7 +44,7 @@
     const abyssDmg = rel.abyssDmg ? rel.abyssDmg * depthNow : 0;
     const forgeAtk = rel.forgeAtk ? (run.forgeAtk || 0) : 0;
     const items = [];
-    let maxHp = cls.hp + rel.maxHp;
+    let maxHp = cls.hp + rel.maxHp + (run.bonusHp || 0);
     let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
     let barrierPerMana = 0, barrierPotion = 0, dodgeSum = 0; 
 

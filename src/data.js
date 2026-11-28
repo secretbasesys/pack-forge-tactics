@@ -669,6 +669,20 @@
     return out;
   }
 
+  /* ── 심연 층별 전리품 (층마다 다른 보상) ── */
+  const ABYSS_REWARDS = [
+    { id: 'vault', name: '잿불 금고', desc: '골드 +14', gold: 14 },
+    { id: 'well', name: '뼈의 우물', desc: '이번 층 상점 6칸 · 무료 리롤 3', shopSize: 6, freeReroll: 3 },
+    { id: 'forge', name: '얼어붙은 모루', desc: '유물 1개 추가 · 최대 체력 +6', relic: 1, maxHp: 6 },
+    { id: 'furnace', name: '끝없는 용광로', desc: '최대 체력 +10 · 즉시 회복 40%', maxHp: 10, heal: 0.4 },
+    { id: 'stairs', name: '재의 계단', desc: '무작위 아이템 1개 획득', item: true },
+    { id: 'dusk', name: '검은 노을', desc: '심연 파편 획득 · 골드 +8', item: 'abyss_shard', gold: 8 }
+  ];
+  function abyssRewardOf(depth) {
+    if (depth < 1) return null;
+    return ABYSS_REWARDS[(depth - 1) % ABYSS_REWARDS.length];
+  }
+
   const ABYSS = {
     normal: ['goblin','skeleton','spider','orc','wolf','cultist','gargoyle','mushroom','armor','wraith','troll','witch'],
     elite: ['golem','orc','troll','witch','armor','plague_reaper'],
@@ -695,7 +709,7 @@
     };
     return {
       name: `심연 ${d}층 · ${ABYSS.names[(d - 1) % ABYSS.names.length]}`,
-      sub: '끝나지 않는 시련', abyss: true, anomaly: anomalyOf(d),
+      sub: '끝나지 않는 시련', abyss: true, anomaly: anomalyOf(d), reward: abyssRewardOf(d),
       waves: [
         { type: 'normal', enemies: pair(ABYSS.normal) },
         { type: 'normal', enemies: pair(ABYSS.normal) },
@@ -744,6 +758,6 @@
   global.PF.asset = id => 'assets/' + id + '.webp';
   Object.assign(global.PF, {
     TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS,
-    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf, BUILDS
+    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf, BUILDS, ABYSS_REWARDS, abyssRewardOf
   });
 })(window);

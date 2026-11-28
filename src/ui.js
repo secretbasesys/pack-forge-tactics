@@ -91,7 +91,7 @@
 
   /* ── 런 상태 ──────────────────────────────── */
   function maxHpOf(run) {
-    let hp = CLASSES[run.cls].hp;
+    let hp = CLASSES[run.cls].hp + (run.bonusHp || 0);
     for (const it of run.items) hp += (ITEMS[it.id].stats.maxHp || 0);
     for (const r of run.relics) {
       const rel = RELICS.find(x => x.id === r);
@@ -119,7 +119,7 @@
     const cls = CLASSES[clsKey];
     const asc = Math.max(0, Math.min(5, opts.asc || 0));
     const daily = !!opts.daily;
-    const seed = daily ? PF.hash32('daily:' + dailyKey()) : (Math.floor(Math.random() * 1e9) >>> 0);
+    const seed = opts.seed != null ? (opts.seed >>> 0) : (daily ? PF.hash32('daily:' + dailyKey()) : (Math.floor(Math.random() * 1e9) >>> 0));
     const run = {
       cls: clsKey, act: 1, wave: 1, hp: cls.hp, gold: Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
       level: 0, items: [], storage: [], shop: [], locked: [],
@@ -216,7 +216,7 @@
   }
   function rollShop(run, count) {
     const keep = run.shop.filter(s => s.locked && !s.sold);
-    const n = (count || 5) - keep.length;
+    const n = (count || run.shopSize || 5) - keep.length;
     const ids = keep.map(k => k.id);
     const arr = [];
     for (let i = 0; i < n; i++) {
@@ -447,6 +447,12 @@
     $('#tb-bag').textContent = G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h;
     $('#tb-act').textContent = PF.actOf(run.act).name.split(' · ')[0] + (run.asc ? ' · 승천 ' + run.asc : '') + (run.daily ? ' · 도전' : '');
     $('#tb-wave').textContent = run.wave + ' / 4 웨이브';
+    const lootBar = $('#loot-bar');
+    if (lootBar) {
+      const rw = run.act > 3 ? PF.abyssRewardOf(run.act - 3) : null;
+      if (rw) { lootBar.style.display = ''; lootBar.innerHTML = `전리품 · <b>${rw.name}</b> — ${rw.desc}`; }
+      else lootBar.style.display = 'none';
+    }
     const anBar = $('#anomaly-bar');
     if (anBar) {
       const an = PF.actOf(run.act).anomaly;
@@ -502,7 +508,7 @@
   }
 
   function rerollCost(run) {
-    const free = relicFx(run).freeReroll;
+    const free = relicFx(run).freeReroll + (run.freeReroll || 0);
     if (run.reroll < free) return 0;
     return (run.reroll < free + 2 ? 1 : 2) + (run.asc >= 3 ? 1 : 0);
   }
@@ -1617,8 +1623,10 @@
       asc: run.asc || 0, daily: !!run.daily, victory,
       forged: run.stats.forged, battles: run.stats.battles, wins: run.stats.wins,
       relics: run.relics.length, contracts: (run.contracts || []).length,
-      quests: (run.quests || []).filter(q => q.done).length, ms: Date.now() - run.stats.start
+      quests: (run.quests || []).filter(q => q.done).length, ms: Date.now() - run.stats.start,
+      seed: run.seed || 0
     };
+    const prevSame = S.meta.history.filter(e => e.seed === entry.seed && e !== entry);
     S.meta.history.unshift(entry);
     S.meta.history = S.meta.history.slice(0, 30);
     S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
@@ -1651,7 +1659,75 @@
       <div class="end-stat"><span>합성</span><b>${run.stats.forged}회</b></div>
       <div class="end-stat"><span>전투</span><b>${run.stats.wins}승 / ${run.stats.battles}전</b></div>
       <div class="end-stat"><span>유물</span><b>${run.relics.length}개 · ${mins}분</b></div>`;
+    const scoreOf = e => (e.depth || 0) * 100 + Math.min(e.act, 3) * 10 + e.wave;
+    const labelOf = e => (e.depth > 0 ? '심연 ' + e.depth + '층' : PF.actOf(e.act).name.split(' · ')[0]) + ' ' + e.wave + '웨이브';
+    const bestEntry = prevSame.reduce((a, e) => (a && scoreOf(a) >= scoreOf(e) ? a : e), null);
+    const mine = scoreOf(entry);
+    const cmp = $('#end-seed-note');
+    if (cmp) {
+      if (prevSame.length) {
+        cmp.style.display = '';
+        const verdict = mine > scoreOf(bestEntry) ? ' · <b>최고 기록 갱신</b>'
+          : mine === scoreOf(bestEntry) ? ' · 최고와 동률' : '';
+        cmp.innerHTML = `같은 시드 ${prevSame.length + 1}번째 도전 · 이번 ${where} ${run.wave}웨이브 · 최고 ${labelOf(bestEntry)}${verdict}`;
+      } else cmp.style.display = 'none';
+    }
+    S.lastRun = { cls: run.cls, asc: run.asc || 0, daily: !!run.daily, seed: run.seed || 0 };
+    const seedBtn = $('#btn-end-seed');
+    if (seedBtn) {
+      seedBtn.style.display = '';
+      seedBtn.onclick = () => {
+        const L = S.lastRun;
+        if (!L) return;
+        S.run = newRun(L.cls, { asc: L.asc, daily: L.daily, seed: L.seed });
+        S.daily = false;
+        rollShop(S.run);
+        A.play('forge');
+        show('shop');
+        renderShop();
+        maybeTutorial();
+        toast(`같은 시드 · <b>#${String(L.seed).slice(-6)}</b> — 같은 상점과 적이 기다린다`, 'gold');
+      };
+    }
     show('end');
+  }
+
+  /* 심연 층 전리품 수여 */
+  function grantAbyssReward(run) {
+    const d = Math.max(1, run.act - 3);
+    const rw = PF.abyssRewardOf(d);
+    const got = [];
+    if (!rw) return got;
+    run.shopSize = rw.shopSize || 5;
+    if (rw.gold) { run.gold += rw.gold; got.push('◈' + rw.gold); }
+    if (rw.maxHp) { run.bonusHp = (run.bonusHp || 0) + rw.maxHp; run.hp += rw.maxHp; got.push('최대 체력 +' + rw.maxHp); }
+    if (rw.freeReroll) { run.freeReroll = (run.freeReroll || 0) + rw.freeReroll; got.push('무료 리롤 ' + rw.freeReroll); }
+    if (rw.shopSize) got.push('상점 ' + rw.shopSize + '칸');
+    if (rw.relic) {
+      for (let i = 0; i < rw.relic; i++) {
+        const pool = relicPool(run);
+        if (!pool.length) break;
+        const r = pool[Math.floor(Math.random() * pool.length)];
+        run.relics.push(r.id);
+        got.push('유물 ' + r.name);
+      }
+    }
+    if (rw.heal) {
+      const amt = Math.round(maxHpOf(run) * rw.heal);
+      run.hp = Math.min(maxHpOf(run), run.hp + amt);
+      got.push('회복 +' + amt);
+    }
+    if (rw.item) {
+      let id = rw.item;
+      if (id === true) {
+        const pool = SOLD_BASE.filter(x => !ITEMS[x].abyss);
+        id = pool[Math.floor(Math.random() * pool.length)];
+      }
+      run.storage.push({ uid: G.nextUid(), id, rot: 0 });
+      discover(id);
+      got.push(ITEMS[id].name);
+    }
+    return got;
   }
 
   function showAbyssOffer(gold, heal, relic) {
@@ -1667,6 +1743,7 @@
       <p>${depth === 0 ? '왕좌 아래에서 끝없이 이어지는 심연이 열린다.' : '더 깊은 어둠이 숨을 고른다.'}
       지금 내려가면 <b>${PF.actOf(nextAct).name}</b>이 기다립니다.</p>
       ${relic ? `<div class="reward-pick"><img src="${PF.asset(relic.art)}" alt=""><div><b>${relic.name}</b><br><span>${relic.desc}</span></div></div>` : ''}
+      ${PF.abyssRewardOf(nextAct - 3) ? `<div class="loot-note">다음 층의 전리품 · <b>${PF.abyssRewardOf(nextAct - 3).name}</b><br><span>${PF.abyssRewardOf(nextAct - 3).desc}</span></div>` : ''}
       ${an ? `<div class="anomaly-note">다음 층의 변칙 · <b>${an.name}</b><br><span>${an.desc}</span></div>` : ''}
       <div class="contract-head">심연의 계약 <span>축복과 저주를 함께 받습니다</span></div>
       <div class="contract-list">${picks.map((c, i) => `
@@ -1677,7 +1754,7 @@
         </div>`).join('')}</div>
       <div class="asc-note">심연은 끝이 없습니다. 내려갈수록 적이 강해지고, 보상도 커집니다.<br>
       지금 멈추면 <b>완주</b>로 기록됩니다.</div>
-      <div class="btn-row">
+      <div class="btn-row abyss-actions">
         <button class="btn primary" data-abyss="go">계약하고 내려간다</button>
         <button class="btn" data-abyss="stop">여정을 마친다</button>
       </div>`, null, true);
@@ -1700,6 +1777,7 @@
       run.act++;
       run.wave = 1;
       run.gold += 12 + depth * 4;
+      const loot = grantAbyssReward(run);
       const ct = PF.contractsOf(run);
       const anNow = PF.actOf(run.act).anomaly;
       const rate = Math.max(0, 0.45 * (anNow && anNow.healMul != null ? anNow.healMul : 1) - ct.healDown);
@@ -1709,6 +1787,7 @@
       renderShop();
       A.play('forge');
       toast(`<b>${PF.actOf(run.act).name}</b>에 발을 들였다`, 'gold');
+      if (loot.length) toast(`전리품 · <b>${loot.join(' · ')}</b>`, 'gold');
       if (c) toast(`계약 · <b>${c.name}</b> — ${c.bless} / ${c.curse}`, 'gold');
     };
     document.querySelector('[data-abyss="stop"]').onclick = () => {
@@ -1849,7 +1928,7 @@
       <div class="help-sec"><b>가방</b><p>아이템을 탭해 배치하고, 별이 향한 방향에 맞는 태그가 있으면 시너지가 켜집니다. 아이템을 길게 누르면 상세가 뜹니다.</p></div>
       <div class="help-sec"><b>합성</b><p>인접한 두 재료가 레시피를 만족하면 금빛 선이 이어지고, 오른쪽 아래 <b>합성</b> 단추로 한 번에 합칩니다. 도감의 '합성' 탭에서 계보를 미리 볼 수 있습니다.</p></div>
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
-      <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물을 만날 수 있습니다.</p></div>
+      <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물, 그리고 <b>층 전리품</b>이 기다립니다(금고·6칸 상점·유물·최대 체력·아이템·심연 파편이 6층 주기로 돌아갑니다).</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
       <div class="help-sec"><b>자동 배치 · 비교</b><p>[자동 배치]는 모든 회전과 자리를 훑어 시너지·피해가 가장 높은 배치로 정리합니다. [↺]로 한 번 되돌릴 수 있고, 상점 상세에는 지금 가방에 넣었을 때의 변화량이 표시됩니다.</p></div>
       <div class="help-sec"><b>목표와 계약</b><p>여정마다 목표 3개가 주어지고 달성하면 골드를 받습니다. 심연에 내려갈 때는 축복과 저주가 함께 붙는 <b>계약</b>을 하나 고르고, 층마다 <b>변칙</b>이 판을 바꿉니다.</p></div>
@@ -2154,7 +2233,7 @@
       const cost = rerollCost(run);
       if (run.gold < cost) { A.play('error'); return; }
       run.gold -= cost; run.reroll++;
-      rollShop(run, 5);
+      rollShop(run, run.shopSize || 5);
       A.play('buy');
       merchantOverride = sayOf(SAY.reroll);
       renderShop();
@@ -2338,7 +2417,7 @@
     $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
   }
 
-  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, modal, closeModal, api: { newRun, rollShop, maxHpOf, pickEnemy } };
+  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, modal, closeModal, api: { newRun, rollShop, maxHpOf, pickEnemy, grantAbyssReward, rerollCost } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);

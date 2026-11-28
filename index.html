@@ -37,7 +37,7 @@
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v2.11.0</p>
+      <p class="title-record" style="opacity:.55">v2.13.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -122,6 +122,7 @@
             <button class="btn small" id="btn-reroll" style="margin-left:auto">리롤 1골드</button>
           </div>
           <div class="anomaly-bar" id="anomaly-bar" style="display:none"></div>
+          <div class="anomaly-bar loot" id="loot-bar" style="display:none"></div>
           <div class="shop-cards" id="shop-cards"></div>
           <div class="forge-strip" id="forge-strip"></div>
         </div>
@@ -223,8 +224,10 @@
       <h2 id="end-title">심연이 닫혔다</h2>
       <p class="sub" id="end-sub"></p>
       <div class="end-stats" id="end-stats"></div>
+      <p class="end-seed-note" id="end-seed-note" style="display:none"></p>
       <div class="end-actions">
-        <button class="btn primary" data-act="new">다시 도전</button>
+        <button class="btn" id="btn-end-seed">같은 시드로 재도전</button>
+        <button class="btn primary" data-act="new">새 여정</button>
         <button class="btn ghost" data-act="title">타이틀로</button>
       </div>
     </div>
