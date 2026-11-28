@@ -12,7 +12,7 @@
   const stage = () => $('#bt-stage');
 
   /* ── VFX 캔버스 ─────────────────────────────────── */
-  const fx = { cv: null, ctx: null, w: 0, h: 0, dpr: 1, parts: [], arcs: [], projs: [], rings: [], made: 0 };
+  const fx = { cv: null, ctx: null, w: 0, h: 0, dpr: 1, parts: [], arcs: [], projs: [], rings: [], bolts: [], made: 0 };
   let shakeLv = 1, shakeMag = 0;
 
   function fxInit() {
@@ -67,6 +67,20 @@
     fx.made++;
   }
 
+  function bolt(x, y, color) {
+    const steps = 8, pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      pts.push({
+        x: x + (i === 0 || i === steps ? 0 : (Math.random() - 0.5) * 30),
+        y: y * t
+      });
+    }
+    fx.bolts.push({ pts, t: 0, dur: 0.26, color: color || '#a9dcff' });
+    fx.made++; fx.zaps = (fx.zaps || 0) + 1;
+    burst(x, y, color || '#a9dcff', 12, 170, 20);
+  }
+
   function ring(x, y, color, r) {
     fx.rings.push({ x, y, r: r || 14, t: 0, dur: 0.36, color });
     fx.made++;
@@ -118,6 +132,22 @@
       c.fillStyle = '#fff6de';
       c.beginPath(); c.arc(x, y, 2.6, 0, Math.PI * 2); c.fill();
       p.px = x; p.py = y;
+    }
+
+    for (let i = fx.bolts.length - 1; i >= 0; i--) {
+      const b = fx.bolts[i];
+      b.t += dt;
+      const k = b.t / b.dur;
+      if (k >= 1) { fx.bolts.splice(i, 1); continue; }
+      const al = 1 - k;
+      c.globalAlpha = al * 0.5;
+      c.strokeStyle = b.color; c.lineWidth = 7; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(b.pts[0].x, b.pts[0].y);
+      for (const pt of b.pts) c.lineTo(pt.x, pt.y);
+      c.stroke();
+      c.globalAlpha = al;
+      c.strokeStyle = '#f4fbff'; c.lineWidth = 2.2;
+      c.stroke();
     }
 
     for (let i = fx.rings.length - 1; i >= 0; i--) {
@@ -282,6 +312,12 @@
         ring(a.x, a.y, 'rgba(255,214,120,.85)', 16);
         burst(a.x, a.y, '#ffe08a', 8, 60, 50);
         last = '기절! 잠시 멈춘다';
+      } else if (ev.type === 'zap') {
+        const a = anchor(ev.side === 'p', 0.5);
+        bolt(a.x, a.y);
+        A.play('zap');
+        kick(2.4);
+        last = `<b>번개</b> ${ev.amount} 피해`;
       } else if (ev.type === 'enrage') {
         floatText(ev.side === 'p', '격노', 'status');
         const a = anchor(ev.side === 'p', 0.5);
@@ -386,15 +422,16 @@
       running = true; lastTs = 0; acc = 0;
       cancelAnimationFrame(raf);
       fxInit();
-      fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.made = 0;
+      fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.bolts.length = 0; fx.made = 0; fx.zaps = 0;
       if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
       raf = requestAnimationFrame(loop);
     },
     setSpeed(s) { speed = s; },
     setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
     shakeLevel() { return shakeLv; },
-    fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length; },
+    fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length + fx.bolts.length; },
     fxTotal() { return fx.made; },
+    zapCount() { return fx.zaps || 0; },
     stop() { running = false; cancelAnimationFrame(raf); },
     playerSide() { return pSide; }
   };

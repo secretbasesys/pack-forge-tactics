@@ -257,6 +257,7 @@
   function renderShop() {
     const run = S.run;
     if (!run) return;
+    G.setRelicCtx({ hasSigil: run.relics.includes('sigil'), cls: run.cls });
     const cls = CLASSES[run.cls];
     $('#tb-gold').textContent = won(run.gold);
     const mh = maxHpOf(run);
@@ -704,6 +705,7 @@
     if (s.poison) bits.push(`중독 <b>${s.poison}</b>`);
     if (s.burn) bits.push(`화상 <b>${s.burn}</b>`);
     if (s.bleed) bits.push(`출혈 <b>${s.bleed}</b>`);
+    if (s.arc) bits.push(`번개 <b>+${s.arc}</b>`);
     if (d.magic) bits.push(`<b>마법</b>`);
     if (s.once) bits.push(`<b>1회성</b>`);
     const stars = (d.stars || []).map(st =>
@@ -908,6 +910,7 @@
     if (st.poison) bits.push('중독 <b>' + st.poison + '</b>');
     if (st.burn) bits.push('화상 <b>' + st.burn + '</b>');
     if (st.bleed) bits.push('출혈 <b>' + st.bleed + '</b>');
+    if (st.arc) bits.push('번개 <b>+' + st.arc + '</b>');
     const stars = (d.stars || []).map(x => '★ ' + DIR_KO[x.dir] + ' ' + (TAGS[x.tag] || '아무') + ' → ' + x.label).join('<br>');
     return `<div class="t-nm"><img src="${PF.asset(id)}" alt="">${d.name}</div>
       <div class="t-tag">${TAGS[d.tag]} · ${d.w}×${d.h} · ${RARITY[d.rarity].name}</div>

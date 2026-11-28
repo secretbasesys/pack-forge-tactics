@@ -93,8 +93,8 @@
         starOn[it.uid][st.dir] = true;
         const targetUid = st.to === 'other' ? found.uid : it.uid;
         ensure(targetUid);
+        const mul = starMul(d.tag);
         for (const k in st.effect) {
-          const mul = (d.tag === 'rune' && PF_runRelic(it)) ? 2 : 1;
           bonus[targetUid][k] = (bonus[targetUid][k] || 0) + st.effect[k] * mul;
         }
         links.push({ a: it.uid, b: found.uid, dir: st.dir, tag: st.tag, to: st.to });
@@ -102,9 +102,14 @@
     }
     return { bonus, links, starOn };
   }
-  // 룬 각인 유물 배율 (전역 상태 주입)
+  // 유물·클래스 배율 (전역 상태 주입)
   let relicCtx = null;
-  function PF_runRelic() { return relicCtx && relicCtx.hasSigil; }
+  function starMul(tag) {
+    let m = 1;
+    if (relicCtx && relicCtx.hasSigil && tag === 'rune') m *= 2;
+    if (relicCtx && relicCtx.cls === 'runesmith' && (tag === 'rune' || tag === 'gem')) m *= 1.5;
+    return m;
+  }
   function setRelicCtx(ctx) { relicCtx = ctx; }
 
   /* 인접 합성 후보 */
@@ -142,7 +147,7 @@
       block: s.block || 0, heal: s.heal || 0,
       maxHp: s.maxHp || 0, regen: s.regen || 0, mana: s.mana || 0,
       stun: s.stun || 0, once: !!s.once, magic: !!s.magic,
-      crit: s.crit || 0, thorns: s.thorns || 0,
+      crit: s.crit || 0, thorns: s.thorns || 0, arc: s.arc || 0,
       poison: s.poison || 0, burn: s.burn || 0, bleed: s.bleed || 0
     };
   }

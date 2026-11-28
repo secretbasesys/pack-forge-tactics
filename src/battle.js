@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -22,12 +22,14 @@
       if (ef.forgeHp) e.forgeHp += ef.forgeHp;
       if (ef.freeReroll) e.freeReroll += ef.freeReroll;
       if (ef.dmg) e.dmg += ef.dmg;
+      if (ef.zapBoost) e.zapBoost *= ef.zapBoost;
+      if (ef.zapEvery) e.zapEvery = Math.min(e.zapEvery || 99, ef.zapEvery);
     }
     return e;
   }
 
   function buildPlayer(run) {
-    G.setRelicCtx({ hasSigil: (run.relics || []).includes('sigil') });
+    G.setRelicCtx({ hasSigil: (run.relics || []).includes('sigil'), cls: run.cls });
     const syn = G.synergy(run.items);
     const rel = relicSet(run);
     const cls = CLASSES[run.cls];
@@ -54,6 +56,7 @@
         poison: (s.poison || 0) + (b.poison || 0),
         burn: (s.burn || 0) + (b.burn || 0),
         bleed: (s.bleed || 0) + (b.bleed || 0),
+        arc: (s.arc || 0) + (b.arc || 0),
         pierce: b.pierce || 0, lifesteal: b.lifesteal || 0,
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
         heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul : 1) + (b.heal || 0),
@@ -62,7 +65,7 @@
       };
       if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
-        if (rt.heal > 0) { rt.timer = 0; rt.cond = 0.62; }
+        if (rt.heal > 0) { rt.timer = 0; rt.cond = run.cls === 'alchemist' ? 0.72 : 0.62; }
         else if (rt.stun > 0 || (rt.once && rt.dmg > 0)) rt.timer = 0.15 + Math.random() * 0.1;
         else if (rt.cd > 0) rt.timer = 0.25 + Math.random() * 0.35;
       } else {
@@ -80,8 +83,11 @@
       items, statuses: { poison: 0, burn: 0, bleed: 0 },
       relics: rel, syn, crit: 0.05 + crit,
       speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0, blockRating: block,
-      guard: 0
+      guard: 0, zapBoost: rel.zapBoost || 1, _zapAcc: 0
     };
+    if (rel.zapEvery) {
+      side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
+    }
     applyClass(side, run, rel);
     return side;
   }
@@ -91,13 +97,18 @@
       side.takenMul = 0.90;
       side.clsDmgBonus = () => Math.floor(side.block / 4);
     } else if (run.cls === 'alchemist') {
-      side.potionMana = 2;
+      side.potionMana = 3;
       side.potionBoost = 1.5;
-      side.magicMul = () => 1 + Math.floor(side.mana / 3) * 0.2;
+      side.takenMul = 0.9;
+      side.magicMul = () => 1 + Math.floor(side.mana / 2) * 0.2;
     } else if (run.cls === 'assassin') {
       side.critBleed = 2;
       side.openingSpeed = 3;
       side.dodge = 0.18;
+    } else if (run.cls === 'runesmith') {
+      side.zapEvery = 2.5;
+      side.zapBase = 8;
+      side.zapManaMul = 0.5;
     }
   }
 
@@ -213,6 +224,21 @@
         }
       }
 
+      // 룬술사·유물의 주기 번개
+      for (const s of [p, e]) {
+        if (!s.zapEvery || s.stunned > 0) continue;
+        s._zapAcc = (s._zapAcc || 0) + dt;
+        if (s._zapAcc >= s.zapEvery) {
+          s._zapAcc -= s.zapEvery;
+          const foe = s === p ? e : p;
+          const dmg = Math.max(1, Math.round((s.zapBase + s.mana * (s.zapManaMul || 0)) * (s.zapBoost || 1)));
+          this.emit({ type: 'zap', side: foe.isPlayer ? 'p' : 'e', amount: dmg });
+          this.hurt(foe, dmg, { kind: 'magic', pierce: 0.4, source: null });
+          if (this.over) return;
+          if (s.cls === 'runesmith') foe.speedMul = Math.max(0.72, (foe.speedMul || 1) * 0.95);
+        }
+      }
+
       // 무기 발동
       for (const s of [p, e]) {
         if (s.stunned > 0) continue;
@@ -275,6 +301,12 @@
         });
         this.hurt(foe, dmg, { crit, pierce: it.pierce, source: it, kind: it.magic ? 'magic' : 'phys' });
         if (this.over) return;
+        if (it.arc) {
+          const extra = Math.max(1, Math.round(it.arc * (side.zapBoost || 1)));
+          this.emit({ type: 'zap', side: foe.isPlayer ? 'p' : 'e', amount: extra });
+          this.hurt(foe, extra, { kind: 'magic', pierce: 0.35, source: it });
+          if (this.over) return;
+        }
         if (it.poison) addStatus(foe, 'poison', it.poison);
         if (it.burn) addStatus(foe, 'burn', it.burn);
         if (it.bleed) addStatus(foe, 'bleed', it.bleed);

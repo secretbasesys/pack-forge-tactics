@@ -205,6 +205,35 @@
       flavor: '상처가 아물지 않는다.'
     },
 
+    rune_storm: {
+      name: '뇌전 룬', tag: 'rune', rarity: 'rare', price: 5, w: 1, h: 1,
+      stats: {},
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { arc: 3 }, label: '그 무기에 번개 +3' }],
+      desc: '왼쪽 무기의 공격에 번개를 더한다. 룬술사의 손에서는 두 배로 타오른다.',
+      flavor: '구름이 돌 안에서 운다.'
+    },
+    thunder_core: {
+      name: '뇌옥', tag: 'gem', rarity: 'epic', price: 6, w: 1, h: 1,
+      stats: { mana: 1 },
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { arc: 2 }, label: '그 무기에 번개 +2' }],
+      desc: '마나 1. 왼쪽 무기에 번개를 흘려보낸다.',
+      flavor: '심장이 번쩍인다.'
+    },
+    storm_staff: {
+      name: '뇌운 지팡이', tag: 'weapon', rarity: 'epic', price: 11, w: 3, h: 1,
+      stats: { dmg: 14, cd: 1.5, st: 9, mana: 1, magic: true },
+      stars: [{ dir: 'N', tag: 'gem', to: 'self', effect: { mana: 1 }, label: '마나 +1' }],
+      desc: '타격마다 번개를 부른다. 위에 보석을 두면 마나가 더 빨리 찬다.',
+      flavor: '폭풍은 기다려 준다.'
+    },
+    thunderstaff: {
+      name: '뇌격의 철퇴', tag: 'weapon', rarity: 'legendary', price: 22, w: 3, h: 1,
+      stats: { dmg: 24, cd: 2.2, st: 14, arc: 4 },
+      stars: [{ dir: 'E', tag: 'rune', to: 'self', effect: { dmg: 4 }, label: '공격력 +4' }],
+      desc: '내려치면 벼락이 따라붙는다. 룬 옆에서 더 무거워진다.',
+      flavor: '하늘이 대신 내리친다.'
+    },
+
     /* ── 기타 ── */
     whetstone: {
       name: '숫돌', tag: 'food', rarity: 'common', price: 2, w: 1, h: 1,
@@ -337,7 +366,9 @@
     { a: 'bow', b: 'topaz', into: 'hunter_bow' },
     { a: 'hammer', b: 'rune_blood', into: 'blood_hammer' },
     { a: 'flame_greatsword', b: 'rune_blood', into: 'abyss_blade' },
-    { a: 'frost_shield', b: 'ruby', into: 'eternal_shield' }
+    { a: 'frost_shield', b: 'ruby', into: 'eternal_shield' },
+    { a: 'staff', b: 'rune_storm', into: 'storm_staff' },
+    { a: 'hammer', b: 'rune_storm', into: 'thunderstaff' }
   ];
 
   /* ── 클래스 ── */
@@ -352,11 +383,19 @@
     },
     alchemist: {
       name: '비전 연금술사', art: 'alchemist', tagline: '한 병에 판이 뒤집힌다',
-      hp: 125, gold: 14,
-      desc: '물약 효과 +50%, 물약을 쓰면 마나 +2. 마나 3당 마법 피해 +20%.',
+      hp: 135, gold: 14,
+      desc: '물약 효과 +50%, 물약을 쓰면 마나 +3. 마나 2당 마법 피해 +20%. 마나가 피해를 10% 막는다.',
       passive: 'alchemist',
-      passiveText: '물약 효과 +50% · 물약 사용 시 마나 +2 · 마나 3당 마법 피해 +20%',
+      passiveText: '물약 효과 +50% · 물약 사용 시 마나 +3 · 마나 2당 마법 피해 +20% · 피해 10% 감소',
       start: ['staff', 'dagger', 'potion_blue', 'potion_red']
+    },
+    runesmith: {
+      name: '폭풍 룬술사', art: 'runesmith', tagline: '룬이 하늘을 부른다',
+      hp: 118, gold: 13,
+      desc: '룬·보석 시너지 +50%, 2.5초마다 번개가 적을 때린다. 마나 2당 번개 +1.',
+      passive: 'runesmith',
+      passiveText: '룬·보석 시너지 +50% · 2.5초마다 번개 · 마나 2당 번개 +1',
+      start: ['storm_staff', 'rune_storm', 'thunder_core']
     },
     assassin: {
       name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
@@ -377,7 +416,8 @@
     { id: 'sigil', art: 'relic_sigil', name: '룬 각인', desc: '룬 시너지 효과 2배', effect: { runeMul: 2 } },
     { id: 'anvil', art: 'relic_anvil', name: '모루의 축복', desc: '합성 시 최대 체력 +10', effect: { forgeHp: 10 } },
     { id: 'thrift', art: 'relic_thrift', name: '짠돌이 장부', desc: '상점 리롤 첫 2회 무료', effect: { freeReroll: 2 } },
-    { id: 'whet', art: 'relic_whet', name: '갈림의 기억', desc: '무기 공격력 +4', effect: { dmg: 4 } }
+    { id: 'whet', art: 'relic_whet', name: '갈림의 기억', desc: '무기 공격력 +4', effect: { dmg: 4 } },
+    { id: 'storm', art: 'relic_storm', name: '폭풍의 심장', desc: '번개 피해 +50% · 4초마다 벼락', effect: { zapBoost: 1.5, zapEvery: 4 } }
   ];
 
   /* ── 적 ── */
@@ -396,8 +436,8 @@
     wraith: { name: '망령', art: 'wraith', hp: 100, dmg: 6, cd: 1.4, bleed: 1, desc: '차가운 손이 스친다' },
     troll: { name: '동굴 트롤', art: 'troll', hp: 130, dmg: 10, cd: 2.4, desc: '뼈로 만든 몽둥이' },
     witch: { name: '혈마녀', art: 'witch', hp: 106, dmg: 7, cd: 1.6, bleed: 2, desc: '바늘은 피를 기억한다' },
-    drake: { name: '녹아내린 비룡', art: 'drake', hp: 210, dmg: 11, cd: 1.8, burn: 3, boss: true, desc: '날개가 용암으로 붉다' },
-    ashking: { name: '재의 왕', art: 'ashking', hp: 330, dmg: 12, cd: 1.7, armor: 10, bleed: 2, boss: true, desc: '모든 모루의 주인' }
+    drake: { name: '녹아내린 비룡', art: 'drake', hp: 200, dmg: 10, cd: 1.8, burn: 3, boss: true, desc: '날개가 용암으로 붉다' },
+    ashking: { name: '재의 왕', art: 'ashking', hp: 310, dmg: 11, cd: 1.7, armor: 10, bleed: 2, boss: true, desc: '모든 모루의 주인' }
   };
 
   /* ── 막 구성 ── */
