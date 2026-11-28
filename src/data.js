@@ -234,6 +234,24 @@
       flavor: '하늘이 대신 내리친다.'
     },
 
+    /* ── 특수 형태(폴리오미노) ── */
+    hook_axe: {
+      name: '갈고리 도끼', tag: 'weapon', rarity: 'rare', price: 6, w: 2, h: 2,
+      shape: ['X.', 'XX'],
+      stats: { dmg: 13, cd: 1.4, st: 9, bleed: 1 },
+      stars: [{ dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.12 }, label: '공격속도 +12%' }],
+      desc: 'L자로 비어 있는 칸에 다른 무기를 끼워 넣을 수 있다. 그 무기가 있으면 빨라진다.',
+      flavor: '걸어서 끌어온다.'
+    },
+    war_maul: {
+      name: '전쟁 망치', tag: 'weapon', rarity: 'epic', price: 9, w: 3, h: 2,
+      shape: ['XXX', '.X.'],
+      stats: { dmg: 23, cd: 2.3, st: 15 },
+      stars: [{ dir: 'S', tag: 'armor', to: 'self', effect: { block: 4 }, label: '방어도 +4' }],
+      desc: 'T자 머리 아래 빈 칸에 방어구를 끼우면 중심이 잡혀 단단해진다.',
+      flavor: '머리부터 내려온다.'
+    },
+
     /* ── 기타 ── */
     whetstone: {
       name: '숫돌', tag: 'food', rarity: 'common', price: 2, w: 1, h: 1,
@@ -417,7 +435,8 @@
     { id: 'anvil', art: 'relic_anvil', name: '모루의 축복', desc: '합성 시 최대 체력 +10', effect: { forgeHp: 10 } },
     { id: 'thrift', art: 'relic_thrift', name: '짠돌이 장부', desc: '상점 리롤 첫 2회 무료', effect: { freeReroll: 2 } },
     { id: 'whet', art: 'relic_whet', name: '갈림의 기억', desc: '무기 공격력 +4', effect: { dmg: 4 } },
-    { id: 'storm', art: 'relic_storm', name: '폭풍의 심장', desc: '번개 피해 +50% · 4초마다 벼락', effect: { zapBoost: 1.5, zapEvery: 4 } }
+    { id: 'storm', art: 'relic_storm', name: '폭풍의 심장', desc: '번개 피해 +50% · 4초마다 벼락', effect: { zapBoost: 1.5, zapEvery: 4 } },
+    { id: 'hourglass', art: 'relic_hourglass', name: '멈춘 모래시계', desc: '전투 시작 시 적 2초 기절', effect: { stunStart: 2 } }
   ];
 
   /* ── 적 ── */

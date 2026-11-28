@@ -667,3 +667,15 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .reward-pick img{width:38px;height:38px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.45)}
 .reward-pick b{font-size:12.5px;color:var(--brass-l)}
 .reward-pick span{font-size:10.5px;color:var(--muted)}
+
+/* ── 폴리오미노 아이템 ─────────────────────────── */
+.item.poly{border:none;border-radius:0;background:transparent;overflow:visible;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(240,210,122,.5))}
+.item.poly img{border-radius:0}
+.item.poly .poly-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.item.poly .poly-line polygon{fill:none;stroke:rgba(240,210,122,.55);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.item.poly .tagbar{display:none}
+.item.poly.selected{outline:none;filter:brightness(1.18) drop-shadow(0 0 5px rgba(255,220,140,.95))}
+.item.poly.syn-active{box-shadow:none;filter:drop-shadow(0 0 6px rgba(255,180,70,.85))}
+.item.poly.forge-ready{animation:polyGlow 1.5s ease-in-out infinite}
+@keyframes polyGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,190,90,.5))}50%{filter:drop-shadow(0 0 9px rgba(255,200,110,.95))}}

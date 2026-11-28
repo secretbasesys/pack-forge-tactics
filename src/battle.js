@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -24,6 +24,7 @@
       if (ef.dmg) e.dmg += ef.dmg;
       if (ef.zapBoost) e.zapBoost *= ef.zapBoost;
       if (ef.zapEvery) e.zapEvery = Math.min(e.zapEvery || 99, ef.zapEvery);
+      if (ef.stunStart) e.stunStart += ef.stunStart;
     }
     return e;
   }
@@ -166,6 +167,8 @@
       this.onEvent = onEvent || function () {};
       this.cd = {}; this.fatigue = 0;
       this.log = [];
+      const ss = (player.relics && player.relics.stunStart) || 0;
+      if (ss > 0) enemy.stunned = Math.max(enemy.stunned, ss);
     }
     emit(ev) { this.onEvent(ev); }
 

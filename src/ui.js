@@ -388,7 +388,7 @@
       }
     }
     const u = G.UNLOCKS[run.level];
-    const free = u.w * u.h - run.items.reduce((n, it) => n + (G.dims(ITEMS[it.id], it.rot)[0] * G.dims(ITEMS[it.id], it.rot)[1]), 0);
+    const free = u.w * u.h - run.items.reduce((n, it) => n + G.cellsOf(it).length, 0);
     const mit = Math.round(PF.battle.mitigation(block, 0) * 100);
     const active = Object.values(syn.starOn).reduce((n, o) => n + Object.keys(o).length, 0);
     box.innerHTML = `
@@ -487,7 +487,26 @@
       el.style.height = (h * S.cell - 4) + 'px';
       el.style.setProperty('--tag', TAG_COLORS[d.tag] || '#8d949c');
       el.innerHTML = `<img alt="${d.name}" src="${PF.asset(it.id)}" draggable="false"><span class="tagbar"></span>`;
-      if (w > h) {
+      if (d.shape) {
+        el.classList.add('poly');
+        el.style.clipPath = 'polygon(' + G.polyPoints(d, it.rot) + ')';
+        el.style.webkitClipPath = el.style.clipPath;
+        const cw = w * S.cell - 4, ch = h * S.cell - 4;
+        const size = Math.max(w, h) * S.cell - 4;
+        const img = el.querySelector('img');
+        img.style.position = 'absolute';
+        img.style.width = size + 'px';
+        img.style.height = size + 'px';
+        img.style.left = ((cw - size) / 2) + 'px';
+        img.style.top = ((ch - size) / 2) + 'px';
+        img.style.transform = it.rot ? 'rotate(90deg)' : 'none';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'poly-line');
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.innerHTML = `<polygon points="${G.polyRaw(d, it.rot)}" />`;
+        el.appendChild(svg);
+      } else if (w > h) {
         // 가로로 긴 아이템은 원화를 눕혀서 긴 축에 맞춘다
         const img = el.querySelector('img');
         const cw = w * S.cell - 4, ch = h * S.cell - 4;
@@ -749,13 +768,19 @@
         <div>
           <div class="detail-name">${d.name}</div>
           <div class="detail-tags"><span class="tag" style="color:${RARITY[d.rarity].color};border-color:${RARITY[d.rarity].color}66">${RARITY[d.rarity].name}</span>
-            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${G.dims(d, 0)[0]}×${G.dims(d, 0)[1]}</span></div>
+            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span></div>
           <div class="detail-stats num">${bits.join('')}</div>
         </div>
       </div>
       ${(starMap || stars) ? `<div class="detail-syn">${starMap}${stars ? `<div class="detail-stars">${stars}</div>` : ''}</div>` : ''}
       ${craftHTML}
       <div class="detail-desc">${d.desc}</div>`;
+  }
+
+  function shapeLabel(d) {
+    if (!d.shape) return G.dims(d, 0)[0] + '×' + G.dims(d, 0)[1];
+    const n = d.shape.join('').split('').filter(c => c !== '.').length;
+    return n + '칸 특수형';
   }
 
   function renderDetail() {
@@ -931,7 +956,7 @@
     if (st.arc) bits.push('번개 <b>+' + st.arc + '</b>');
     const stars = (d.stars || []).map(x => '★ ' + DIR_KO[x.dir] + ' ' + (TAGS[x.tag] || '아무') + ' → ' + x.label).join('<br>');
     return `<div class="t-nm"><img src="${PF.asset(id)}" alt="">${d.name}</div>
-      <div class="t-tag">${TAGS[d.tag]} · ${d.w}×${d.h} · ${RARITY[d.rarity].name}</div>
+      <div class="t-tag">${TAGS[d.tag]} · ${d.shape ? '특수형 ' + d.shape.join('').split('').filter(c => c !== '.').length + '칸' : d.w + '×' + d.h} · ${RARITY[d.rarity].name}</div>
       <div class="t-st">${bits.join(' · ') || '패시브'}</div>
       ${stars ? '<div class="t-star">' + stars + '</div>' : ''}
       <div class="t-hint">탭하여 배치 · 길게 누르면 이 정보</div>`;
@@ -997,6 +1022,12 @@
       border-radius:5px;overflow:hidden;opacity:.9;border:1px solid rgba(240,210,122,.9);
       box-shadow:0 10px 24px rgba(0,0,0,.7),0 0 18px rgba(255,180,70,.5);left:${e.clientX - drag.ghostW / 2}px;
       top:${e.clientY - drag.ghostH - 24}px;background:#0e0906`;
+    if (def.shape) {
+      g.style.border = 'none';
+      g.style.background = 'transparent';
+      g.style.clipPath = 'polygon(' + G.polyPoints(def, drag.rot) + ')';
+      g.style.filter = 'drop-shadow(0 0 3px rgba(255,220,140,.9))';
+    }
     g.innerHTML = `<img src="${PF.asset(drag.id)}" style="width:100%;height:100%;object-fit:cover">`;
     document.body.appendChild(g);
     drag.ghost = g;

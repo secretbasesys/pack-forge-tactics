@@ -14,13 +14,79 @@
   function nextUid() { return 'i' + (uidSeq++); }
 
   function def(id) { return ITEMS[id]; }
-  function dims(d, rot) { return (rot || 0) % 2 ? [d.h, d.w] : [d.w, d.h]; }
+  /* 폴리오미노: shape 문자열 배열('X.' 등)로 칸 모양 정의 */
+  function shapeCells(d, rot) {
+    if (!d.shape) {
+      const [w, h] = (rot || 0) % 2 ? [d.h, d.w] : [d.w, d.h];
+      const cells = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push([x, y]);
+      return { cells, w, h };
+    }
+    const base = [];
+    d.shape.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== '.') base.push([x, y]); });
+    const bw = d.shape[0].length, bh = d.shape.length;
+    if ((rot || 0) % 2 === 0) return { cells: base, w: bw, h: bh };
+    const rotCells = base.map(([x, y]) => [bh - 1 - y, x]);
+    return { cells: rotCells, w: bh, h: bw };
+  }
+  function dims(d, rot) { const sc = shapeCells(d, rot); return [sc.w, sc.h]; }
   function cellsOf(item) {
-    const d = ITEMS[item.id];
-    const [w, h] = dims(d, item.rot);
-    const out = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.push([item.x + x, item.y + y]);
-    return out;
+    const sc = shapeCells(ITEMS[item.id], item.rot);
+    return sc.cells.map(([x, y]) => [item.x + x, item.y + y]);
+  }
+  function polyRaw(d, rot) {
+    const sc = shapeCells(d, rot);
+    const key = (x, y) => x + ',' + y;
+    const set = new Set(sc.cells.map(([x, y]) => key(x, y)));
+    const edges = [];
+    for (const [x, y] of sc.cells) {
+      if (!set.has(key(x, y - 1))) edges.push([[x, y], [x + 1, y]]);
+      if (!set.has(key(x + 1, y))) edges.push([[x + 1, y], [x + 1, y + 1]]);
+      if (!set.has(key(x, y + 1))) edges.push([[x + 1, y + 1], [x, y + 1]]);
+      if (!set.has(key(x - 1, y))) edges.push([[x, y + 1], [x, y]]);
+    }
+    const byStart = new Map();
+    for (const e of edges) {
+      const k = key(e[0][0], e[0][1]);
+      if (!byStart.has(k)) byStart.set(k, []);
+      byStart.get(k).push(e);
+    }
+    let cur = edges[0];
+    const poly = [cur[0]];
+    for (let i = 0; i < edges.length; i++) {
+      poly.push(cur[1]);
+      const list = byStart.get(key(cur[1][0], cur[1][1]));
+      if (!list || !list.length) break;
+      cur = list.shift();
+    }
+    return poly.map(([x, y]) => x + ',' + y).join(' ');
+  }
+  function polyPoints(d, rot) {
+    const sc = shapeCells(d, rot);
+    const key = (x, y) => x + ',' + y;
+    const set = new Set(sc.cells.map(([x, y]) => key(x, y)));
+    const edges = [];
+    for (const [x, y] of sc.cells) {
+      if (!set.has(key(x, y - 1))) edges.push([[x, y], [x + 1, y]]);
+      if (!set.has(key(x + 1, y))) edges.push([[x + 1, y], [x + 1, y + 1]]);
+      if (!set.has(key(x, y + 1))) edges.push([[x + 1, y + 1], [x, y + 1]]);
+      if (!set.has(key(x - 1, y))) edges.push([[x, y + 1], [x, y]]);
+    }
+    const byStart = new Map();
+    for (const e of edges) {
+      const k = key(e[0][0], e[0][1]);
+      if (!byStart.has(k)) byStart.set(k, []);
+      byStart.get(k).push(e);
+    }
+    let cur = edges[0];
+    const poly = [cur[0]];
+    for (let i = 0; i < edges.length; i++) {
+      poly.push(cur[1]);
+      const list = byStart.get(key(cur[1][0], cur[1][1]));
+      if (!list || !list.length) break;
+      cur = list.shift();
+    }
+    return poly.map(([x, y]) => (x / sc.w * 100).toFixed(2) + '% ' + (y / sc.h * 100).toFixed(2) + '%').join(', ');
   }
   function occMap(items) {
     const m = new Map();
@@ -31,13 +97,11 @@
 
   function canPlace(items, id, rot, x, y, level, ignoreUid) {
     const d = ITEMS[id];
-    const [w, h] = dims(d, rot);
+    const sc = shapeCells(d, rot);
     const u = unlockedDims(level);
-    if (x < 0 || y < 0 || x + w > u.w || y + h > u.h) return false;
+    if (x < 0 || y < 0 || x + sc.w > u.w || y + sc.h > u.h) return false;
     const occ = occMap(items.filter(it => it.uid !== ignoreUid));
-    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
-      if (occ.has(xx + ',' + yy)) return false;
-    }
+    for (const [cx, cy] of sc.cells) if (occ.has((x + cx) + ',' + (y + cy))) return false;
     return true;
   }
 
@@ -154,6 +218,7 @@
 
   global.PF.grid = {
     W, H, UNLOCKS, UNLOCK_COST, nextUid, dims, cellsOf, occMap, unlockedDims,
-    canPlace, placements, autoPlace, synergy, forgeOptions, baseStats, setRelicCtx
+    canPlace, placements, autoPlace, synergy, forgeOptions, baseStats, setRelicCtx,
+    shapeCells, polyPoints, polyRaw
   };
 })(window);
