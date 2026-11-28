@@ -191,6 +191,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 /* 보관함 */
 .storage-inline{display:flex;align-items:center;gap:7px;padding:0 9px 7px;border-top:1px solid rgba(201,162,39,.14);margin-top:2px;padding-top:6px}
 .storage-label{flex:0 0 auto;font-size:10px;color:var(--dim);letter-spacing:.05em;width:34px;line-height:1.15}
+#btn-store-all{margin-left:auto;flex:0 0 auto;font-size:10px;padding:5px 7px;white-space:nowrap}
 .storage{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:40px;align-items:center}
 .storage::-webkit-scrollbar{display:none}
 .slot{flex:0 0 auto;width:38px;height:38px;border-radius:4px;position:relative;
@@ -210,6 +211,10 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .shop-card .thumb{position:relative;aspect-ratio:1/1;background:#0e0906}
 .shop-card .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .shop-card .nm{font-size:10px;text-align:center;padding:2px 1px 0;color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-card .st{font-size:8.6px;line-height:1.15;text-align:center;color:#9d8d76;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px;letter-spacing:-.01em}
+.shop-card .tagline{position:absolute;left:0;right:0;bottom:0;height:3px;opacity:.8}
+.shop-card .fgbadge{position:absolute;left:2px;bottom:4px;font-size:9px;line-height:1.25;padding:0 2px;border-radius:3px;
+  background:rgba(18,12,8,.88);border:1px solid rgba(240,210,122,.55);color:#ffe6a8}
 .shop-card .pr{font-size:10.5px;text-align:center;padding:0 1px 3px;color:#f3d07a;font-weight:700}
 .shop-card.afford .pr{color:#f3d07a}
 .shop-card:not(.afford) .pr{color:#c96a5e}
@@ -634,6 +639,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   .syn-cell.name img{width:26px;height:26px}
   .syn-cell.name span{font-size:10.5px;max-width:76px}
 }
+.detail-craft.now{color:#ffe6a8;border-left:2px solid rgba(240,210,122,.6);padding-left:6px;margin-top:2px}
 .detail-craft{font-size:10.5px;color:var(--muted);padding:0 9px 7px;line-height:1.5;border-top:1px solid rgba(201,162,39,.12);margin:0 0 6px}
 .cx-note{font-size:10px;color:var(--dim);margin:0 2px 2px;line-height:1.4}
 .chain-title{font-size:12px;color:var(--brass-l);letter-spacing:.04em}
@@ -768,3 +774,6 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .mini-shape .ms{display:block;width:9px;height:9px;border-radius:1px}
 .mini-shape .ms.on{background:rgba(240,210,122,.85)}
 .mini-shape .ms.off{border:1px dashed rgba(240,210,122,.35)}
+
+/* 모바일에서는 합성 알림을 FAB 하나로 (패널 하단 잘림 방지) */
+@media(max-width:899px){ .forge-strip{display:none !important} }

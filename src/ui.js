@@ -191,7 +191,8 @@
     hello: [
       '어서 오게. 쇠는 아직 뜨거우니 천천히 골라 보게.',
       '오늘도 모루는 식지 않았네. 무엇을 벼리겠나.',
-      '가방은 그 자체가 하나의 무기라네. 잘 채워 보게.'
+      '가방은 그 자체가 하나의 무기라네. 잘 채워 보게.',
+      '이 자리에 앉은 지 오래군. 이번엔 무엇을 들고 갈 텐가.'
     ],
     poor: [
       '주머니가 가벼워 보이는군. 팔 것이 있다면 말하게.',
@@ -199,11 +200,17 @@
     ],
     forge: [
       '재료 두 개가 서로를 부르고 있네. 모루에 올려 보게.',
-      '어, 그 둘은 한 몸이 될 재료일세. 합성해 보게.'
+      '어, 그 둘은 한 몸이 될 재료일세. 합성해 보게.',
+      '지금 합치면 판이 바뀔 걸세. 망설이지 말게.'
     ],
     boss: [
       '다음은 우두머리일세. 방패와 물약을 잊지 말게.',
-      '놈들의 두목이 나온다네. 체력을 넉넉히 챙기게.'
+      '놈들의 두목이 나온다네. 체력을 넉넉히 챙기게.',
+      '보스전이야. 지금 가진 것으로 버틸 수 있겠나?'
+    ],
+    elite: [
+      '정예가 나오는군. 보통 놈보다 두 배는 독하다네.',
+      '정예 앞에서는 화상과 출혈이 효자라네.'
     ],
     sale: [
       '값이 싼 물건이 섞여 있네. 눈여겨보게.',
@@ -211,7 +218,8 @@
     ],
     storage: [
       '보관함에 넣어 둔 것도 잊지 말게.',
-      '보관함은 효과가 없네. 꼭 가방으로 옮기게.'
+      '보관함은 효과가 없네. 꼭 가방으로 옮기게.',
+      '보관함에 쌓아 두면 쇠가 녹슬 뿐일세.'
     ],
     full: [
       '가방이 꽉 찼군. 하나를 팔거나 합치는 게 좋겠네.',
@@ -237,24 +245,125 @@
     reroll: [
       '새로 꺼내 왔네. 마음에 들었으면 좋겠군.',
       '한 번 더 뒤져 보게.'
+    ],
+    hurt: [
+      '피가 마르고 있군. 이대로 보스를 만나면 뼈도 못 추릴 걸세.',
+      '얼굴색이 좋지 않네. 물약이나 음식을 챙기게.',
+      '그 상처로는 다음 문을 못 넘을 걸세. 회복부터 하게.'
+    ],
+    hurtDeep: [
+      '이 깊이에서 그 몸으로? 자네 용감하군. 아니, 무모하군.',
+      '심연은 상처를 안고 가는 자를 먼저 삼킨다네.'
+    ],
+    rich: [
+      '주머니가 무겁군. 골드는 쌓아 두라고 있는 게 아닐세.',
+      '그만큼 있으면 배낭을 넓히거나, 비싼 걸 노려 볼 만하지.'
+    ],
+    asc: [
+      '스스로 시련을 더 얹었군. 모루는 그런 자를 기억한다네.',
+      '승천의 길은 짧고 가파르지. 유물 하나하나가 목숨일세.'
+    ],
+    relics: [
+      '유물을 여럿 걸쳤군. 그것들끼리도 이야기를 한다네.',
+      '유물이 많을수록 가방은 무거워지고, 대신 너를 지켜 주지.'
+    ],
+    abyss1: [
+      '왕좌 아래로 내려왔군. 여기서부터는 지도가 없네.',
+      '심연의 첫 층이라… 아직 숨은 쉴 만하지.'
+    ],
+    abyss3: [
+      '심연 세 층을 넘었다고? 자네, 이제 모루의 전설이 될 만하군.',
+      '심연 이쯤이면 적도 자네를 알아본다네. 조심하게.'
+    ],
+    abyssDeep: [
+      '심연 여기까지 내려온 자는 손에 꼽히지. 무엇이 기다릴지 나도 모른다네.',
+      '더 내려가면 심연이 돌아올 길을 지운다네. 그래도 갈 텐가?'
+    ],
+    emptyBag: [
+      '가방이 텅 비었군. 무엇이든 하나는 걸쳐야지.',
+      '빈 칸이 많네. 쇠도 자리를 잡아야 힘을 쓰는 법일세.'
+    ],
+    hintPotion: [
+      '연금술사가 물약 없이 싸운다? 한 병만 챙겨도 판이 뒤집힐 걸세.',
+      '물약은 마실 때 터진다네. 빨간 병을 잊지 말게.'
+    ],
+    hintShield: [
+      '기사가 방패를 비웠군. 그건 기사가 아니라 표적일세.',
+      '방어도가 낮으면 보스의 한 방에 무너지네. 방패를 보게.'
+    ],
+    hintRune: [
+      '룬술사가 룬을 안 차고 있나? 번개가 시들겠군.',
+      '룬과 보석이 모자를수록 번개도 잦아든다네.'
+    ],
+    hintGem: [
+      '암살자는 급소를 노리지. 보석 하나가 치명타를 만든다네.',
+      '단검 곁에 보석을 두게. 그림자가 더 빨라질 걸세.'
+    ],
+    beforeAbyss: [
+      '왕이 쓰러졌군. 아래로 갈 텐가, 여기서 멈출 텐가.',
+      '이제부터는 자네 결정일세. 모루는 내려가는 자를 말리지 않는다네.'
     ]
   };
   let merchantOverride = null;
   const sayOf = arr => arr[Math.floor(Math.random() * arr.length)];
 
+  let lastLine = '';
+  function say(arr) {
+    if (!arr || !arr.length) return lastLine;
+    let pick = arr[Math.floor(Math.random() * arr.length)];
+    if (arr.length > 1 && pick === lastLine) pick = arr[(arr.indexOf(pick) + 1) % arr.length];
+    lastLine = pick;
+    return pick;
+  }
+
+  function classHint(run) {
+    const owned = run.items.map(i => i.id).concat(run.storage.map(i => i.id));
+    const hasTag = t => owned.some(id => ITEMS[id].tag === t) || owned.some(id => ITEMS[id].stats && ITEMS[id].stats.maxHp && t === 'food');
+    if (run.cls === 'alchemist' && !hasTag('potion')) return SAY.hintPotion;
+    if (run.cls === 'knight' && !hasTag('shield')) return SAY.hintShield;
+    if (run.cls === 'runesmith' && !hasTag('rune')) return SAY.hintRune;
+    if (run.cls === 'assassin' && !hasTag('gem')) return SAY.hintGem;
+    return null;
+  }
+
   function merchantLine(run) {
     if (!run) return SAY.hello[0];
-    if (merchantOverride) { const l = merchantOverride; merchantOverride = null; return l; }
-    if (G.forgeOptions(run.items).length) return sayOf(SAY.forge);
+    if (merchantOverride) { const l = merchantOverride; merchantOverride = null; lastLine = l; return l; }
     const wave = PF.actOf(run.act).waves[run.wave - 1];
-    if (wave.type === 'boss') return sayOf(SAY.boss);
-    if (run.gold <= 1) return sayOf(SAY.poor);
-    if (run.shop.some(o => o.sale && !o.sold)) return sayOf(SAY.sale);
-    if (run.storage.length) return sayOf(SAY.storage);
+    const mh = maxHpOf(run);
+    const hpR = run.hp / mh;
+    const depth = Math.max(0, run.act - 3);
+    // 1) 체력 위기 — 가장 먼저
+    if (hpR < 0.34) return say(depth > 0 ? SAY.hurtDeep : SAY.hurt);
+    // 2) 심연 맥락
+    if (depth >= 5) return say(SAY.abyssDeep);
+    if (depth >= 3) return say(SAY.abyss3);
+    if (depth >= 1) return say(wave.type === 'boss' ? SAY.boss : SAY.abyss1);
+    // 3) 승천
+    if ((run.asc || 0) >= 3 && Math.random() < 0.55) return say(SAY.asc);
+    // 4) 유물
+    if (run.relics.length >= 3) return say(SAY.relics);
+    // 5) 합성 가능
+    if (G.forgeOptions(run.items).length) return say(SAY.forge);
+    // 6) 다음 상대
+    if (wave.type === 'boss') return say(SAY.boss);
+    if (wave.type === 'elite') return say(Math.random() < 0.6 ? SAY.elite : SAY.hello);
+    // 7) 경제
+    if (run.gold >= 24) return say(SAY.rich);
+    if (run.gold <= 1) return say(SAY.poor);
+    if (run.shop.some(o => o.sale && !o.sold)) return say(SAY.sale);
+    if (run.storage.length) return say(SAY.storage);
     const u = G.UNLOCKS[run.level];
-    const used = run.items.reduce((n, it) => n + G.dims(ITEMS[it.id], it.rot)[0] * G.dims(ITEMS[it.id], it.rot)[1], 0);
-    if (used >= u.w * u.h) return sayOf(SAY.full);
+    const used = run.items.reduce((n, it) => n + G.cellsOf(it).length, 0);
+    if (used >= u.w * u.h) return say(SAY.full);
+    // 8) 클래스 조언
+    const hint = classHint(run);
+    if (hint && Math.random() < 0.6) return say(hint);
+    // 9) 빈 가방
+    if (u.w * u.h - used >= Math.ceil(u.w * u.h * 0.5)) return say(SAY.emptyBag);
+    if (run.act === 3 && run.wave === 4) return say(SAY.beforeAbyss);
     const i = (run.stats.battles + run.wave + run.act) % SAY.hello.length;
+    lastLine = SAY.hello[i];
     return SAY.hello[i];
   }
 
@@ -620,12 +729,23 @@
       }
       box.appendChild(d);
     }
+    const btn = $('#btn-store-all');
+    if (btn) {
+      if (!run.storage.length) btn.style.display = 'none';
+      else {
+        const fit = run.storage.filter(it => G.autoPlace(run.items, it.id, run.level, it.rot)).length;
+        btn.style.display = '';
+        btn.disabled = !fit;
+        btn.textContent = fit ? '전부 배치 ' + fit : '자리 없음';
+      }
+    }
   }
 
   function renderShopCards() {
     const run = S.run;
     const box = $('#shop-cards');
     box.innerHTML = '';
+    const owned = new Set(run.items.map(i => i.id).concat(run.storage.map(i => i.id)));
     run.shop.forEach((o, i) => {
       const d = ITEMS[o.id];
       const el = document.createElement('div');
@@ -633,14 +753,33 @@
         (o.locked ? ' locked' : '') + (o.sold ? ' sold' : '') +
         (S.sel && S.sel.src === 'shop' && S.sel.index === i ? ' selected' : '');
       el.dataset.shop = i;
+      const rec = RECIPES.find(r => (r.a === o.id && owned.has(r.b)) || (r.b === o.id && owned.has(r.a)));
+      const partner = rec ? ITEMS[rec.a === o.id ? rec.b : rec.a].name : '';
       el.innerHTML = `
         <div class="thumb"><img alt="${d.name}" src="${PF.asset(o.id)}" draggable="false">
-          ${o.sale ? '<span class="badge">세일</span>' : ''}</div>
+          <span class="tagline" style="background:${TAG_COLORS[d.tag] || '#8d949c'}"></span>
+          ${o.sale ? '<span class="badge">세일</span>' : ''}
+          ${rec ? `<span class="fgbadge" title="${partner}와(과) 합성 가능">⚒</span>` : ''}</div>
         <div class="nm">${d.name}</div>
+        <div class="st">${statline(d)}</div>
         <div class="pr num">◈ ${o.price}</div>`;
       box.appendChild(el);
     });
     if (!run.shop.length) box.innerHTML = '<div class="shop-empty">상점이 비었다</div>';
+  }
+
+  function statline(d) {
+    const s = d.stats || {};
+    if (s.dmg && s.cd && !s.once) return `${s.dmg} · ${s.cd}초`;
+    if (s.once && s.dmg) return `한번 ${s.dmg}`;
+    if (s.block && s.maxHp) return `방어 ${s.block}·체력 ${s.maxHp}`;
+    if (s.block) return `방어 ${s.block}`;
+    if (s.heal && s.cd) return `회복 ${s.heal}·${s.cd}초`;
+    if (s.heal) return `회복 ${s.heal}`;
+    if (s.maxHp) return `체력 +${s.maxHp}`;
+    if (s.mana) return `마나 +${s.mana}`;
+    if (s.regen) return `재생 ${s.regen}`;
+    return '패시브';
   }
 
   function renderRecipes() {
@@ -828,6 +967,7 @@
           <button class="btn primary" id="d-buy" ${run.gold < o.price ? 'disabled' : ''}>구매 ◈${o.price}</button>
           <button class="btn" id="d-lock">${o.locked ? '잠금 해제' : '잠금'}</button>
         </div>
+        ${shopComboHTML(o.id)}
         <div class="detail-hint">구매하면 가방의 빈 자리에 바로 놓입니다.</div>`;
     } else if (sel.src === 'storage') {
       const it = run.storage[sel.index];
@@ -868,6 +1008,15 @@
     p.classList.remove('show');
     p.innerHTML = '';
     document.body.classList.remove('has-detail');
+  }
+
+  function shopComboHTML(id) {
+    const run = S.run;
+    const owned = run.items.concat(run.storage).map(i => i.id);
+    const now = RECIPES.filter(r => (r.a === id && owned.includes(r.b)) || (r.b === id && owned.includes(r.a)));
+    if (!now.length) return '';
+    const rows = now.map(r => `${ITEMS[r.a === id ? r.b : r.a].name} → <b style="color:#ffe6a8">${ITEMS[r.into].name}</b>`).join('<br>');
+    return `<div class="detail-craft now">지금 바로 합성 가능 · ${rows}</div>`;
   }
 
   function bindDetail() {
@@ -1620,6 +1769,26 @@
       renderShopCards(); renderDetail(); A.play('ui');
     });
 
+    const sa = $('#btn-store-all');
+    if (sa) sa.onclick = () => {
+      const run = S.run;
+      if (!run) return;
+      let n = 0;
+      for (let i = run.storage.length - 1; i >= 0; i--) {
+        const it = run.storage[i];
+        const ap = G.autoPlace(run.items, it.id, run.level, it.rot);
+        if (!ap) continue;
+        run.storage.splice(i, 1);
+        run.items.push({ uid: it.uid, id: it.id, x: ap.x, y: ap.y, rot: ap.rot });
+        n++;
+      }
+      if (n) {
+        A.play('ui');
+        merchantOverride = sayOf(SAY.storage);
+        toast(n + '개를 가방에 배치했습니다');
+        renderShop();
+      } else { A.play('error'); toast('가방에 자리가 부족하다', 'warn'); }
+    };
     $('#btn-fight').onclick = () => { A.play('ui'); startBattle(); };
     $('#btn-reroll').onclick = () => {
       const run = S.run;
