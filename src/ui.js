@@ -386,7 +386,9 @@
     '<b>숫돌</b>은 오른쪽 무기를 강화하고, 철검과 합치면 영웅검이 됩니다.',
     '물약은 체력이 <b>62% 아래</b>로 떨어지면 자동으로 사용됩니다.',
     '보관함의 아이템은 효과가 없습니다. 가방에 넣어야 시너지가 켜집니다.',
-    '보스는 막의 마지막 웨이브입니다. 그 전에 <b>배낭 확장</b>과 합성을 마치세요.'
+    '보스는 막의 마지막 웨이브입니다. 그 전에 <b>배낭 확장</b>과 합성을 마치세요.',
+    '도감의 <b>시너지</b> 탭에서 모든 ★ 조건을 표로 볼 수 있습니다.',
+    '가방에서 합성 가능한 두 아이템은 금빛 선으로 이어집니다. 오른쪽 아래 <b>합성</b> 단추로 한 번에 합치세요.'
   ];
 
   function renderTips() {
@@ -451,6 +453,9 @@
     grid.innerHTML = html;
     // 아이템 배치
     const syn = G.synergy(run.items);
+    const fopts = G.forgeOptions(run.items);
+    const forgeUids = new Set();
+    for (const o of fopts) { forgeUids.add(o.a.uid); forgeUids.add(o.b.uid); }
     for (const it of run.items) {
       const d = ITEMS[it.id];
       const [w, h] = G.dims(d, it.rot);
@@ -490,9 +495,10 @@
         el.appendChild(stars);
       }
       if (syn.links.some(l => l.a === it.uid || l.b === it.uid)) el.classList.add('syn-active');
+      if (forgeUids.has(it.uid)) el.classList.add('forge-ready');
       grid.appendChild(el);
     }
-    drawSynergyLines(syn);
+    drawSynergyLines(syn, fopts);
   }
 
   function rotDir(dir, rot) {
@@ -501,7 +507,7 @@
     return order[(order.indexOf(dir) + rot) % 4];
   }
 
-  function drawSynergyLines(syn) {
+  function drawSynergyLines(syn, fopts) {
     const svg = $('#synergy-svg');
     const gridEl = $('#grid');
     const gw = gridEl.offsetWidth, gh = gridEl.offsetHeight;
@@ -523,6 +529,12 @@
       const my = (ca.y + cb.y) / 2;
       paths += `<path class="syn-line" d="M${ca.x} ${ca.y} Q${mx} ${my} ${cb.x} ${cb.y}" stroke-dasharray="4 4"/>`;
       paths += `<circle cx="${cb.x}" cy="${cb.y}" r="1.8" fill="#ffe9a8"/>`;
+    }
+    for (const o of (fopts || [])) {
+      const a = byUid[o.a.uid], b = byUid[o.b.uid];
+      if (!a || !b) continue;
+      const ca = itemCenter(a, c), cb = itemCenter(b, c);
+      paths += `<path class="forge-link" d="M${ca.x} ${ca.y} L${cb.x} ${cb.y}"/>`;
     }
     svg.innerHTML = `<defs><linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#ffe9a8"/><stop offset="60%" stop-color="#f0b93c"/>
@@ -600,8 +612,13 @@
   function renderForgeStrip() {
     const run = S.run;
     const strip = $('#forge-strip');
+    const fab = $('#forge-fab');
     const opts = G.forgeOptions(run.items);
-    if (!opts.length) { strip.classList.remove('show'); strip.innerHTML = ''; return; }
+    if (!opts.length) {
+      strip.classList.remove('show'); strip.innerHTML = '';
+      if (fab) fab.classList.remove('show');
+      return;
+    }
     const o = opts[0];
     const out = ITEMS[o.recipe.into];
     strip.classList.add('show');
@@ -609,6 +626,29 @@
       <b style="color:#ffe6a8">${ITEMS[o.a.id].name} + ${ITEMS[o.b.id].name} → ${out.name}</b>
       <button class="btn small primary" id="btn-forge">합성</button>`;
     $('#btn-forge').onclick = () => doForge(o);
+    if (fab) {
+      fab.classList.add('show');
+      fab.innerHTML = `⚒ <b>${out.name}</b>` + (opts.length > 1 ? ` <span>+${opts.length - 1}</span>` : '');
+      fab.onclick = () => {
+        if (opts.length === 1) { doForge(opts[0]); return; }
+        showForgeChooser(opts);
+      };
+    }
+  }
+
+  function showForgeChooser(opts) {
+    const rows = opts.map((o, i) => {
+      const out = ITEMS[o.recipe.into];
+      return `<div class="rec-item" style="align-items:center;gap:8px;display:flex;cursor:pointer" data-fo="${i}">
+        <img src="${PF.asset(o.recipe.into)}" alt="" style="width:32px;height:32px;border-radius:4px;border:1px solid rgba(201,162,39,.4)">
+        <span style="flex:1;text-align:left">${ITEMS[o.a.id].name} + ${ITEMS[o.b.id].name}<br>
+          <b style="color:#ffe6a8">→ ${out.name}</b></span></div>`;
+    }).join('');
+    modal(`<h3>어떤 것을 합성할까</h3>${rows}
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+    document.querySelectorAll('[data-fo]').forEach(el => {
+      el.onclick = () => { closeModal(); doForge(opts[+el.dataset.fo]); };
+    });
   }
 
   function doForge(o) {
@@ -661,9 +701,28 @@
     if (s.crit) bits.push(`치명타 <b>+${Math.round(s.crit * 100)}%</b>`);
     if (s.stun) bits.push(`기절 <b>${s.stun}초</b>`);
     if (s.thorns) bits.push(`반사 <b>${s.thorns}</b>`);
+    if (s.poison) bits.push(`중독 <b>${s.poison}</b>`);
+    if (s.burn) bits.push(`화상 <b>${s.burn}</b>`);
+    if (s.bleed) bits.push(`출혈 <b>${s.bleed}</b>`);
+    if (d.magic) bits.push(`<b>마법</b>`);
     if (s.once) bits.push(`<b>1회성</b>`);
     const stars = (d.stars || []).map(st =>
       `<span class="${extra && extra.on && extra.on[st.dir] ? 'on' : ''}">★ ${DIR_KO[st.dir]} ${TAGS[st.tag] || '아무'} → ${st.label}</span>`).join('<br>');
+    const byDir = {};
+    for (const st of (d.stars || [])) byDir[st.dir] = st;
+    const starMap = (d.stars && d.stars.length) ? `<div class="star-map">
+      ${['N', 'E', 'S', 'W'].map(dr => {
+        const st = byDir[dr];
+        const ch = { N: '↑', E: '→', S: '↓', W: '←' }[dr];
+        return `<div class="sm ${dr.toLowerCase()} ${st ? 'on' : ''}">${st ? (TAGS[st.tag] || '아무') : ch}</div>`;
+      }).join('')}
+      <div class="sm center"><img src="${PF.asset(id)}" alt=""></div></div>` : '';
+    const craft = RECIPES.filter(r => r.a === id || r.b === id).map(r => {
+      const nm = x => S.meta.codex[x] ? ITEMS[x].name : '???';
+      const out = S.meta.recipes[r.into] ? ITEMS[r.into].name : '???';
+      return `${nm(r.a)} + ${nm(r.b)} → <b style="color:#ffe6a8">${out}</b>`;
+    });
+    const craftHTML = craft.length ? `<div class="detail-craft">합성 · ${craft.join('<br>')}</div>` : '';
     return `
       <div class="detail-body">
         <img class="detail-art" src="${PF.asset(id)}" alt="">
@@ -674,7 +733,8 @@
           <div class="detail-stats num">${bits.join('')}</div>
         </div>
       </div>
-      ${stars ? `<div class="detail-stars">${stars}</div>` : ''}
+      ${(starMap || stars) ? `<div class="detail-syn">${starMap}${stars ? `<div class="detail-stars">${stars}</div>` : ''}</div>` : ''}
+      ${craftHTML}
       <div class="detail-desc">${d.desc}</div>`;
   }
 
@@ -822,6 +882,56 @@
     renderGrid(); renderDetail(); A.play('ui');
   }
 
+  /* ── 아이템 툴팁 ───────────────────────────── */
+  let tipEl = null, tipTimer = null, tipHideTimer = null;
+  function hideTip() {
+    if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
+    if (tipHideTimer) { clearTimeout(tipHideTimer); tipHideTimer = null; }
+    if (tipEl) { tipEl.remove(); tipEl = null; }
+  }
+  function hideTipSoon(ms) {
+    if (tipHideTimer) clearTimeout(tipHideTimer);
+    tipHideTimer = setTimeout(hideTip, ms || 1200);
+  }
+  function tipHTML(id) {
+    const d = ITEMS[id];
+    const st = d.stats || {};
+    const bits = [];
+    if (st.dmg) bits.push('공격 <b>' + st.dmg + '</b>');
+    if (st.cd) bits.push('쿨 <b>' + st.cd + '초</b>');
+    if (st.block) bits.push('방어 <b>' + st.block + '</b>');
+    if (st.heal) bits.push('회복 <b>' + st.heal + '</b>');
+    if (st.maxHp) bits.push('체력 <b>+' + st.maxHp + '</b>');
+    if (st.regen) bits.push('재생 <b>' + st.regen + '/초</b>');
+    if (st.mana) bits.push('마나 <b>+' + st.mana + '</b>');
+    if (st.crit) bits.push('치명 <b>+' + Math.round(st.crit * 100) + '%</b>');
+    if (st.poison) bits.push('중독 <b>' + st.poison + '</b>');
+    if (st.burn) bits.push('화상 <b>' + st.burn + '</b>');
+    if (st.bleed) bits.push('출혈 <b>' + st.bleed + '</b>');
+    const stars = (d.stars || []).map(x => '★ ' + DIR_KO[x.dir] + ' ' + (TAGS[x.tag] || '아무') + ' → ' + x.label).join('<br>');
+    return `<div class="t-nm"><img src="${PF.asset(id)}" alt="">${d.name}</div>
+      <div class="t-tag">${TAGS[d.tag]} · ${d.w}×${d.h} · ${RARITY[d.rarity].name}</div>
+      <div class="t-st">${bits.join(' · ') || '패시브'}</div>
+      ${stars ? '<div class="t-star">' + stars + '</div>' : ''}
+      <div class="t-hint">탭하여 배치 · 길게 누르면 이 정보</div>`;
+  }
+  function showTip(el, id) {
+    hideTip();
+    const d = document.createElement('div');
+    d.className = 'item-tip';
+    d.innerHTML = tipHTML(id);
+    document.body.appendChild(d);
+    const r = el.getBoundingClientRect();
+    const tw = d.offsetWidth, th = d.offsetHeight;
+    let x = r.left + r.width / 2 - tw / 2;
+    let y = r.top - th - 8;
+    if (y < 8) y = r.bottom + 8;
+    x = Math.max(6, Math.min(window.innerWidth - tw - 6, x));
+    y = Math.max(6, Math.min(window.innerHeight - th - 6, y));
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    tipEl = d;
+  }
+
   /* ── 드래그 배치 ──────────────────────────── */
   const drag = { active: false, pending: null, ghost: null, src: null, id: null, uid: null, rot: 0, moved: false };
 
@@ -843,6 +953,7 @@
     }
     const dx = e.clientX - drag.pending.x, dy = e.clientY - drag.pending.y;
     if (Math.hypot(dx, dy) < 8) return;
+    hideTip();
     beginDrag(e);
   }
 
@@ -876,6 +987,7 @@
   }
 
   function onPointerUp(e) {
+    if (tipEl) hideTipSoon(1100);
     if (!drag.active) { drag.pending = null; return; }
     const g = drag.ghost;
     if (g) g.remove();
@@ -915,6 +1027,8 @@
       const it = S.run && S.run.items.find(i => i.uid === uid);
       if (!it) return;
       startDrag(e, { src: 'grid', uid, id: it.id, rot: it.rot }, el);
+      hideTip();
+      tipTimer = setTimeout(() => { if (!drag.active) showTip(el, it.id); }, 460);
     });
     $('#storage').addEventListener('pointerdown', e => {
       const slot = e.target.closest('.slot.filled');
@@ -923,7 +1037,39 @@
       const it = S.run.storage[i];
       if (!it) return;
       startDrag(e, { src: 'storage', index: i, id: it.id, rot: it.rot || 0 }, slot);
+      hideTip();
+      tipTimer = setTimeout(() => { if (!drag.active) showTip(slot, it.id); }, 460);
     });
+    $('#grid').addEventListener('pointerover', e => {
+      if (e.pointerType !== 'mouse' || drag.active) return;
+      const el = e.target.closest('.item');
+      if (!el) return;
+      const from = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.item') : null;
+      if (from === el) return;
+      const it = S.run && S.run.items.find(i => i.uid === el.dataset.uid);
+      if (it) showTip(el, it.id);
+    });
+    $('#grid').addEventListener('pointerout', e => {
+      if (e.pointerType !== 'mouse') return;
+      const el = e.target.closest('.item');
+      if (!el) return;
+      const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.item') : null;
+      if (to === el) return;
+      hideTip();
+    });
+    $('#storage').addEventListener('pointerover', e => {
+      if (e.pointerType !== 'mouse' || drag.active) return;
+      const slot = e.target.closest('.slot.filled');
+      if (!slot) return;
+      const it = S.run.storage[+slot.dataset.storage];
+      if (it) showTip(slot, it.id);
+    });
+    $('#storage').addEventListener('pointerout', e => {
+      if (e.pointerType !== 'mouse') return;
+      if (e.target.closest('.slot.filled')) hideTip();
+    });
+    const sc = document.querySelector('.shop-main');
+    if (sc) sc.addEventListener('scroll', hideTip, { passive: true });
   }
 
   /* ── 배틀 ─────────────────────────────────── */
@@ -1076,48 +1222,115 @@
 
   /* ── 도감 ─────────────────────────────────── */
   let codexTab = 'items';
+  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy']];
+
   function renderCodex(tab) {
     codexTab = tab || codexTab;
-    $('#cx-tab-items').classList.toggle('on', codexTab === 'items');
-    $('#cx-tab-items').classList.toggle('ghost', codexTab !== 'items');
-    $('#cx-tab-recipes').classList.toggle('on', codexTab === 'recipes');
-    $('#cx-tab-recipes').classList.toggle('ghost', codexTab !== 'recipes');
-    const box = $('#codex-scroll');
-    if (codexTab === 'items') {
-      const groups = {};
-      for (const id in ITEMS) (groups[ITEMS[id].tag] = groups[ITEMS[id].tag] || []).push(id);
-      let html = '';
-      for (const tag in groups) {
-        const found = groups[tag].filter(id => S.meta.codex[id]).length;
-        html += `<div class="cx-head"><h3>${TAGS[tag]}</h3><span class="cx-count">${found} / ${groups[tag].length}</span></div>
-          <div class="codex-grid">${groups[tag].map(id => {
-            const d = ITEMS[id];
-            const has = S.meta.codex[id];
-            return `<div class="cx ${has ? '' : 'locked'}" data-cx-item="${has ? id : ''}">
-              <img src="${PF.asset(id)}" alt=""><div class="cx-nm">${has ? d.name : '???'}</div></div>`;
-          }).join('')}</div>`;
-      }
-      box.innerHTML = html;
-      box.querySelectorAll('[data-cx-item]').forEach(el => {
-        const id = el.dataset.cxItem;
-        if (id) el.onclick = () => modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
-          <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
-      });
-    } else {
-      const rows = RECIPES.map(r => {
-        const has = S.meta.recipes[r.into];
-        return `<div class="recipe ${has ? '' : 'locked'}">
-          <div class="rpart"><img src="${PF.asset(r.a)}" alt=""><span>${has ? ITEMS[r.a].name : '???'}</span></div>
-          <span class="rarrow">+</span>
-          <div class="rpart"><img src="${PF.asset(r.b)}" alt=""><span>${has ? ITEMS[r.b].name : '???'}</span></div>
-          <span class="rarrow">→</span>
-          <div class="rpart out"><img src="${PF.asset(r.into)}" alt=""><span>${has ? ITEMS[r.into].name : '???'}</span></div>
-        </div>`;
-      }).join('');
-      box.innerHTML = `<div class="cx-head"><h3>합성</h3><span>재료를 인접하게 두면 합성할 수 있다</span>
-        <span class="cx-count">${RECIPES.filter(r => S.meta.recipes[r.into]).length} / ${RECIPES.length}</span></div>
-        <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>`;
+    for (const [k, sel] of CX_TABS) {
+      const b = $(sel);
+      if (!b) continue;
+      b.classList.toggle('on', codexTab === k);
+      b.classList.toggle('ghost', codexTab !== k);
     }
+    const box = $('#codex-scroll');
+    if (codexTab === 'items') box.innerHTML = codexItemsHTML();
+    else if (codexTab === 'recipes') box.innerHTML = codexRecipesHTML();
+    else box.innerHTML = codexSynergyHTML();
+    box.querySelectorAll('[data-cx-item]').forEach(el => {
+      const id = el.dataset.cxItem;
+      if (id) el.onclick = () => modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
+        <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+    });
+    box.scrollTop = 0;
+  }
+
+  function codexItemsHTML() {
+    const groups = {};
+    for (const id in ITEMS) (groups[ITEMS[id].tag] = groups[ITEMS[id].tag] || []).push(id);
+    const total = Object.keys(ITEMS).length;
+    const foundAll = Object.keys(ITEMS).filter(id => S.meta.codex[id]).length;
+    let html = `<div class="cx-head"><h3>아이템</h3><span>발견하면 이름과 효과가 드러납니다</span>
+      <span class="cx-count">${foundAll} / ${total}</span></div>`;
+    for (const tag in groups) {
+      const found = groups[tag].filter(id => S.meta.codex[id]).length;
+      html += `<div class="cx-head"><h3>${TAGS[tag]}</h3><span class="cx-count">${found} / ${groups[tag].length}</span></div>
+        <div class="codex-grid">${groups[tag].map(id => {
+          const d = ITEMS[id];
+          const has = S.meta.codex[id];
+          return `<div class="cx ${has ? '' : 'locked'}" data-cx-item="${has ? id : ''}">
+            <img src="${PF.asset(id)}" alt=""><div class="cx-nm">${has ? d.name : '???'}</div></div>`;
+        }).join('')}</div>`;
+    }
+    return html;
+  }
+
+  function recipeChains() {
+    const producers = {};
+    for (const r of RECIPES) producers[r.into] = r;
+    const roots = RECIPES.filter(r => !RECIPES.some(x => x.a === r.into || x.b === r.into));
+    return roots.map(root => {
+      const chain = [root];
+      let cur = root, guard = 0;
+      while (guard++ < 4) {
+        const prev = [producers[cur.a], producers[cur.b]].filter(Boolean);
+        if (!prev.length) break;
+        chain.unshift(prev[0]);
+        cur = prev[0];
+      }
+      return chain;
+    });
+  }
+
+  function codexRecipesHTML() {
+    const chains = recipeChains();
+    const known = RECIPES.filter(r => S.meta.recipes[r.into]).length;
+    const part = (id, out) => {
+      const has = !!S.meta.codex[id];
+      const d = ITEMS[id];
+      return `<div class="chain-part${has ? '' : ' locked'}${out ? ' out' : ''}">
+        <img src="${PF.asset(id)}" alt=""><span>${has ? d.name : TAGS[d.tag]}</span></div>`;
+    };
+    let html = `<div class="cx-head"><h3>합성 계보</h3><span>재료를 인접하게 두면 합성</span>
+      <span class="cx-count">${known} / ${RECIPES.length}</span></div>
+      <p class="cx-note">??? 는 아직 만나지 못한 재료입니다. 합성하면 도감에 기록됩니다.</p>`;
+    for (const chain of chains) {
+      const last = chain[chain.length - 1];
+      const outName = S.meta.recipes[last.into] ? ITEMS[last.into].name : '???';
+      const fin = ITEMS[last.into];
+      html += `<div class="chain"><div class="chain-row"><b class="chain-title">${outName}</b>
+        <span class="chain-tier">${RARITY[fin.rarity].name} · ${TAGS[fin.tag]} · ${chain.length}단계</span></div>`;
+      for (const r of chain) {
+        html += `<div class="chain-row">${part(r.a)}<span class="chain-op">+</span>${part(r.b)}
+          <span class="chain-op">→</span>${part(r.into, true)}</div>`;
+      }
+      html += `</div>`;
+    }
+    return html;
+  }
+
+  function codexSynergyHTML() {
+    const dirs = ['N', 'E', 'S', 'W'];
+    const ARROW = { N: '↑ 위', E: '→ 오른쪽', S: '↓ 아래', W: '← 왼쪽' };
+    const all = Object.keys(ITEMS).filter(id => (ITEMS[id].stars || []).length);
+    const seen = all.filter(id => S.meta.codex[id]);
+    let rows = '<div class="syn-cell head">아이템</div>' +
+      dirs.map(d => `<div class="syn-cell head">${ARROW[d]}</div>`).join('');
+    for (const id of all) {
+      const d = ITEMS[id];
+      const has = !!S.meta.codex[id];
+      rows += `<div class="syn-cell name${has ? '' : ' locked'}"><img src="${PF.asset(id)}" alt="">
+        <span>${has ? d.name : '???'}</span></div>`;
+      for (const dir of dirs) {
+        const st = (d.stars || []).find(x => x.dir === dir);
+        rows += st
+          ? `<div class="syn-cell on${has ? '' : ' locked'}"><span class="t">${TAGS[st.tag] || '아무'}</span><span class="e">${st.label}</span></div>`
+          : '<div class="syn-cell off">·</div>';
+      }
+    }
+    return `<div class="cx-head"><h3>★ 시너지</h3><span>별 방향 이웃에 그 태그가 있으면 발동</span>
+      <span class="cx-count">발견 ${seen.length} / ${all.length}</span></div>
+      <div class="syn-scroll"><div class="syn-table">${rows}</div></div>
+      <p class="cx-note">??? 는 아직 만나지 못한 아이템이지만, 시너지 조건은 미리 볼 수 있습니다.</p>`;
   }
 
   function renderShakeBtn() {
@@ -1227,6 +1440,7 @@
     });
     $('#cx-tab-items').onclick = () => renderCodex('items');
     $('#cx-tab-recipes').onclick = () => renderCodex('recipes');
+    $('#cx-tab-synergy').onclick = () => renderCodex('synergy');
     $('#btn-codex-close').onclick = () => show('title');
 
     window.addEventListener('resize', () => {

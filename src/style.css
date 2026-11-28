@@ -558,3 +558,82 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .fx-btn .lv{display:inline-flex;gap:2px;margin-left:3px}
 .fx-btn .lv i{width:3px;height:9px;border-radius:1px;background:rgba(184,164,136,.35)}
 .fx-btn .lv i.on{background:var(--brass-l)}
+
+/* ── 원탭 합성 FAB ─────────────────────────────── */
+.forge-fab{display:none;position:absolute;right:8px;bottom:10px;z-index:8;height:32px;padding:0 11px;border-radius:16px;
+  border:1px solid rgba(255,220,140,.9);background:linear-gradient(180deg,#f0c75a,#a9821c);color:#1a1206;
+  font-weight:800;font-size:11px;letter-spacing:.02em;white-space:nowrap;
+  box-shadow:0 0 16px rgba(255,180,60,.45),0 4px 12px rgba(0,0,0,.6);animation:fabPulse 1.7s ease-in-out infinite}
+.forge-fab.show{display:inline-flex;align-items:center;gap:5px}
+.forge-fab b{font-size:12.5px}
+@keyframes fabPulse{0%,100%{box-shadow:0 0 12px rgba(255,180,60,.35),0 4px 12px rgba(0,0,0,.6)}
+  50%{box-shadow:0 0 22px rgba(255,200,90,.7),0 4px 12px rgba(0,0,0,.6)}}
+.forge-link{stroke:#ffd873;stroke-width:1.8;fill:none;stroke-dasharray:3 4;animation:dash 1s linear infinite;opacity:.9;
+  filter:drop-shadow(0 0 4px rgba(255,190,80,.8))}
+
+/* ── 아이템 툴팁 ───────────────────────────────── */
+.item-tip{position:fixed;z-index:75;width:186px;padding:8px 9px;border-radius:5px;pointer-events:none;
+  background:linear-gradient(165deg,rgba(42,30,19,.98),rgba(16,11,7,.99));border:1px solid rgba(201,162,39,.55);
+  box-shadow:0 10px 28px rgba(0,0,0,.7);animation:tipIn .12s ease both}
+@keyframes tipIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.item-tip .t-nm{font-family:var(--serif);font-size:12.5px;color:var(--ivory);display:flex;align-items:center;gap:5px}
+.item-tip .t-nm img{width:22px;height:22px;border-radius:3px;object-fit:cover;border:1px solid rgba(201,162,39,.4)}
+.item-tip .t-tag{font-size:9px;color:var(--dim);margin:2px 0 3px}
+.item-tip .t-st{font-size:10px;color:var(--muted);line-height:1.35}
+.item-tip .t-st b{color:var(--ivory)}
+.item-tip .t-star{font-size:10px;color:var(--brass-l);line-height:1.35;margin-top:2px}
+.item-tip .t-hint{font-size:9px;color:var(--dim);margin-top:3px;border-top:1px solid rgba(201,162,39,.15);padding-top:3px}
+
+/* ── 도감: 시너지 표 · 합성 체인 ─────────────────── */
+.syn-scroll{overflow-x:auto;border:1px solid rgba(201,162,39,.16);border-radius:5px;background:rgba(0,0,0,.2)}
+.syn-table{display:grid;grid-template-columns:88px repeat(4,minmax(56px,1fr));gap:1px;background:rgba(201,162,39,.12)}
+.syn-cell{padding:4px 5px;background:#120d09;font-size:9.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;justify-content:center}
+.syn-cell.head{color:var(--brass);letter-spacing:.08em;font-size:9.5px;align-items:center;background:#17110c}
+.syn-cell.name{flex-direction:row;align-items:center;gap:5px;padding:4px 5px}
+.syn-cell.name img{width:24px;height:24px;border-radius:3px;object-fit:cover;border:1px solid rgba(201,162,39,.3)}
+.syn-cell.name span{font-size:10px;color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52px}
+.syn-cell.on{background:rgba(255,190,80,.09);color:var(--ivory)}
+.syn-cell .t{font-size:9px;color:var(--brass-l)}
+.syn-cell .e{font-size:9px;color:var(--muted);line-height:1.2}
+.syn-cell.off{opacity:.32}
+.syn-cell.locked{opacity:.62}
+
+.chain{padding:8px 9px;border:1px solid rgba(201,162,39,.18);border-radius:5px;background:rgba(0,0,0,.22);
+  display:flex;flex-direction:column;gap:5px}
+.chain+.chain{margin-top:7px}
+.chain-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.chain-part{display:flex;flex-direction:column;align-items:center;width:44px}
+.chain-part img{width:36px;height:36px;border-radius:3px;object-fit:cover;border:1px solid rgba(201,162,39,.28);filter:brightness(.95)}
+.chain-part.out img{width:40px;height:40px;border-color:rgba(240,210,122,.8);box-shadow:0 0 8px rgba(255,180,70,.25)}
+.chain-part span{font-size:8.5px;color:var(--muted);text-align:center;line-height:1.1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.chain-op{color:var(--ember);font-size:12px;font-weight:700}
+.chain-part.locked img{filter:grayscale(1) brightness(.5) contrast(.75);opacity:.6;border-style:dashed;border-color:rgba(201,162,39,.22)}
+.chain-part.locked span{color:#544a3d}
+.chain-tier{font-size:9px;color:var(--dim);letter-spacing:.06em;margin-left:auto}
+.star-map{display:grid;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px);gap:3px;margin:6px auto 8px;width:max-content;
+  padding:6px;border:1px solid rgba(201,162,39,.16);border-radius:6px;background:rgba(0,0,0,.25)}
+.star-map .sm{display:flex;align-items:center;justify-content:center;font-size:9px;border-radius:3px;text-align:center;
+  border:1px dashed rgba(201,162,39,.14);color:#5c5143;line-height:1.02;padding:1px}
+.star-map .sm.on{border-style:solid;border-color:rgba(240,210,122,.7);background:rgba(255,190,80,.12);color:#ffe6a8}
+.star-map .sm.center{border:none;background:none;padding:0}
+.star-map .sm.center img{width:32px;height:32px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.5)}
+.star-map .n{grid-area:1/2}.star-map .e{grid-area:2/3}.star-map .s{grid-area:3/2}.star-map .w{grid-area:2/1}
+.star-map .center{grid-area:2/2}
+.cx.locked img{filter:brightness(0) saturate(.2) opacity(.5);}
+.cx.locked::after{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-size:20px;color:rgba(201,162,39,.4);text-shadow:0 2px 6px #000}
+@media(min-width:900px){
+  .forge-fab{right:14px;bottom:14px;height:36px;font-size:12px}
+  .item-tip{width:230px}
+  .syn-table{grid-template-columns:118px repeat(4,minmax(78px,1fr));min-width:430px}
+  .syn-cell{padding:5px 6px;font-size:10px}
+  .syn-cell.name img{width:26px;height:26px}
+  .syn-cell.name span{font-size:10.5px;max-width:76px}
+}
+.detail-craft{font-size:10.5px;color:var(--muted);padding:0 9px 7px;line-height:1.5;border-top:1px solid rgba(201,162,39,.12);margin:0 0 6px}
+.cx-note{font-size:10px;color:var(--dim);margin:0 2px 2px;line-height:1.4}
+.chain-title{font-size:12px;color:var(--brass-l);letter-spacing:.04em}
+
+.detail-syn{display:flex;gap:10px;align-items:center;padding:0 9px 7px}
+.detail-syn .star-map{margin:0;flex:0 0 auto}
+.detail-syn .detail-stars{padding:0;flex:1;min-width:0}
