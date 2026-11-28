@@ -498,6 +498,14 @@
       passiveText: '룬·보석 시너지 +60% · 2.2초마다 번개 · 마나 2당 번개 +1',
       start: ['storm_staff', 'rune_storm', 'thunder_core']
     },
+    monk: {
+      name: '잿불 수도사', art: 'monk', tagline: '멈추지 않는 주먹이 이긴다',
+      hp: 112, gold: 13, cdMul: 0.8,
+      desc: '모든 무기 쿨다운 -20%, 스태미나 회복 +3/초. 무기를 칠 때마다 연격이 쌓여 공격속도 +3%(최대 +24%). 대신 받는 피해 +5%.',
+      passive: 'monk',
+      passiveText: '무기 쿨다운 -20% · 스태미나 +3/초 · 연격마다 공속 +3%(최대 +24%) · 받는 피해 +5%',
+      start: ['spear', 'whetstone', 'gauntlet']
+    },
     assassin: {
       name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
       hp: 104, gold: 14,

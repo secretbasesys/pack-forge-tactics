@@ -80,7 +80,7 @@
         rt.uses = charges; rt.maxUses = charges;
         if (run.cls === 'alchemist') { rt.rechTime = 6.5; rt.potion = true; }
       }
-      if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
+      if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul * (cls.cdMul || 1);
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
         if (rt.heal > 0) { rt.timer = 0; rt.cond = run.cls === 'alchemist' ? 0.72 : 0.62; }
         else if (rt.stun > 0 || (rt.once && rt.dmg > 0)) rt.timer = 0.15 + Math.random() * 0.1;
@@ -140,6 +140,13 @@
       side.dodge = 0.20;
       side.critMul = 2.3;
       side.counter = 5;
+    } else if (run.cls === 'monk') {
+      side.stRegen += 3;
+      side.combo = 0;
+      side.comboMax = 10;
+      side.comboStep = 0.03;
+      side.comboGuard = 0.012;   // 연격 1당 받는 피해 -1.2% (최대 -12%)
+      side.stMul = 0.8;          // 스태미나 소모 -20%
     } else if (run.cls === 'runesmith') {
       side.zapEvery = 2.2;
       side.zapBase = 10;
@@ -239,6 +246,7 @@
       const mit = mitigation(target.blockRating || target.block, opts.pierce);
       let dmg = amount * (1 - mit);
       if (target.takenMul) dmg *= target.takenMul;
+      if (target.comboGuard && target.combo) dmg *= 1 - Math.min(0.12, target.combo * target.comboGuard);
       dmg = Math.max(1, Math.round(dmg));
       if (target.isPlayer && target.shield) dmg = Math.max(1, dmg);
       target.hp -= dmg;
@@ -273,6 +281,7 @@
       // 개전 효과
       if (p.cls === 'assassin' && this.t < (p.openingSpeed || 3)) p.speedMul = 1.4;
       else if (p.cls === 'assassin') p.speedMul = 1;
+      if (p.comboMax) p.speedMul = 1 + Math.min(0.30, (p.combo || 0) * p.comboStep);
 
       // 스태미나·재생
       for (const s of [p, e]) {
@@ -374,12 +383,13 @@
     }
 
     activate(side, it, foe) {
+      if (side.comboMax) side.combo = Math.min(side.comboMax, (side.combo || 0) + 1);
       if (it.uses !== Infinity) it.uses -= 1;
       // 쿨다운 리셋
       if (it.cd > 0) it.timer = it.cd;
       else it.timer = 999;
 
-      if (it.st > 0) side.st -= it.st;
+      if (it.st > 0) side.st -= it.st * (side.stMul || 1);
 
       if (it.heal > 0) {
         const amt = it.heal * (side.potionBoost || 1);
@@ -412,6 +422,7 @@
           if (side.magicMul) dmg *= side.magicMul();
         }
         if (side.clsDmgBonus) dmg += side.clsDmgBonus();
+        if (side.comboMax && side.combo >= side.comboMax) dmg *= 1.18;  // 연격 만개: 강타
         let crit = Math.random() < (it.crit + (side.isPlayer ? 0.02 : 0));
         if (crit) dmg *= (side.critMul || 2);
         const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;

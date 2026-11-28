@@ -209,6 +209,7 @@
     if (side.statuses.burn > 0) bits.push(`<span class="pip burn">화상 ${side.statuses.burn}</span>`);
     if (side.statuses.bleed > 0) bits.push(`<span class="pip bleed">출혈 ${side.statuses.bleed}</span>`);
     if (side.isPlayer && side.mana > 0) bits.push(`<span class="pip mana">마나 ${Math.floor(side.mana)}</span>`);
+    if (side.isPlayer && side.comboMax && side.combo > 0) bits.push(`<span class="pip combo">연격 ${side.combo}</span>`);
     if (side.isPlayer && side.stunned > 0) bits.push(`<span class="pip">기절</span>`);
     sub.innerHTML = bits.join('');
   }

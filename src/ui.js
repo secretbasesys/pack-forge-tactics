@@ -2118,7 +2118,7 @@
     { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 3) },
     { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 5) },
     { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', test: m => (m.history || []).some(e => e.daily && e.victory) },
-    { id: 'all_class', name: '네 손버릇', desc: '4클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= 4 },
+    { id: 'all_class', name: '다섯 손버릇', desc: '5클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= Object.keys(CLASSES).length },
     { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', test: m => bestDepthOf(m) >= 5 },
     { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', test: m => (m.stats.arranged || 0) >= 1 },
     { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', test: m => (m.stats.nested || 0) >= 1 },
