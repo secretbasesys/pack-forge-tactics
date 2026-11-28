@@ -90,6 +90,11 @@
   }
 
   /* ── 런 상태 ──────────────────────────────── */
+  function sellPrice(run, id) {
+    const f = CLASSES[run.cls].sellMul || 0.5;
+    return Math.max(1, Math.floor((ITEMS[id].price || 2) * f));
+  }
+
   function maxHpOf(run) {
     let hp = CLASSES[run.cls].hp + (run.bonusHp || 0);
     for (const it of run.items) hp += (ITEMS[it.id].stats.maxHp || 0) + (G.upBonus(it.id, it.up || 0).maxHp || 0);
@@ -122,7 +127,7 @@
     const seed = opts.seed != null ? (opts.seed >>> 0) : (daily ? PF.hash32('daily:' + dailyKey()) : (Math.floor(Math.random() * 1e9) >>> 0));
     const run = {
       cls: clsKey, act: 1, wave: 1, hp: cls.hp, gold: Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
-      level: 0, items: [], storage: [], shop: [], locked: [],
+      level: cls.startLevel || 0, items: [], storage: [], shop: [], locked: [],
       reroll: 0, relics: [], forgeDone: 0,
       asc, daily, seed, rng: seed || 1, dailyKey: daily ? dailyKey() : null,
       stats: { battles: 0, wins: 0, goldSpent: 0, forged: 0, dmg: 0, start: Date.now() },
@@ -223,10 +228,11 @@
       const id = pickOne(run, ids);
       ids.push(id);
       const base = ITEMS[id].price;
-      const sale = rnd(run) < 0.12;
+      const sale = rnd(run) < (CLASSES[run.cls].saleRate || 0.12);
       const an = PF.actOf(run.act).anomaly;
       const down = ((an && an.priceDown) || 0) + PF.contractsOf(run).priceDown;
-      const price = Math.max(1, (sale ? Math.max(1, Math.round(base * 0.6)) : base) - down);
+      const pm = CLASSES[run.cls].priceMul || 1;
+      const price = Math.max(1, Math.round((sale ? Math.max(1, Math.round(base * 0.6)) : base) * pm) - down);
       arr.push({ id, price, sale, locked: false, sold: false });
     }
     run.shop = keep.concat(arr);
@@ -513,7 +519,7 @@
   }
 
   function rerollCost(run) {
-    const free = relicFx(run).freeReroll + (run.freeReroll || 0);
+    const free = relicFx(run).freeReroll + (run.freeReroll || 0) + (CLASSES[run.cls].freeReroll || 0);
     if (run.reroll < free) return 0;
     return (run.reroll < free + 2 ? 1 : 2) + (run.asc >= 3 ? 1 : 0);
   }
@@ -1217,7 +1223,7 @@
       html = itemInfoHTML(it.id) + `
         <div class="detail-actions">
           <button class="btn primary" id="d-place">배치하기</button>
-          <button class="btn danger" id="d-sell">판매 ◈${Math.max(1, Math.floor(ITEMS[it.id].price / 2))}</button>
+          <button class="btn danger" id="d-sell">판매 ◈${sellPrice(run, it.id)}</button>
         </div>
         ${compareHTML(it.id)}`;
     } else if (sel.src === 'grid') {
@@ -1248,7 +1254,7 @@
           <div class="detail-actions">
             <button class="btn primary" id="d-move">위치 이동</button>
             <button class="btn" id="d-store">보관함</button>
-            <button class="btn danger" id="d-sell">판매 ◈${Math.max(1, Math.floor(ITEMS[it.id].price / 2))}</button>
+            <button class="btn danger" id="d-sell">판매 ◈${sellPrice(run, it.id)}</button>
           </div>`;
       }
     }
@@ -1349,8 +1355,8 @@
     });
     on('d-sell', () => {
       const price = sel.src === 'storage'
-        ? Math.max(1, Math.floor(ITEMS[run.storage[sel.index].id].price / 2))
-        : Math.max(1, Math.floor(ITEMS[run.items.find(i => i.uid === sel.uid).id].price / 2));
+        ? sellPrice(run, run.storage[sel.index].id)
+        : sellPrice(run, run.items.find(i => i.uid === sel.uid).id);
       if (sel.src === 'storage') run.storage.splice(sel.index, 1);
       else { const i = run.items.findIndex(x => x.uid === sel.uid); run.items.splice(i, 1); }
       run.gold += price;
@@ -1690,7 +1696,7 @@
     checkAchievements();
     const an = PF.actOf(run.act).anomaly;
     const ct = PF.contractsOf(run);
-    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold + ((an && an.goldBonus) || 0);
+    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold + ((an && an.goldBonus) || 0) + (CLASSES[run.cls].goldBonus || 0);
     run.gold += gold;
     const healRate = Math.max(0, (run.asc >= 5 ? 0.2 : 0.35) * (an && an.healMul != null ? an.healMul : 1) - ct.healDown);
     const heal = Math.round(maxHpOf(run) * healRate);
@@ -2018,7 +2024,7 @@
           <h3>${c.name}</h3>
           <div class="tagline">${c.tagline}</div>
           <div class="passive">${c.passiveText}</div>
-          <div class="class-stats"><span>체력 <b>${c.hp}</b></span><span>골드 <b>${c.gold}</b></span></div>
+          <div class="class-stats"><span>체력 <b>${c.hp}</b></span><span>골드 <b>${c.gold}</b></span>${c.startLevel ? `<span>가방 <b>${G.UNLOCKS[c.startLevel].w}×${G.UNLOCKS[c.startLevel].h}</b></span>` : ''}</div>
           <div class="class-stats" style="gap:3px">${c.start.map(id => `<span class="tag">${ITEMS[id].name}</span>`).join('')}</div>
         </div>
       </div>`).join('');
@@ -2483,7 +2489,7 @@
     { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 3 },
     { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 5 },
     { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', cur: m => (m.history || []).some(e => e.daily && e.victory) ? 1 : 0, max: 1 },
-    { id: 'all_class', name: '다섯 손버릇', desc: '5클래스 모두 완주', icon: '❖', cur: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size, max: Object.keys(CLASSES).length },
+    { id: 'all_class', name: '다섯 손버릇', desc: '모든 클래스로 완주', icon: '❖', cur: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size, max: Object.keys(CLASSES).length },
     { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', cur: m => bestDepthOf(m), max: 5 },
     { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', cur: m => m.stats.arranged || 0, max: 1 },
     { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', cur: m => m.stats.nested || 0, max: 1 },

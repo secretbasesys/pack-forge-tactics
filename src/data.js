@@ -571,6 +571,14 @@
       passiveText: '무기 쿨다운 -20% · 스태미나 +3/초 · 연격마다 공속 +3%(최대 +24%) · 받는 피해 +5%',
       start: ['spear', 'whetstone', 'gauntlet']
     },
+    hunter: {
+      name: '전리품 사냥꾼', art: 'hunter', tagline: '가방이 곧 전리품이다',
+      hp: 126, gold: 20, startLevel: 1, saleRate: 0.30, sellMul: 0.75, freeReroll: 3, goldBonus: 5, priceMul: 0.85,
+      desc: '처음부터 5×4 가방. 치명타 +12%(피해 2.3배). 상점 가격 -15%, 세일 30%, 판매가 75%, 리롤 첫 3회 무료, 전투마다 골드 +5.',
+      passive: 'hunter',
+      passiveText: '치명타 +12%·2.3배 · 시작 5×4 가방 · 가격 -15% · 세일 30% · 판매 75% · 무료 리롤 3 · 전투 골드 +5',
+      start: ['bow', 'dagger', 'potion_red', 'topaz']
+    },
     assassin: {
       name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
       hp: 116, gold: 14,
@@ -774,6 +782,12 @@
       core: ['spear', 'gauntlet', 'thunder_fist', 'saw_axe', 'hero_longsword'],
       relics: ['breath', 'whet'],
       tip: '무기를 빠르게 돌려 연격을 10까지 쌓으세요. 가득 차면 강타(+18%)가 터지고 받는 피해도 줄어듭니다.'
+    },
+    hunter: {
+      title: '전리품 수집', tags: ['경제', '물량', '시너지'],
+      core: ['bow', 'dagger', 'topaz', 'hunter_bow', 'rune_armor'],
+      relics: ['greed', 'thrift'],
+      tip: '골드가 남아돌면 세일과 리롤로 판을 다시 까세요. 아이템 수가 곧 시너지 수라, 넓은 가방을 채우는 것이 화력입니다.'
     },
     assassin: {
       title: '그림자 출혈', tags: ['출혈', '회피', '치명타'],

@@ -122,7 +122,7 @@
     }
     applyClass(side, run, rel);
     if (rel.takenMul && rel.takenMul !== 1) side.takenMul = (side.takenMul || 1) * rel.takenMul;
-    side.critBonus = rel.critAdd || 0;
+    side.critBonus = (side.critBonus || 0) + (rel.critAdd || 0);
     side.critMulBonus = rel.critMulBonus || 0;
     side.burnAdd = rel.burnAdd || 0;
     // 회피: 클래스 + 아이템 + 유물 (최대 45%)
@@ -160,6 +160,9 @@
       side.counter = 5;
       side.bleedLeech = 0.6;     // 적이 출혈로 잃는 체력의 60%를 되찾는다
       side.markCrit = 0.03;      // 출혈 중첩당 치명타 +3% (최대 +15%)
+    } else if (run.cls === 'hunter') {
+      side.critBonus = 0.12;      // 약점 사냥
+      side.critMul = 2.3;
     } else if (run.cls === 'monk') {
       side.stRegen += 3;
       side.combo = 0;
