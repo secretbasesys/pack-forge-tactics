@@ -15,7 +15,8 @@
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1 },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, daily: null },
+    asc: 0, daily: false,
     drag: null
   };
 
@@ -24,6 +25,7 @@
     try {
       const raw = localStorage.getItem(META_KEY);
       if (raw) Object.assign(S.meta, JSON.parse(raw));
+      if (S.meta.ascLast != null) S.asc = S.meta.ascLast;
     } catch (e) {}
   }
   function saveMeta() {
@@ -67,11 +69,13 @@
     window.scrollTo(0, 0);
   }
 
-  function modal(html, onClose) {
+  function modal(html, onClose, locked) {
     const m = $('#modal');
     $('#modal-box').innerHTML = html;
     m.classList.add('show');
-    m.onclick = e => { if (e.target === m) { m.classList.remove('show'); if (onClose) onClose(); } };
+    m.onclick = e => {
+      if (e.target === m && !locked) { m.classList.remove('show'); if (onClose) onClose(); }
+    };
     const closeBtn = $('#modal-box').querySelector('[data-close]');
     if (closeBtn) closeBtn.onclick = () => { m.classList.remove('show'); if (onClose) onClose(); };
   }
@@ -106,12 +110,21 @@
     return e;
   }
 
-  function newRun(clsKey) {
+  function dailyKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function newRun(clsKey, opts) {
+    opts = opts || {};
     const cls = CLASSES[clsKey];
+    const asc = Math.max(0, Math.min(5, opts.asc || 0));
+    const daily = !!opts.daily;
+    const seed = daily ? PF.hash32('daily:' + dailyKey()) : (Math.floor(Math.random() * 1e9) >>> 0);
     const run = {
-      cls: clsKey, act: 1, wave: 1, hp: cls.hp, gold: cls.gold + 2,
+      cls: clsKey, act: 1, wave: 1, hp: cls.hp, gold: Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
       level: 0, items: [], storage: [], shop: [], locked: [],
       reroll: 0, relics: [], forgeDone: 0,
+      asc, daily, seed, rng: seed || 1, dailyKey: daily ? dailyKey() : null,
       stats: { battles: 0, wins: 0, goldSpent: 0, forged: 0, dmg: 0, start: Date.now() },
       enemySeed: Math.floor(Math.random() * 1e6)
     };
@@ -123,6 +136,12 @@
       discover(id);
     }
     return run;
+  }
+
+  /* ── 시드 난수 (오늘의 도전) ─────────────── */
+  function rnd(run) {
+    run.rng = (Math.imul(run.rng || 1, 1664525) + 1013904223) >>> 0;
+    return run.rng / 4294967296;
   }
 
   /* ── 상점 생성 ────────────────────────────── */
@@ -147,7 +166,7 @@
       total += wt;
       return { id, wt };
     });
-    let r = Math.random() * total;
+    let r = rnd(run) * total;
     for (const a of arr) { r -= a.wt; if (r <= 0) return a.id; }
     return pool[pool.length - 1];
   }
@@ -160,7 +179,7 @@
       const id = pickOne(run, ids);
       ids.push(id);
       const base = ITEMS[id].price;
-      const sale = Math.random() < 0.12;
+      const sale = rnd(run) < 0.12;
       arr.push({ id, price: sale ? Math.max(1, Math.round(base * 0.6)) : base, sale, locked: false, sold: false });
     }
     run.shop = keep.concat(arr);
@@ -227,7 +246,7 @@
     if (!run) return SAY.hello[0];
     if (merchantOverride) { const l = merchantOverride; merchantOverride = null; return l; }
     if (G.forgeOptions(run.items).length) return sayOf(SAY.forge);
-    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const wave = PF.actOf(run.act).waves[run.wave - 1];
     if (wave.type === 'boss') return sayOf(SAY.boss);
     if (run.gold <= 1) return sayOf(SAY.poor);
     if (run.shop.some(o => o.sale && !o.sold)) return sayOf(SAY.sale);
@@ -266,7 +285,7 @@
     $('#tb-hpmax').textContent = '/' + won(mh);
     $('#tb-hpbar').style.width = Math.max(0, Math.min(100, run.hp / mh * 100)) + '%';
     $('#tb-bag').textContent = G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h;
-    $('#tb-act').textContent = ACTS[run.act - 1].name.split(' · ')[0];
+    $('#tb-act').textContent = PF.actOf(run.act).name.split(' · ')[0] + (run.asc ? ' · 승천 ' + run.asc : '') + (run.daily ? ' · 도전' : '');
     $('#tb-wave').textContent = run.wave + ' / 4 웨이브';
     const rc = $('#tb-relics');
     if (rc) {
@@ -310,13 +329,13 @@
   function rerollCost(run) {
     const free = relicFx(run).freeReroll;
     if (run.reroll < free) return 0;
-    return run.reroll < free + 2 ? 1 : 2;
+    return (run.reroll < free + 2 ? 1 : 2) + (run.asc >= 3 ? 1 : 0);
   }
 
   function pickEnemy(run) {
-    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const wave = PF.actOf(run.act).waves[run.wave - 1];
     if (!run.nextEnemy || !wave.enemies.includes(run.nextEnemy)) {
-      run.nextEnemy = wave.enemies[Math.floor(Math.random() * wave.enemies.length)];
+      run.nextEnemy = wave.enemies[Math.floor(rnd(run) * wave.enemies.length)];
     }
     return run.nextEnemy;
   }
@@ -325,21 +344,20 @@
     const run = S.run;
     const box = $('#enemy-panel');
     if (!box) return;
-    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const wave = PF.actOf(run.act).waves[run.wave - 1];
     const id = pickEnemy(run);
     const d = ENEMIES[id];
     const type = wave.type === 'boss' ? '보스' : wave.type === 'elite' ? '정예' : '일반';
-    const scale = 1 + (run.act - 1) * 0.55 + (run.wave - 1) * 0.10;
-    const hp = Math.round(d.hp * scale);
-    const dmg = Math.round(d.dmg * (1 + (run.act - 1) * 0.35 + (run.wave - 1) * 0.07));
+    const es = PF.battle.enemyStats(d, run.act, run.wave, run.asc);
+    const hp = es.hp, dmg = es.dmg;
     const traits = [];
     if (d.poison) traits.push(`<span class="trait">중독 ${d.poison}</span>`);
     if (d.burn) traits.push(`<span class="trait">화상 ${d.burn}</span>`);
     if (d.bleed) traits.push(`<span class="trait">출혈 ${d.bleed}</span>`);
-    if (d.armor) traits.push(`<span class="trait">방어도 ${d.armor}</span>`);
+    if (es.armor) traits.push(`<span class="trait">방어도 ${es.armor}</span>`);
     if (wave.type !== 'normal') traits.push(`<span class="trait boss">${type}</span>`);
     box.classList.add('show');
-    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${type} · ${run.wave}/4</span></div>
+    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.asc ? '승천 ' + run.asc + ' · ' : ''}${type} · ${run.wave}/4</span></div>
       <div class="enemy-body">
         <img class="enemy-art" src="${PF.asset(d.art)}" alt="">
         <div>
@@ -402,7 +420,7 @@
 
   function renderHint() {
     const run = S.run;
-    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const wave = PF.actOf(run.act).waves[run.wave - 1];
     if (run.storage.length) {
       $('#run-hint').innerHTML = `보관함에 <b>${run.storage.length}개</b>가 대기 중입니다 · 눌러서 가방에 배치하세요`;
     } else if (wave.type === 'boss') {
@@ -1079,7 +1097,7 @@
   function startBattle() {
     const run = S.run;
     if (!run) return;
-    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    const wave = PF.actOf(run.act).waves[run.wave - 1];
     const def = ENEMIES[run.nextEnemy || pickEnemy(run)];
     S.sel = null; closeDetail();
     show('battle');
@@ -1095,11 +1113,17 @@
     run.stats.wins++;
     const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold;
     run.gold += gold;
-    const heal = Math.round(maxHpOf(run) * 0.35);
+    const heal = Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.2 : 0.35));
     run.hp = Math.min(maxHpOf(run), run.hp + heal);
     A.play('coin');
     if (wave.type === 'boss') {
-      if (run.act >= 3) { endRun(true); return; }
+      if (run.act >= 3) {
+        const pool = RELICS.filter(r => !run.relics.includes(r.id));
+        let got = null;
+        if (pool.length) { got = pool[Math.floor(Math.random() * pool.length)]; run.relics.push(got.id); }
+        showAbyssOffer(gold, heal, got);
+        return;
+      }
       showReward(gold);
       return;
     }
@@ -1140,38 +1164,84 @@
     run.act++;
     run.wave = 1;
     run.gold += 8;
-    run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * 0.45));
+    run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.3 : 0.45)));
     rollShop(run);
     show('shop');
     renderShop();
-    toast(`${ACTS[run.act - 1].name}에 들어섰다`, 'gold');
+    toast(`${PF.actOf(run.act).name}에 들어섰다`, 'gold');
   }
 
   function endRun(victory) {
     const run = S.run;
+    const depth = Math.max(0, run.act - 3);
     const entry = {
-      date: Date.now(), cls: run.cls, act: run.act, wave: run.wave,
-      victory, forged: run.stats.forged, battles: run.stats.battles
+      date: Date.now(), cls: run.cls, act: Math.min(run.act, 3), wave: run.wave, depth,
+      asc: run.asc || 0, daily: !!run.daily, victory,
+      forged: run.stats.forged, battles: run.stats.battles, wins: run.stats.wins,
+      relics: run.relics.length, ms: Date.now() - run.stats.start
     };
     S.meta.history.unshift(entry);
-    S.meta.history = S.meta.history.slice(0, 20);
+    S.meta.history = S.meta.history.slice(0, 30);
+    if (run.daily) {
+      const key = run.dailyKey || dailyKey();
+      const score = (victory ? 1000 : 0) + depth * 100 + Math.min(run.act, 3) * 10 + run.wave;
+      if (!S.meta.daily || S.meta.daily.key !== key || score > S.meta.daily.score) {
+        S.meta.daily = { key, score, act: Math.min(run.act, 3), wave: run.wave, depth, victory, cls: run.cls };
+      }
+    }
     saveMeta();
     S.run = null;
     saveRun();
-    $('#end-title').textContent = victory ? '모루가 다시 뜨겁다' : '가방이 바닥에 떨어졌다';
-    $('#end-badge').textContent = victory ? '완주' : '패배';
+    $('#end-title').textContent = victory
+      ? (depth > 0 ? '심연에서 돌아왔다' : '모루가 다시 뜨겁다')
+      : '가방이 바닥에 떨어졌다';
+    $('#end-badge').textContent = (victory ? '완주' : '패배') + (run.asc ? ' · 승천 ' + run.asc : '') + (run.daily ? ' · 도전' : '');
     $('#end-badge').style.color = victory ? '#f0d27a' : '#c98a80';
     $('#end-portrait').src = PF.asset(CLASSES[run.cls].art);
     $('#end-sub').textContent = victory
-      ? '재의 왕이 쓰러지고, 마지막 불씨가 다시 모루에 깃들었다.'
-      : `${ACTS[run.act - 1].name} · ${run.wave}웨이브에서 쓰러졌다.`;
-    const elapsed = Math.max(1, Math.round((Date.now() - run.stats.start) / 60000));
+      ? (depth > 0 ? `심연 ${depth}층까지 내려가고도 살아 돌아왔다.` : '재의 왕이 쓰러지고, 마지막 불씨가 다시 모루에 깃들었다.')
+      : `${PF.actOf(run.act).name} · ${run.wave}웨이브에서 쓰러졌다.`;
+    const mins = Math.max(1, Math.round((Date.now() - run.stats.start) / 60000));
+    const where = depth > 0 ? `심연 ${depth}층` : PF.actOf(run.act).name.split(' · ')[0];
     $('#end-stats').innerHTML = `
-      <div class="end-stat"><span>도달</span><b>${ACTS[run.act - 1].name.split(' · ')[0]} ${run.wave}웨이브</b></div>
+      <div class="end-stat"><span>도달</span><b>${where} ${run.wave}웨이브</b></div>
       <div class="end-stat"><span>합성</span><b>${run.stats.forged}회</b></div>
       <div class="end-stat"><span>전투</span><b>${run.stats.wins}승 / ${run.stats.battles}전</b></div>
-      <div class="end-stat"><span>유물</span><b>${run.relics.length}개</b></div>`;
+      <div class="end-stat"><span>유물</span><b>${run.relics.length}개 · ${mins}분</b></div>`;
     show('end');
+  }
+
+  function showAbyssOffer(gold, heal, relic) {
+    const run = S.run;
+    const depth = Math.max(0, run.act - 3);
+    const deeper = depth + 1;
+    const nextName = PF.actOf(run.act + 1).name;
+    modal(`<h3>${depth === 0 ? '재의 왕이 쓰러졌다' : '심연의 주인이 쓰러졌다'}</h3>
+      <p>${depth === 0 ? '왕좌 아래에서 끝없이 이어지는 심연이 열린다.' : '더 깊은 어둠이 숨을 고른다.'}
+      지금 내려가면 <b>${nextName}</b>이 기다립니다.</p>
+      ${relic ? `<div class="reward-pick"><img src="${PF.asset(relic.art)}" alt=""><div><b>${relic.name}</b><br><span>${relic.desc}</span></div></div>` : ''}
+      <div class="asc-note">심연은 끝이 없습니다. 내려갈수록 적이 강해지고, 보상도 커집니다.<br>
+      지금 멈추면 <b>완주</b>로 기록됩니다.</div>
+      <div class="btn-row">
+        <button class="btn primary" data-abyss="go">심연으로 내려간다</button>
+        <button class="btn" data-abyss="stop">여정을 마친다</button>
+      </div>`, null, true);
+    document.querySelector('[data-abyss="go"]').onclick = () => {
+      closeModal();
+      run.act++;
+      run.wave = 1;
+      run.gold += 12 + depth * 4;
+      run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.3 : 0.45)));
+      rollShop(run);
+      show('shop');
+      renderShop();
+      A.play('forge');
+      toast(`<b>${PF.actOf(run.act).name}</b>에 발을 들였다`, 'gold');
+    };
+    document.querySelector('[data-abyss="stop"]').onclick = () => {
+      closeModal();
+      endRun(true);
+    };
   }
 
   /* ── 타이틀 ───────────────────────────────── */
@@ -1179,15 +1249,60 @@
     const has = !!loadRun();
     $('#btn-continue').disabled = !has;
     const h = S.meta.history;
+    const dl = $('#title-daily');
+    if (dl) {
+      const d = S.meta.daily;
+      dl.textContent = d && d.key === dailyKey()
+        ? `오늘의 도전 최고 · ${CLASSES[d.cls].name} ${d.depth > 0 ? '심연 ' + d.depth + '층' : PF.actOf(d.act).name.split(' · ')[0] + ' ' + d.wave + '웨이브'}`
+        : '오늘의 도전 · 모두 같은 상점과 적';
+    }
     if (!h.length) { $('#title-record').textContent = ''; return; }
-    const best = h.filter(e => e.victory).length;
+    const wins = h.filter(e => e.victory).length;
+    const bestDepth = Math.max(0, ...h.map(e => e.depth || 0));
+    const bestAsc = h.filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0);
     const last = h[0];
-    $('#title-record').textContent = best
-      ? `완주 ${best}회 · 최근 ${ACTS[Math.min(last.act, 3) - 1].name.split(' · ')[0]} ${last.wave}웨이브`
-      : `최근 기록 ${ACTS[Math.min(last.act, 3) - 1].name.split(' · ')[0]} ${last.wave}웨이브`;
+    const lastWhere = (last.depth > 0 ? '심연 ' + last.depth + '층' : PF.actOf(last.act).name.split(' · ')[0]) + ' ' + last.wave + '웨이브';
+    const bits = [];
+    if (wins) bits.push('완주 ' + wins + '회');
+    if (bestAsc) bits.push('승천 ' + bestAsc + ' 완주');
+    if (bestDepth) bits.push('최고 심연 ' + bestDepth + '층');
+    bits.push('최근 ' + lastWhere);
+    $('#title-record').textContent = bits.join(' · ');
+  }
+
+  const ASC_DESC = [
+    '기본 난이도',
+    '적 체력 +12%',
+    '적 체력 +12% · 공격 +8%',
+    '시작 골드 -4 · 리롤 +1골드',
+    '보스 격노 임계 상향(체력 50%)',
+    '전투 후 회복 35% → 20%'
+  ];
+  function renderAscBar() {
+    const bar = $('#asc-bar');
+    if (!bar) return;
+    if (S.daily) {
+      bar.innerHTML = `<div class="asc-daily"><b>오늘의 도전</b> · ${dailyKey()} · 모두 같은 상점과 적을 받습니다</div>`;
+      return;
+    }
+    const bestAsc = (S.meta.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0);
+    bar.innerHTML = `<div class="asc-row"><span class="asc-label">승천</span>
+      <div class="asc-chips">${[0, 1, 2, 3, 4, 5].map(n =>
+        `<button class="asc-chip${S.asc === n ? ' on' : ''}${n > 0 && n > bestAsc + 1 ? ' locked' : ''}" data-asc="${n}">${n}</button>`).join('')}</div>
+      <span class="asc-desc">${ASC_DESC[S.asc] || ASC_DESC[0]}</span></div>`;
+    bar.querySelectorAll('[data-asc]').forEach(el => {
+      el.onclick = () => {
+        S.asc = +el.dataset.asc;
+        S.meta.ascLast = S.asc;
+        saveMeta();
+        A.play('ui');
+        renderAscBar();
+      };
+    });
   }
 
   function renderClassSelect() {
+    renderAscBar();
     $('#class-list').innerHTML = Object.entries(CLASSES).map(([k, c]) => `
       <div class="panel class-card" data-cls="${k}">
         <img class="class-portrait" src="${PF.asset(c.art)}" alt="">
@@ -1201,7 +1316,8 @@
       </div>`).join('');
     $$('#class-list .class-card').forEach(el => {
       el.onclick = () => {
-        S.run = newRun(el.dataset.cls);
+        S.run = newRun(el.dataset.cls, { asc: S.daily ? 0 : S.asc, daily: S.daily });
+        S.daily = false;
         rollShop(S.run);
         A.play('forge');
         show('shop');
@@ -1352,12 +1468,13 @@
       if (act) {
         const a = act.dataset.act;
         A.unlock(); A.play('ui');
-        if (a === 'new') { S.run = null; saveRun(); renderClassSelect(); show('class'); }
+        if (a === 'new') { S.run = null; saveRun(); S.daily = false; renderClassSelect(); show('class'); }
         else if (a === 'continue') {
           const r = loadRun();
           if (!r) { toast('이어할 기록이 없다', 'warn'); return; }
           S.run = r; show('shop'); renderShop();
         }
+        else if (a === 'daily') { S.daily = true; S.asc = 0; renderClassSelect(); show('class'); }
         else if (a === 'codex') { renderCodex('items'); show('codex'); }
         else if (a === 'records') { showRecords(); }
         else if (a === 'title') { S.run = null; renderTitle(); show('title'); }
@@ -1478,12 +1595,23 @@
 
   function showRecords() {
     const h = S.meta.history;
-    const body = h.length ? h.map(e => `
-      <div class="rec-item">
-        <span>${ACTS[Math.min(e.act, 3) - 1].name.split(' · ')[0]} ${e.wave}웨이브 · ${CLASSES[e.cls].name}</span>
-        <b style="color:${e.victory ? '#ffe6a8' : '#b8a488'}">${e.victory ? '완주' : '패배'}</b>
-      </div>`).join('') : '<div class="rec-empty">아직 기록이 없다</div>';
-    modal(`<h3>기록</h3>${body}
+    const wins = h.filter(e => e.victory).length;
+    const bestDepth = h.length ? Math.max(0, ...h.map(e => e.depth || 0)) : 0;
+    const bestAsc = h.filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0);
+    const head = h.length
+      ? `<div class="rec-sum">총 <b>${h.length}</b>런 · 완주 <b>${wins}</b> · 최고 승천 <b>${bestAsc}</b> · 최고 심연 <b>${bestDepth}층</b></div>`
+      : '';
+    const body = h.length ? h.map(e => {
+      const d = new Date(e.date);
+      const md = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const where = (e.depth > 0 ? '심연 ' + e.depth + '층' : PF.actOf(Math.min(e.act, 3)).name.split(' · ')[0]) + ' ' + e.wave + '웨이브';
+      const mins = e.ms ? Math.max(1, Math.round(e.ms / 60000)) + '분 · ' : '';
+      return `<div class="rec-item rec-detail">
+        <span>${where}<br><span class="rec-meta">${CLASSES[e.cls].name}${e.asc ? ' · 승천 ' + e.asc : ''}${e.daily ? ' · 도전' : ''} · ${md}</span>
+          <br><span class="rec-meta">${mins}합성 ${e.forged || 0}회 · 전투 ${e.wins || 0}승</span></span>
+        <b style="color:${e.victory ? '#ffe6a8' : '#b8a488'}">${e.victory ? '완주' : '패배'}</b></div>`;
+    }).join('') : '<div class="rec-empty">아직 기록이 없다</div>';
+    modal(`<h3>기록</h3>${head}${body}
       <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
   }
 

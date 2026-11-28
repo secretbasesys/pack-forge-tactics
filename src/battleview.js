@@ -406,11 +406,11 @@
       document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', b.dataset.sp === '1'));
       pSide = PF.battle.buildPlayer(run);
       pSide.hp = Math.min(pSide.maxHp, run.hp);
-      eSide = PF.battle.buildEnemy(enemyDef, act, wave);
+      eSide = PF.battle.buildEnemy(enemyDef, act, wave, (run && run.asc) || 0);
       battle = new PF.battle.Battle(pSide, eSide);
       onEndCb = onEnd;
 
-      $('#bt-round').innerHTML = `<span>${PF.ACTS[act - 1].name.split(' · ')[0]}</span> · ${wave}/4 웨이브`;
+      $('#bt-round').innerHTML = `<span>${PF.actOf(act).name.split(' · ')[0]}</span> · ${wave}/4 웨이브`;
       buildChips($('#slots-p'), pSide, chipMapP);
       buildChips($('#slots-e'), eSide, chipMapE);
       paintSide($('#fp'), pSide);

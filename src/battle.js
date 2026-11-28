@@ -83,7 +83,7 @@
       items, statuses: { poison: 0, burn: 0, bleed: 0 },
       relics: rel, syn, crit: 0.05 + crit,
       speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0, blockRating: block,
-      guard: 0, zapBoost: rel.zapBoost || 1, _zapAcc: 0
+      guard: 0, zapBoost: rel.zapBoost || 1, _zapAcc: 0, asc: run.asc || 0
     };
     if (rel.zapEvery) {
       side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
@@ -112,10 +112,24 @@
     }
   }
 
-  function buildEnemy(def, act, wave) {
-    const scale = 1 + (wave - 1) * 0.06;
-    const hp = Math.round(def.hp * scale * 1.05);
-    const dmg = Math.round(def.dmg * (1 + (wave - 1) * 0.05) * 1.16);
+  function enemyStats(def, act, wave, asc) {
+    const depth = Math.max(0, (act || 1) - 3);
+    let scale = (1 + (wave - 1) * 0.06) * (1 + depth * 0.38);
+    let dmgMul = (1 + (wave - 1) * 0.05) * (1 + depth * 0.24);
+    const a = asc || 0;
+    if (a >= 1) scale *= 1.12;
+    if (a >= 2) dmgMul *= 1.08;
+    if (a >= 4 && (def.boss || def.elite)) dmgMul *= 1.10;
+    return {
+      hp: Math.round(def.hp * scale * 1.05),
+      dmg: Math.round(def.dmg * dmgMul * 1.16),
+      armor: def.armor ? Math.round(def.armor * (1 + depth * 0.15 + (a >= 1 ? 0.1 : 0))) : 0
+    };
+  }
+
+  function buildEnemy(def, act, wave, asc) {
+    const es = enemyStats(def, act, wave, asc);
+    const hp = es.hp, dmg = es.dmg;
     const cd = def.cd;
     const items = [{
       uid: 'e1', id: def.art, name: def.name, art: def.art,
@@ -127,10 +141,10 @@
     return {
       isPlayer: false, name: def.name, art: def.art, boss: !!def.boss, elite: !!def.elite,
       desc: def.desc,
-      hp, maxHp: hp, block: (def.armor || 0), regen: 0, stRegen: 0, mana: 0, manaMax: 0,
+      hp, maxHp: hp, block: es.armor, regen: 0, stRegen: 0, mana: 0, manaMax: 0,
       st: 100, stMax: 100, items, statuses: { poison: 0, burn: 0, bleed: 0 },
       crit: 0.05, speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0,
-      blockRating: def.armor || 0, enrage: !!def.enrage, enraged: false
+      blockRating: es.armor, enrage: !!def.enrage, enraged: false
     };
   }
 
@@ -316,7 +330,7 @@
         // 적 반격 태세
       }
       if (it.slow) foe.speedMul = Math.max(0.6, (foe.speedMul || 1) - it.slow * 0.5);
-      if (side.enrage && !side.enraged && side.hp / side.maxHp < 0.35) {
+      if (side.enrage && !side.enraged && side.hp / side.maxHp < (side.asc >= 4 ? 0.5 : 0.35)) {
         side.enraged = true;
         side.speedMul = 1.35;
         side.blockRating += 6;
@@ -330,12 +344,12 @@
   function simulate(run, def, act, wave, maxT) {
     const p = buildPlayer(run);
     p.hp = Math.min(p.maxHp, run.hp);
-    const e = buildEnemy(def, act, wave);
+    const e = buildEnemy(def, act, wave, run.asc || 0);
     const b = new Battle(p, e);
     let guard = 0;
     while (!b.over && b.t < (maxT || 95) && guard++ < 20000) b.step(1 / 30);
     return { win: b.winner === 'p', time: b.t, hp: Math.max(0, p.hp), maxHp: p.maxHp, enemyHp: Math.max(0, e.hp) };
   }
 
-  PF.battle = { buildPlayer, buildEnemy, Battle, simulate, relicSet, mitigation };
+  PF.battle = { buildPlayer, buildEnemy, enemyStats, Battle, simulate, relicSet, mitigation };
 })(window);

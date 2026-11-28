@@ -638,3 +638,32 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .detail-syn{display:flex;gap:10px;align-items:center;padding:0 9px 7px}
 .detail-syn .star-map{margin:0;flex:0 0 auto}
 .detail-syn .detail-stars{padding:0;flex:1;min-width:0}
+
+/* ── 승천 · 오늘의 도전 ─────────────────────── */
+.asc-bar{width:100%;max-width:980px;margin:0 auto 10px;padding:0 2px}
+.asc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.asc-label{font-size:10.5px;letter-spacing:.14em;color:var(--brass);flex:0 0 auto}
+.asc-chips{display:flex;gap:3px}
+.asc-chip{width:28px;height:26px;border-radius:4px;border:1px solid rgba(201,162,39,.3);background:rgba(0,0,0,.3);
+  color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.asc-chip.on{background:linear-gradient(180deg,#e0b647,#a9821c);color:#1a1206;border-color:#f3da96}
+.asc-chip.locked{opacity:.35}
+.asc-desc{font-size:10.5px;color:var(--dim);line-height:1.3;flex:1 1 100%;text-align:center;min-height:14px}
+.asc-daily{text-align:center;font-size:11px;color:var(--muted);padding:6px 8px;border:1px solid rgba(201,162,39,.3);
+  border-radius:5px;background:rgba(255,190,80,.07)}
+.asc-daily b{color:var(--brass-l)}
+.title-daily{margin-top:4px;font-size:10.5px;color:var(--brass);opacity:.75;letter-spacing:.02em}
+.asc-note{font-size:11px;color:var(--dim);line-height:1.5;margin:8px 0 2px;padding:7px 8px;border-left:2px solid rgba(201,162,39,.4);
+  background:rgba(0,0,0,.25)}
+.asc-note b{color:var(--brass-l)}
+.rec-sum{font-size:11px;color:var(--muted);padding:0 0 7px;border-bottom:1px solid rgba(201,162,39,.15);margin-bottom:4px}
+.rec-sum b{color:var(--brass-l)}
+.rec-detail{align-items:flex-start;gap:8px}
+.rec-detail > span{text-align:left;line-height:1.4}
+.rec-meta{font-size:10px;color:var(--dim)}
+.modal-box .rec-item{display:flex;justify-content:space-between}
+
+.reward-pick{display:flex;gap:9px;align-items:center;margin:8px 0 2px;padding:8px;border:1px solid rgba(201,162,39,.35);border-radius:5px;background:rgba(255,190,80,.06)}
+.reward-pick img{width:38px;height:38px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.45)}
+.reward-pick b{font-size:12.5px;color:var(--brass-l)}
+.reward-pick span{font-size:10.5px;color:var(--muted)}

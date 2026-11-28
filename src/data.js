@@ -471,9 +471,48 @@
     }
   ];
 
+  /* ── 무한 심연 ── */
+  const ABYSS = {
+    normal: ['goblin','skeleton','spider','orc','wolf','cultist','gargoyle','mushroom','armor','wraith','troll','witch'],
+    elite: ['golem','orc','troll','witch','armor'],
+    boss: ['tyrant','drake','ashking'],
+    names: ['잿불 회랑','뼈의 우물','얼어붙은 모루','끝없는 용광로','재의 계단','검은 노을']
+  };
+  function hash32(n) {
+    n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4);
+    n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15);
+    return n >>> 0;
+  }
+  function seededRand(seed) {
+    let s = hash32(seed) || 1;
+    return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function abyssAct(act) {
+    const d = act - 3;
+    const r = seededRand(act * 7919);
+    const pick = arr => arr[Math.floor(r() * arr.length)];
+    const pair = pool => {
+      const a = pick(pool); let b = pick(pool);
+      if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length];
+      return [a, b];
+    };
+    return {
+      name: `심연 ${d}층 · ${ABYSS.names[(d - 1) % ABYSS.names.length]}`,
+      sub: '끝나지 않는 시련', abyss: true,
+      waves: [
+        { type: 'normal', enemies: pair(ABYSS.normal) },
+        { type: 'normal', enemies: pair(ABYSS.normal) },
+        { type: 'elite', enemies: [pick(ABYSS.elite), pick(ABYSS.elite)] },
+        { type: 'boss', enemies: [pick(ABYSS.boss)] }
+      ]
+    };
+  }
+  function actOf(act) { return act <= ACTS.length ? ACTS[Math.max(0, act - 1)] : abyssAct(act); }
+
   global.PF = global.PF || {};
   global.PF.asset = id => 'assets/' + id + '.webp';
   Object.assign(global.PF, {
-    TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS
+    TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS,
+    ABYSS, actOf, abyssAct, seededRand, hash32
   });
 })(window);
