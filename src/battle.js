@@ -175,6 +175,10 @@
       side.comboStep = 0.03;
       side.comboGuard = 0.012;   // 연격 1당 받는 피해 -1.2% (최대 -12%)
       side.stMul = 0.8;          // 스태미나 소모 -20%
+    } else if (run.cls === 'frostsmith') {
+      side.slowAdd = 0.04;        // 타격마다 적 공속 -4%
+      side.chillMax = 0.45;
+      side.chillDmg = 0.7;        // 냉기 1%p당 피해 +0.7%
     } else if (run.cls === 'runesmith') {
       side.zapEvery = 2.0;
       side.zapBase = 11;
@@ -477,6 +481,8 @@
         let critChance = it.crit + (side.isPlayer ? 0.02 : 0) + (side.critBonus || 0);
         if (side.markCrit && foe.statuses && foe.statuses.bleed > 0) critChance += Math.min(0.15, foe.statuses.bleed * side.markCrit);
         let crit = Math.random() < critChance;
+        // 서리 모루지기: 이미 얼어붙은 적을 더 세게 때린다
+        if (side.chillDmg && foe.chill > 0) dmg *= 1 + foe.chill * side.chillDmg;
         if (crit) dmg *= (side.critMul || 2) + (side.critMulBonus || 0);
         const RANGED = /^(bow|hunter_bow|golden_crossbow|plunder_quiver|staff|rune_staff|bomb)$/;
         this.emit({
@@ -502,6 +508,12 @@
         // 적 반격 태세
       }
       if (it.slow) foe.speedMul = Math.max(0.6, (foe.speedMul || 1) - it.slow * 0.5);
+      // 서리 모루지기: 타격마다 냉기가 쌓여 적이 느려진다
+      if (side.slowAdd) {
+        foe.chill = Math.min(side.chillMax || 0.45, (foe.chill || 0) + side.slowAdd);
+        foe.speedMul = Math.max(0.5, Math.min(foe.speedMul || 1, 1 - foe.chill));
+        this.emit({ type: 'chill', side: foe.isPlayer ? 'p' : 'e', amount: Math.round(foe.chill * 100) });
+      }
       if (side.enrage && !side.enraged && side.hp / side.maxHp < (side.asc >= 4 ? 0.5 : 0.35)) {
         side.enraged = true;
         side.speedMul = 1.35;

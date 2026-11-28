@@ -220,6 +220,7 @@
     if (side.isPlayer && side.mana > 0) bits.push(`<span class="pip mana">마나 ${Math.floor(side.mana)}</span>`);
     if (side.isPlayer && side.comboMax && side.combo > 0) bits.push(`<span class="pip combo">연격 ${side.combo}</span>`);
     if (side.isPlayer && side.dodge > 0.02) bits.push(`<span class="pip dodge">회피 ${Math.round(side.dodge * 100)}%</span>`);
+    if (!side.isPlayer && side.chill > 0) bits.push(`<span class="pip chill">냉기 ${Math.round(side.chill * 100)}%</span>`);
     if (side.isPlayer && side.stunned > 0) bits.push(`<span class="pip">기절</span>`);
     sub.innerHTML = bits.join('');
   }
@@ -389,6 +390,9 @@
         A.play('zap');
         kick(2.4);
         last = `<b>번개</b> ${ev.amount} 피해`;
+      } else if (ev.type === 'chill') {
+        const a = anchor(ev.side === 'p', 0.55);
+        if (fxOn && ev.amount % 8 === 0) burst(a.x, a.y, '#9fd7ff', 6, 45, 30);
       } else if (ev.type === 'enrage') {
         floatText(ev.side === 'p', ev.second ? '격노 II' : '격노', 'status');
         const a = anchor(ev.side === 'p', 0.5);

@@ -702,6 +702,7 @@
     if (run.cls === 'runesmith') dps += (11 + mana * 0.5) / 2.0;
     if (run.cls === 'alchemist') dps += (5 + Math.floor(mana) * 1.6) / 5;
     if (run.cls === 'monk') dps *= 1.10;
+    if (run.cls === 'frostsmith') dps *= 1.08;
     if (run.cls === 'assassin') dps *= 1.12;
     if (run.cls === 'knight') dps += p.block / 4 * 0.8;
     const pen = PF.battle.mitigation(es.armor || 0, 0);

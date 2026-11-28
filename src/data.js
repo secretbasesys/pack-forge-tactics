@@ -624,6 +624,14 @@
       passiveText: '치명타 +12%·2.3배 · 시작 5×4 가방 · 가격 -15% · 세일 30% · 판매 75% · 무료 리롤 3 · 전투 골드 +5',
       start: ['bow', 'dagger', 'potion_red', 'topaz']
     },
+    frostsmith: {
+      name: '서리 모루지기', art: 'frostsmith', tagline: '식히고, 부러뜨린다',
+      hp: 118, gold: 13,
+      desc: '모든 무기 타격에 냉기를 묻혀 적 공격속도를 4%씩(최대 45%) 늦춘다. 느려진 적에게 최대 +32% 피해. 룬·보석 시너지 +30%.',
+      passive: 'frostsmith',
+      passiveText: '타격마다 냉기(적 공속 -4%, 최대 -45%) · 느린 적 피해 +최대 32% · 룬·보석 시너지 +30%',
+      start: ['staff', 'rune_frost', 'sapphire']
+    },
     assassin: {
       name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
       hp: 116, gold: 14,
@@ -830,6 +838,12 @@
       core: ['spear', 'gauntlet', 'thunder_fist', 'saw_axe', 'hero_longsword'],
       relics: ['breath', 'whet'],
       tip: '무기를 빠르게 돌려 연격을 10까지 쌓으세요. 가득 차면 강타(+18%)가 터지고 받는 피해도 줄어듭니다.'
+    },
+    frostsmith: {
+      title: '서리 벼림', tags: ['냉기', '룬', '마법'],
+      core: ['staff', 'rune_frost', 'sapphire', 'rune_staff', 'ash_grail'],
+      relics: ['sigil', 'breath'],
+      tip: '서리 룬을 지팡이 왼쪽에 붙여 첫 타격부터 냉기를 묻히세요. 적이 느려질수록 내 피해가 커지고, 그 사이 물약이 체력을 채웁니다.'
     },
     hunter: {
       title: '전리품 사냥', tags: ['경제', '치명타', '물량'],
