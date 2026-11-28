@@ -410,6 +410,29 @@
       flavor: '날카로움의 끝.'
     },
 
+    /* ── 모루의 유산 (v3.4) ── */
+    guardian_grail: {
+      name: '수호의 성배', tag: 'armor', rarity: 'rare', price: 6, w: 1, h: 1,
+      stats: { block: 5, regen: 0.8 },
+      stars: [{ dir: 'N', tag: 'weapon', to: 'self', effect: { maxHp: 10 }, label: '최대 체력 +10' }],
+      desc: '방어도 5, 초당 재생 0.8. 위에 무기를 세우면 성배가 더 크게 채워진다.',
+      flavor: '마시는 이가 곧 성벽이다.'
+    },
+    thunder_fist: {
+      name: '천둥 주먹', tag: 'weapon', rarity: 'epic', price: 11, w: 1, h: 1,
+      stats: { dmg: 9, cd: 0.7, st: 6, arc: 1 },
+      stars: [{ dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.10, arc: 1 }, label: '공속 +10%, 번개 +1' }],
+      desc: '0.7초마다 번개를 머금은 주먹이 날아간다. 옆에 무기를 두면 손이 더 빨라진다.',
+      flavor: '주먹이 닿기 전에 하늘이 먼저 닿는다.'
+    },
+    storm_charm: {
+      name: '폭풍 부적', tag: 'gem', rarity: 'epic', price: 7, w: 1, h: 1,
+      stats: { mana: 2, arc: 2 },
+      stars: [{ dir: 'W', tag: 'weapon', to: 'other', effect: { arc: 2 }, label: '그 무기에 번개 +2' }],
+      desc: '마나 2, 번개 +2. 왼쪽 무기에 번개를 2 더한다. 보석 두 개를 녹여 만든다.',
+      flavor: '작은 폭풍이 목에 걸려 있다.'
+    },
+
     /* ── 그림자 (v2.9) ── */
     shadow_cloak: {
       name: '그림자 망토', tag: 'armor', rarity: 'epic', price: 8, w: 2, h: 2,
@@ -504,6 +527,9 @@
     { a: 'hook_axe', b: 'rune_blood', into: 'saw_axe' },
     { a: 'tower_shield', b: 'rune_blood', into: 'keep_shield' },
     { a: 'staff', b: 'topaz', into: 'fork_staff' },
+    { a: 'buckler', b: 'herb', into: 'guardian_grail' },
+    { a: 'gauntlet', b: 'rune_storm', into: 'thunder_fist' },
+    { a: 'sapphire', b: 'topaz', into: 'storm_charm' },
     { a: 'dagger', b: 'rune_blood', into: 'blood_dagger' },
     { a: 'poison_needle', b: 'potion_green', into: 'venom_dagger' },
     { a: 'blood_dagger', b: 'poison_needle', into: 'shadow_fang' },
@@ -724,7 +750,7 @@
   const BUILDS = {
     knight: {
       title: '무쇠 벽', tags: ['방패', '방어구', '무기 ★'],
-      core: ['rust_sword', 'buckler', 'chain_mail', 'tower_shield', 'keep_shield'],
+      core: ['rust_sword', 'buckler', 'guardian_grail', 'chain_mail', 'keep_shield'],
       relics: ['heart', 'whet'],
       tip: '방패·갑옷을 먼저 깔아 방어도를 4의 배수로 맞추세요. 방어도 4당 공격력 +1이라 벽이 곧 화력입니다.'
     },
@@ -736,13 +762,13 @@
     },
     runesmith: {
       title: '폭풍 소환', tags: ['룬', '보석', '번개'],
-      core: ['storm_staff', 'rune_storm', 'thunder_core', 'thunderstaff', 'abyss_shard'],
+      core: ['storm_staff', 'rune_storm', 'storm_charm', 'thunder_core', 'thunderstaff'],
       relics: ['storm', 'sigil'],
       tip: '룬을 무기 왼쪽에 몰아 번개를 키우세요. 주기 번개는 마나가 많을수록 강해집니다(마나 2당 +1).'
     },
     monk: {
       title: '연격', tags: ['무기', '공속', '스태미나'],
-      core: ['spear', 'whetstone', 'gauntlet', 'saw_axe', 'hero_longsword'],
+      core: ['spear', 'gauntlet', 'thunder_fist', 'saw_axe', 'hero_longsword'],
       relics: ['breath', 'whet'],
       tip: '무기를 빠르게 돌려 연격을 10까지 쌓으세요. 가득 차면 강타(+18%)가 터지고 받는 피해도 줄어듭니다.'
     },

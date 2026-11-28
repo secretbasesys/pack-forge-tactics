@@ -526,6 +526,35 @@
     return run.nextEnemy;
   }
 
+  /* 전투 브리핑: 내 화력으로 이 적을 몇 초에 잡는지 + 대비책 */
+  function battleBrief(run, d, es) {
+    const p = bagParts(run);
+    const syn = G.synergy(run.items);
+    let mana = 0;
+    for (const it of run.items) {
+      const st = G.baseStats(it.id), b = syn.bonus[it.uid] || {};
+      mana += (st.mana || 0) + (b.mana || 0);
+    }
+    let dps = p.dps;
+    if (run.cls === 'runesmith') dps += (11 + mana * 0.5) / 2.0;
+    if (run.cls === 'alchemist') dps += (5 + Math.floor(mana) * 1.6) / 5;
+    if (run.cls === 'monk') dps *= 1.10;
+    if (run.cls === 'assassin') dps *= 1.12;
+    if (run.cls === 'knight') dps += p.block / 4 * 0.8;
+    const pen = PF.battle.mitigation(es.armor || 0, 0);
+    const effHp = (es.hp / Math.max(0.3, 1 - pen)) / Math.max(0.6, 1 - (d.dodge || 0));
+    const time = dps > 0.1 ? effHp / dps : 99;
+    const lines = [];
+    if ((es.armor || 0) >= 8) lines.push('방어도가 높습니다 — 방어 관통(장창·독침·그림자 송곳니)이나 마법이 유리합니다.');
+    if (d.dodge) lines.push(`회피 ${Math.round(d.dodge * 100)}% — 한 방이 큰 무기보다 빠른 다중 타격이 유리합니다.`);
+    if (d.bleed) lines.push('공격마다 출혈을 겁니다 — 물약과 회복 아이템을 챙기세요.');
+    if (d.burn) lines.push('화상을 겁니다 — 짧게 끝내거나 회복으로 버티세요.');
+    if (d.poison) lines.push('중독을 겁니다 — 2초마다 누적 피해가 들어옵니다.');
+    if (d.enrage) lines.push('격노 — 체력이 35% 아래로 떨어지면 공격이 빨라집니다.');
+    if (!lines.length) lines.push('특별한 기믹은 없습니다. 화력으로 밀어붙이면 됩니다.');
+    return { dps, time, lines };
+  }
+
   function renderEnemyPanel() {
     const run = S.run;
     const box = $('#enemy-panel');
@@ -543,6 +572,8 @@
     if (es.armor) traits.push(`<span class="trait">방어도 ${es.armor}</span>`);
     if (d.dodge) traits.push(`<span class="trait">회피 ${Math.round(d.dodge * 100)}%</span>`);
     if (wave.type !== 'normal') traits.push(`<span class="trait boss">${type}</span>`);
+    const brief = battleBrief(run, d, es);
+    const tcol = brief.time < 12 ? '#a9d98b' : brief.time < 22 ? '#e8cf8f' : '#e08a7c';
     box.classList.add('show');
     box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.asc ? '승천 ' + run.asc + ' · ' : ''}${type} · ${run.wave}/4</span></div>
       <div class="enemy-body">
@@ -554,6 +585,12 @@
             <span>주기 <b class="num">${d.cd}초</b></span></div>
           <div class="enemy-traits">${traits.join('')}</div>
         </div>
+      </div>
+      <div class="brief">
+        <div class="brief-head"><span>예상 처치</span><b style="color:${tcol}">${brief.time >= 90 ? '측정 불가' : brief.time.toFixed(1) + '초'}</b>
+          <span class="brief-dps">내 화력 ${brief.dps.toFixed(1)}/초</span></div>
+        <p class="brief-line">${brief.lines[0]}</p>
+        ${brief.lines[1] ? `<p class="brief-line more">${brief.lines[1]}</p>` : ''}
       </div>`;
   }
 

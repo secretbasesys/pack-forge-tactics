@@ -985,3 +985,11 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .rc-row b{font-size:11px;color:var(--brass-l);font-weight:600;white-space:nowrap}
 .rc-row span{margin-left:auto;white-space:nowrap}
 .rc-row i{position:absolute;left:26px;bottom:0;height:2px;background:linear-gradient(90deg,#a97f2c,#f0d27a);border-radius:2px;max-width:calc(100% - 26px)}
+
+/* 전투 브리핑 (v3.3) */
+.brief{padding:6px 10px 8px;border-top:1px solid rgba(201,162,39,.16)}
+.brief-head{display:flex;align-items:baseline;gap:6px;font-size:10.5px;color:var(--dim)}
+.brief-head b{font-size:13px;font-weight:600}
+.brief-dps{margin-left:auto;color:var(--muted);font-size:10px}
+.brief-line{font-size:10.5px;color:var(--muted);line-height:1.4;margin:3px 0 0}
+.brief-line.more{color:#8d8272}
