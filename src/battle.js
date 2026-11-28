@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0, dodge: 0, dodgeHeal: 0, critAdd: 0, critMulBonus: 0, burnAdd: 0, blockStart: 0, takenMul: 1 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0, dodge: 0, dodgeHeal: 0, critAdd: 0, critMulBonus: 0, burnAdd: 0, blockStart: 0, takenMul: 1, saleRate: 0, priceDown: 0, sellBonus: 0 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -35,6 +35,9 @@
       if (ef.burnAdd) e.burnAdd += ef.burnAdd;
       if (ef.blockStart) e.blockStart += ef.blockStart;
       if (ef.takenMul) e.takenMul *= ef.takenMul;
+      if (ef.saleRate) e.saleRate += ef.saleRate;
+      if (ef.priceDown) e.priceDown += ef.priceDown;
+      if (ef.sellBonus) e.sellBonus += ef.sellBonus;
     }
     return e;
   }
@@ -50,7 +53,7 @@
     const forgeAtk = rel.forgeAtk ? (run.forgeAtk || 0) : 0;
     const items = [];
     let maxHp = cls.hp + rel.maxHp + (run.bonusHp || 0);
-    let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
+    let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0, goldBonus = 0;
     let barrierPerMana = 0, barrierPotion = 0, dodgeSum = 0; 
 
     for (const it of run.items) {
@@ -65,6 +68,7 @@
       crit += (s.crit || 0) + (b.crit || 0);
       stRegen += b.stRegen || 0;
       dodgeSum += (s.dodge || 0) + (b.dodge || 0);
+      goldBonus += (s.gold || 0) + (b.gold || 0);
       barrierPerMana += (s.barrier || 0) + (b.barrier || 0);
       barrierPotion += (s.barrierPotion || 0) + (b.barrierPotion || 0);
 
@@ -115,7 +119,8 @@
       speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0, blockRating: block,
       barrierPotion, burstDealt: 0, arcaneDealt: 0, contract: ct,
       anomaly: PF.actOf(run.act).anomaly || null,
-      guard: 0, zapBoost: (rel.zapBoost || 1) * ct.zap, _zapAcc: 0, asc: run.asc || 0
+      guard: 0, zapBoost: (rel.zapBoost || 1) * ct.zap, _zapAcc: 0, asc: run.asc || 0,
+      goldBonus
     };
     if (rel.zapEvery) {
       side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
@@ -186,14 +191,18 @@
     if (a >= 1) scale *= 1.12;
     if (a >= 2) dmgMul *= 1.08;
     if (a >= 4 && (def.boss || def.elite)) dmgMul *= 1.10;
+    if (a >= 6 && (def.boss || def.elite)) scale *= 1.18;
     if (an) {
       if (an.hpMul) scale *= an.hpMul;
       if (an.dmgMul) dmgMul *= an.dmgMul;
     }
+    let armorAdd = 0;
+    if (a >= 6 && (def.boss || def.elite)) armorAdd += 4;
+    if (a >= 7) armorAdd += 4;
     return {
       hp: Math.round(def.hp * scale * 1.05),
       dmg: Math.round(def.dmg * dmgMul * 1.16),
-      armor: def.armor ? Math.round(def.armor * (1 + depth * 0.15 + (a >= 1 ? 0.1 : 0))) + ((an && an.armorAdd) || 0) : ((an && an.armorAdd) || 0)
+      armor: def.armor ? Math.round(def.armor * (1 + depth * 0.15 + (a >= 1 ? 0.1 : 0))) + ((an && an.armorAdd) || 0) + armorAdd : ((an && an.armorAdd) || 0) + armorAdd
     };
   }
 
@@ -202,7 +211,8 @@
     const ct = PF.contractsOf(run || {});
     const hp = Math.round(es.hp * ct.eHp), dmg = Math.round(es.dmg * ct.eDmg);
     const armor = es.armor + ct.eArmor;
-    const cd = def.cd;
+    // 승천 7+: 적의 손이 빨라진다
+    const cd = def.cd * ((asc || 0) >= 7 ? 0.9 : 1);
     const items = [{
       uid: 'e1', id: def.art, name: def.name, art: def.art,
       dmg, cd, st: 0, once: false, magic: false,
@@ -216,7 +226,7 @@
       hp, maxHp: hp, block: armor, regen: 0, stRegen: 0, mana: 0, manaMax: 0,
       st: 100, stMax: 100, items, statuses: { poison: 0, burn: 0, bleed: 0 },
       crit: 0.05, speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0,
-      blockRating: armor, enrage: !!def.enrage, enraged: false, dodge: def.dodge || 0
+      blockRating: armor, enrage: !!def.enrage, enraged: false, dodge: def.dodge || 0, asc: asc || 0
     };
   }
 
@@ -468,7 +478,7 @@
         if (side.markCrit && foe.statuses && foe.statuses.bleed > 0) critChance += Math.min(0.15, foe.statuses.bleed * side.markCrit);
         let crit = Math.random() < critChance;
         if (crit) dmg *= (side.critMul || 2) + (side.critMulBonus || 0);
-        const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;
+        const RANGED = /^(bow|hunter_bow|golden_crossbow|plunder_quiver|staff|rune_staff|bomb)$/;
         this.emit({
           type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name,
           art: it.art, magic: !!it.magic, ranged: RANGED.test(it.art || '')
@@ -497,6 +507,14 @@
         side.speedMul = 1.35;
         side.blockRating += 6;
         this.emit({ type: 'enrage', side: side.isPlayer ? 'p' : 'e' });
+      }
+      // 승천 8+: 보스의 두 번째 격노
+      if (side.asc >= 8 && side.boss && !side.enraged2 && side.hp / side.maxHp < 0.30) {
+        side.enraged2 = true;
+        side.speedMul = (side.speedMul || 1) * 1.25;
+        side.blockRating += 5;
+        side.crit += 0.10;
+        this.emit({ type: 'enrage', side: side.isPlayer ? 'p' : 'e', second: true });
       }
       if (it.once) this.emit({ type: 'spent', side: side.isPlayer ? 'p' : 'e', uid: it.uid });
     }

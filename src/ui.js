@@ -91,7 +91,7 @@
 
   /* ── 런 상태 ──────────────────────────────── */
   function sellPrice(run, id) {
-    const f = CLASSES[run.cls].sellMul || 0.5;
+    const f = (CLASSES[run.cls].sellMul || 0.5) + relicFx(run).sellBonus;
     return Math.max(1, Math.floor((ITEMS[id].price || 2) * f));
   }
 
@@ -105,12 +105,15 @@
     return hp;
   }
   function relicFx(run) {
-    const e = { gold: 0, freeReroll: 0 };
+    const e = { gold: 0, freeReroll: 0, saleRate: 0, priceDown: 0, sellBonus: 0 };
     for (const r of run.relics) {
       const rel = RELICS.find(x => x.id === r);
       if (!rel) continue;
       if (rel.effect.gold) e.gold += rel.effect.gold;
       if (rel.effect.freeReroll) e.freeReroll += rel.effect.freeReroll;
+      if (rel.effect.saleRate) e.saleRate += rel.effect.saleRate;
+      if (rel.effect.priceDown) e.priceDown += rel.effect.priceDown;
+      if (rel.effect.sellBonus) e.sellBonus += rel.effect.sellBonus;
     }
     return e;
   }
@@ -122,7 +125,7 @@
   function newRun(clsKey, opts) {
     opts = opts || {};
     const cls = CLASSES[clsKey];
-    const asc = Math.max(0, Math.min(5, opts.asc || 0));
+    const asc = Math.max(0, Math.min(8, opts.asc || 0));
     const daily = !!opts.daily;
     const seed = opts.seed != null ? (opts.seed >>> 0) : (daily ? PF.hash32('daily:' + dailyKey()) : (Math.floor(Math.random() * 1e9) >>> 0));
     const trial = !!opts.trial;
@@ -212,7 +215,7 @@
   function pickOne(run, exclude) {
     const p = (run.act - 1) * 4 + run.wave;
     const w = rarityWeights(p);
-    const pool = SOLD_BASE.filter(id => !exclude.includes(id) && (!ITEMS[id].abyss || run.act > 3));
+    const pool = SOLD_BASE.filter(id => !exclude.includes(id) && (!ITEMS[id].abyss || run.act > 3) && (!ITEMS[id].hunter || run.cls === 'hunter'));
     let total = 0;
     const arr = pool.map(id => {
       const wt = w[ITEMS[id].rarity] || 0;
@@ -232,9 +235,9 @@
       const id = pickOne(run, ids);
       ids.push(id);
       const base = ITEMS[id].price;
-      const sale = rnd(run) < (CLASSES[run.cls].saleRate || 0.12);
+      const sale = rnd(run) < ((CLASSES[run.cls].saleRate || 0.12) + relicFx(run).saleRate);
       const an = PF.actOf(run.act).anomaly;
-      const down = ((an && an.priceDown) || 0) + PF.contractsOf(run).priceDown;
+      const down = ((an && an.priceDown) || 0) + PF.contractsOf(run).priceDown + relicFx(run).priceDown;
       const pm = CLASSES[run.cls].priceMul || 1;
       const price = Math.max(1, Math.round((sale ? Math.max(1, Math.round(base * 0.6)) : base) * pm) - down);
       arr.push({ id, price, sale, locked: false, sold: false });
@@ -710,12 +713,13 @@
     if (!box) return;
     const run = S.run;
     const syn = G.synergy(run.items);
-    let dps = 0, block = 0, cdSum = 0, weapons = 0;
+    let dps = 0, block = 0, cdSum = 0, weapons = 0, gold = 0;
     for (const it of run.items) {
       const d = ITEMS[it.id];
       const b = syn.bonus[it.uid] || {};
       const s = G.baseStats(it.id);
       block += (s.block || 0) + (b.block || 0);
+      gold += (s.gold || 0) + (b.gold || 0);
       if (s.dmg > 0 && s.cd > 0 && !s.once) {
         const speed = 1 + (b.speed || 0);
         dps += (s.dmg + (b.dmg || 0)) / (s.cd / speed);
@@ -730,7 +734,7 @@
       <div class="bag-stat"><span>무기 피해</span><b>${dps.toFixed(1)}<em>/초</em></b></div>
       <div class="bag-stat"><span>방어</span><b>${mit}<em>%</em></b></div>
       <div class="bag-stat"><span>시너지</span><b>${active}<em>개</em></b></div>
-      <div class="bag-stat"><span>빈 칸</span><b>${free}<em>칸</em></b></div>`;
+      <div class="bag-stat"><span>빈 칸</span><b>${free}<em>칸</em></b></div>${gold > 0 ? `<div class="bag-stat"><span>승리 골드</span><b>+${gold}<em>◈</em></b></div>` : ''}`;
   }
 
   const TIPS = [
@@ -1029,6 +1033,9 @@
   function statline(d) {
     const s = d.stats || {};
     if (s.dmg && s.cd && !s.once) return `${s.dmg} · ${s.cd}초`;
+    if (s.crit && s.gold) return `치명 +${Math.round(s.crit * 100)}%·◈+${s.gold}`;
+    if (s.gold && !s.dmg) return `◈+${s.gold}`;
+    if (s.crit) return `치명 +${Math.round(s.crit * 100)}%`;
     if (s.once && s.dmg) return `한번 ${s.dmg}`;
     if (s.block && s.dodge) return `방어 ${s.block}·회피 ${Math.round(s.dodge * 100)}%`;
     if (s.block && s.maxHp) return `방어 ${s.block}·체력 ${s.maxHp}`;
@@ -1178,6 +1185,7 @@
     if (s.arc) bits.push(`번개 <b>+${s.arc}</b>`);
     if (s.barrier) bits.push(`마나당 방어도 <b>+${s.barrier}</b>`);
     if (s.barrierPotion) bits.push(`물약 시 방어도 <b>+${s.barrierPotion}</b>`);
+    if (s.gold) bits.push(`전투 골드 <b>+${s.gold}</b>`);
     if (s.magic) bits.push(`<b>마법</b>`);
     if (s.once) bits.push(`<b>1회성</b>`);
     const stars = (d.stars || []).map(st =>
@@ -1221,6 +1229,7 @@
   function renderDetail() {
     const panel = $('#detail');
     const sel = S.sel;
+    if (sel) hideTip();
     if (!sel) { closeDetail(); return; }
     const run = S.run;
     let html = '';
@@ -1753,9 +1762,9 @@
     checkAchievements();
     const an = PF.actOf(run.act).anomaly;
     const ct = PF.contractsOf(run);
-    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold + ((an && an.goldBonus) || 0) + (CLASSES[run.cls].goldBonus || 0);
+    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold + ((an && an.goldBonus) || 0) + (CLASSES[run.cls].goldBonus || 0) + (side.goldBonus || 0);
     run.gold += gold;
-    const healRate = Math.max(0, (run.asc >= 5 ? 0.2 : 0.35) * (an && an.healMul != null ? an.healMul : 1) - ct.healDown);
+    const healRate = Math.max(0, (run.asc >= 8 ? 0.12 : run.asc >= 5 ? 0.2 : 0.35) * (an && an.healMul != null ? an.healMul : 1) - ct.healDown);
     const heal = Math.round(maxHpOf(run) * healRate);
     run.hp = Math.min(maxHpOf(run), run.hp + heal);
     A.play('coin');
@@ -1778,7 +1787,7 @@
   }
 
   function relicPool(run) {
-    return RELICS.filter(r => !run.relics.includes(r.id) && (!r.abyss || run.act >= 3));
+    return RELICS.filter(r => !run.relics.includes(r.id) && (!r.abyss || run.act >= 3) && (!r.forCls || r.forCls === run.cls));
   }
 
   function showReward(gold) {
@@ -1811,7 +1820,7 @@
     run.act++;
     run.wave = 1;
     run.gold += 8;
-    run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.3 : 0.45)));
+    run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * (run.asc >= 8 ? 0.2 : run.asc >= 5 ? 0.3 : 0.45)));
     rollShop(run);
     show('shop');
     renderShop();
@@ -1923,7 +1932,7 @@
     if (rw.item) {
       let id = rw.item;
       if (id === true) {
-        const pool = SOLD_BASE.filter(x => !ITEMS[x].abyss);
+        const pool = SOLD_BASE.filter(x => !ITEMS[x].abyss && (!ITEMS[x].hunter || run.cls === 'hunter'));
         id = pool[Math.floor(Math.random() * pool.length)];
       }
       run.storage.push({ uid: G.nextUid(), id, rot: 0 });
@@ -2047,8 +2056,12 @@
     '적 체력 +12% · 공격 +8%',
     '시작 골드 -4 · 리롤 +1골드',
     '보스 격노 임계 상향(체력 50%)',
-    '전투 후 회복 35% → 20%'
+    '전투 후 회복 35% → 20%',
+    '정예·보스 체력 +18% · 방어도 +4',
+    '모든 적 방어도 +4 · 적 공격속도 +10%',
+    '모든 보스 두 번째 격노(체력 30%) · 전투 후 회복 12%'
   ];
+  const ASC_MAX = ASC_DESC.length - 1;
   function renderAscBar() {
     const bar = $('#asc-bar');
     if (!bar) return;
@@ -2058,7 +2071,7 @@
     }
     const bestAsc = (S.meta.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0);
     bar.innerHTML = `<div class="asc-row"><span class="asc-label">승천</span>
-      <div class="asc-chips">${[0, 1, 2, 3, 4, 5].map(n =>
+      <div class="asc-chips">${Array.from({ length: ASC_MAX + 1 }, (_, n) => n).map(n =>
         `<button class="asc-chip${S.asc === n ? ' on' : ''}${n > 0 && n > bestAsc + 1 ? ' locked' : ''}" data-asc="${n}">${n}</button>`).join('')}</div>
       <span class="asc-desc">${ASC_DESC[S.asc] || ASC_DESC[0]}</span></div>`;
     bar.querySelectorAll('[data-asc]').forEach(el => {
@@ -2134,7 +2147,7 @@
       <div class="help-sec"><b>가방</b><p>아이템을 탭해 배치하고, 별이 향한 방향에 맞는 태그가 있으면 시너지가 켜집니다. 아이템을 길게 누르면 상세가 뜹니다.</p></div>
       <div class="help-sec"><b>합성</b><p>인접한 두 재료가 레시피를 만족하면 금빛 선이 이어지고, 오른쪽 아래 <b>합성</b> 단추로 한 번에 합칩니다. 도감의 '합성' 탭에서 계보를 미리 볼 수 있습니다.</p></div>
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
-      <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물, 그리고 <b>층 전리품</b>이 기다립니다(금고·6칸 상점·유물·최대 체력·아이템·심연 파편이 6층 주기로 돌아갑니다).</p></div>
+      <div class="help-sec"><b>승천과 심연</b><p>승천 0~8은 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물, 그리고 <b>층 전리품</b>이 기다립니다(금고·6칸 상점·유물·최대 체력·아이템·심연 파편이 6층 주기로 돌아갑니다).</p></div>
       <div class="help-sec"><b>시련장(연습)</b><p>타이틀의 [시련장]은 기록에 남지 않는 연습 모드입니다. 7×5 가방과 무한 골드, 무료 리롤로 아무 클래스나 골라 3막 기준의 적(보스 포함)과 싸워 보며 빌드를 시험할 수 있습니다. 상단 바에서 상대를 바꿀 수 있습니다.</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
       <div class="help-sec"><b>모루 강화</b><p>가방 아이템을 눌러 상세를 열면 [강화]가 있습니다. 골드를 내고 아이템을 ＋1~＋3까지 벼릴 수 있고, 무기는 공격력 15%·방어구는 방어도 2·체력 4·물약은 회복 12%가 단계마다 붙습니다. 합성하면 강화 단계는 초기화됩니다.</p></div>
@@ -2204,20 +2217,20 @@
 
   function codexRelicsHTML() {
     const all = RELICS;
-    const shown = all.filter(r => relicFilter === 'all' ? true : relicFilter === 'abyss' ? !!r.abyss : !r.abyss);
-    const chips = [['all', '전체'], ['normal', '일반'], ['abyss', '심연 전용']].map(([k, label]) =>
+    const shown = all.filter(r => relicFilter === 'all' ? true : relicFilter === 'abyss' ? !!r.abyss : relicFilter === 'cls' ? !!r.forCls : (!r.abyss && !r.forCls));
+    const chips = [['all', '전체'], ['normal', '일반'], ['abyss', '심연 전용'], ['cls', '클래스 전용']].map(([k, label]) =>
       `<button class="btn small ${relicFilter === k ? '' : 'ghost'}" data-relic-filter="${k}">${label}</button>`).join('');
     const rows = shown.map(r => `
       <div class="relic-row">
         <img src="${PF.asset(r.art)}" alt="">
-        <div class="rl-txt"><b>${r.name}</b>${r.abyss ? '<span class="rl-abyss">심연 전용</span>' : ''}
+        <div class="rl-txt"><b>${r.name}</b>${r.abyss ? '<span class="rl-abyss">심연 전용</span>' : ''}${r.forCls ? `<span class="rl-abyss">${CLASSES[r.forCls].name} 전용</span>` : ''}
           <span>${r.desc}</span></div>
       </div>`).join('');
     return `<div class="cx-head"><h3>유물</h3><span>막을 넘을 때 하나를 고릅니다</span>
       <span class="cx-count">${shown.length} / ${all.length}</span></div>
       <div class="cx-filters">${chips}</div>
       <div class="relic-list">${rows || '<p class="cx-note">해당하는 유물이 없습니다.</p>'}</div>
-      <p class="cx-note">심연 전용 유물은 3막 보스를 넘긴 뒤 보상에서만 나옵니다.</p>`;
+      <p class="cx-note">심연 전용 유물은 3막 보스를 넘긴 뒤 보상에서만, 클래스 전용 유물은 해당 클래스의 보상에서만 나옵니다.</p>`;
   }
 
   function codexBuildsHTML() {
@@ -2550,6 +2563,8 @@
     { id: 'abyss3', name: '심연의 발', desc: '심연 3층 도달', icon: '▼', cur: m => bestDepthOf(m), max: 3 },
     { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 3 },
     { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 5 },
+    { id: 'asc6', name: '승천의 끝', desc: '승천 6에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 6 },
+    { id: 'asc8', name: '모루의 정점', desc: '승천 8에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 8 },
     { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', cur: m => (m.history || []).some(e => e.daily && e.victory) ? 1 : 0, max: 1 },
     { id: 'all_class', name: '다섯 손버릇', desc: '모든 클래스로 완주', icon: '❖', cur: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size, max: Object.keys(CLASSES).length },
     { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', cur: m => bestDepthOf(m), max: 5 },
@@ -2661,7 +2676,7 @@
     $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
   }
 
-  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, modal, closeModal, api: { newRun, rollShop, maxHpOf, pickEnemy, grantAbyssReward, rerollCost } };
+  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, modal, closeModal, api: { newRun, rollShop, maxHpOf, pickEnemy, grantAbyssReward, rerollCost, relicPool, sellPrice } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);

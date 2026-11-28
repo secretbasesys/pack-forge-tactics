@@ -657,6 +657,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .asc-chip.on{background:linear-gradient(180deg,#e0b647,#a9821c);color:#1a1206;border-color:#f3da96}
 .asc-chip.locked{opacity:.35}
+@media (max-width:430px){ .asc-row{gap:6px} .asc-chips{gap:2px} .asc-chip{width:25px;height:25px;font-size:11px} .asc-label{font-size:9.5px} }
 .asc-desc{font-size:10.5px;color:var(--dim);line-height:1.3;flex:1 1 100%;text-align:center;min-height:14px}
 .asc-daily{text-align:center;font-size:11px;color:var(--muted);padding:6px 8px;border:1px solid rgba(201,162,39,.3);
   border-radius:5px;background:rgba(255,190,80,.07)}

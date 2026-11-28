@@ -433,6 +433,49 @@
       flavor: '작은 폭풍이 목에 걸려 있다.'
     },
 
+    /* ── 전리품 사냥꾼 (v4.4) ── */
+    bounty_charm: {
+      name: '현상금 부적', tag: 'gem', rarity: 'rare', price: 5, w: 1, h: 1, hunter: true,
+      stats: { crit: 0.06, gold: 2 },
+      stars: [{ dir: 'S', tag: 'weapon', to: 'other', effect: { crit: 0.10 }, label: '그 무기 치명타 +10%' }],
+      desc: '치명타 +6%, 전투에서 이기면 골드 +2. 아래 무기에 현상금의 감각을 옮긴다.',
+      flavor: '머리값이 붙은 짐승만 쫓는다.'
+    },
+    loot_dagger: {
+      name: '약탈의 단검', tag: 'weapon', rarity: 'rare', price: 6, w: 1, h: 1, hunter: true,
+      stats: { dmg: 6, cd: 0.75, st: 5, lifesteal: 1, gold: 1 },
+      desc: '빠르게 찔러 상처에서 1을 되받는다. 전투에서 이기면 골드 +1. 아래 보석이 급소를 밝힌다.',
+      stars: [{ dir: 'S', tag: 'gem', to: 'self', effect: { crit: 0.12 }, label: '치명타 +12%' }],
+      flavor: '쓸 만한 것은 주워 온다.'
+    },
+    hunter_pouch: {
+      name: '사냥 주머니', tag: 'armor', rarity: 'rare', price: 7, w: 2, h: 2, hunter: true,
+      stats: { block: 6, maxHp: 16, gold: 2 },
+      stars: [
+        { dir: 'W', tag: 'weapon', to: 'self', effect: { lifesteal: 1 }, label: '흡혈 1' },
+        { dir: 'E', tag: 'potion', to: 'self', effect: { heal: 8 }, label: '회복량 +8' }
+      ],
+      desc: '방어도 6, 최대 체력 16, 전투 승리 시 골드 +2. 왼쪽 무기가 상처를 핥고, 오른쪽 물약이 진해진다.',
+      flavor: '무엇이 들어 있을지는 열어 봐야 안다.'
+    },
+    golden_crossbow: {
+      name: '황금 석궁', tag: 'weapon', rarity: 'epic', price: 13, w: 2, h: 1, hunter: true,
+      stats: { dmg: 13, cd: 1.05, st: 8, pierce: 0.3, gold: 3 },
+      stars: [{ dir: 'W', tag: 'gem', to: 'self', effect: { speed: 0.12, crit: 0.06 }, label: '공속 +12%, 치명타 +6%' }],
+      desc: '방어도를 30% 무시하는 황금 화살. 전투에서 이기면 골드 +3. 왼쪽 보석이 시위를 당긴다.',
+      flavor: '쏜 화살은 골드가 되어 돌아온다.'
+    },
+    plunder_quiver: {
+      name: '약탈의 화살통', tag: 'weapon', rarity: 'mythic', price: 34, w: 2, h: 1, hunter: true,
+      stats: { dmg: 13, cd: 0.6, st: 6, crit: 0.10, pierce: 0.3, gold: 4 },
+      stars: [
+        { dir: 'E', tag: 'weapon', to: 'self', effect: { speed: 0.14 }, label: '공격속도 +14%' },
+        { dir: 'S', tag: 'gem', to: 'self', effect: { crit: 0.10 }, label: '치명타 +10%' }
+      ],
+      desc: '석궁이 화살통과 하나가 되었다. 0.6초마다 방어도 30% 무시, 치명타 +10%, 승리 시 골드 +4.',
+      flavor: '전장이 곧 노다지다.'
+    },
+
     /* ── 그림자 (v2.9) ── */
     shadow_cloak: {
       name: '그림자 망토', tag: 'armor', rarity: 'epic', price: 8, w: 2, h: 2,
@@ -534,7 +577,9 @@
     { a: 'poison_needle', b: 'potion_green', into: 'venom_dagger' },
     { a: 'blood_dagger', b: 'poison_needle', into: 'shadow_fang' },
     { a: 'rune_blood', b: 'abyss_shard', into: 'abyss_blade' },
-    { a: 'alchemy_flask', b: 'abyss_shard', into: 'ash_grail' }
+    { a: 'alchemy_flask', b: 'abyss_shard', into: 'ash_grail' },
+    { a: 'hunter_bow', b: 'bounty_charm', into: 'golden_crossbow' },
+    { a: 'golden_crossbow', b: 'loot_dagger', into: 'plunder_quiver' }
   ];
 
   /* ── 클래스 ── */
@@ -607,7 +652,10 @@
     { id: 'shadow', art: 'relic_shadow', name: '그림자 서약', desc: '회피 +7% · 회피할 때마다 체력 3 회복', effect: { dodge: 0.07, dodgeHeal: 3 } },
     { id: 'sharpeye', art: 'relic_sharpeye', name: '정밀의 눈', desc: '치명타 +10% · 치명타 피해 2.4배', effect: { critAdd: 0.10, critMulBonus: 0.4 } },
     { id: 'bellows', art: 'relic_bellows', name: '불씨 주머니', desc: '모든 무기 공격에 화상 1 부여', effect: { burnAdd: 1 } },
-    { id: 'bulwark', art: 'relic_bulwark', name: '수호의 맹세', desc: '전투 시작 시 방어도 +10 · 받는 피해 4% 감소', effect: { blockStart: 10, takenMul: 0.96 } }
+    { id: 'bulwark', art: 'relic_bulwark', name: '수호의 맹세', desc: '전투 시작 시 방어도 +10 · 받는 피해 4% 감소', effect: { blockStart: 10, takenMul: 0.96 } },
+    { id: 'plunder', art: 'relic_plunder', name: '약탈자의 눈', desc: '전투 골드 +4 · 세일 확률 +10%', effect: { gold: 4, saleRate: 0.10 }, forCls: 'hunter' },
+    { id: 'goldscale', art: 'relic_goldscale', name: '황금 저울', desc: '상점 가격 -1 · 판매가 +15%', effect: { priceDown: 1, sellBonus: 0.15 }, forCls: 'hunter' },
+    { id: 'huntmark', art: 'relic_huntmark', name: '사냥꾼의 표식', desc: '치명타 +8% · 치명타 피해 2.6배', effect: { critAdd: 0.08, critMulBonus: 0.3 }, forCls: 'hunter' }
   ];
 
   /* ── 적 ── */
@@ -784,10 +832,10 @@
       tip: '무기를 빠르게 돌려 연격을 10까지 쌓으세요. 가득 차면 강타(+18%)가 터지고 받는 피해도 줄어듭니다.'
     },
     hunter: {
-      title: '전리품 수집', tags: ['경제', '물량', '시너지'],
-      core: ['bow', 'dagger', 'topaz', 'hunter_bow', 'rune_armor'],
-      relics: ['greed', 'thrift'],
-      tip: '골드가 남아돌면 세일과 리롤로 판을 다시 까세요. 아이템 수가 곧 시너지 수라, 넓은 가방을 채우는 것이 화력입니다.'
+      title: '전리품 사냥', tags: ['경제', '치명타', '물량'],
+      core: ['bow', 'bounty_charm', 'loot_dagger', 'golden_crossbow', 'plunder_quiver'],
+      relics: ['plunder', 'huntmark'],
+      tip: '현상금 부적과 약탈의 단검으로 승리 골드를 겹겹이 쌓고, 활과 부적을 합쳐 황금 석궁으로 키우세요. 골드가 곧 화력입니다.'
     },
     assassin: {
       title: '그림자 출혈', tags: ['출혈', '회피', '치명타'],
