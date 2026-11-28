@@ -180,7 +180,10 @@
       ids.push(id);
       const base = ITEMS[id].price;
       const sale = rnd(run) < 0.12;
-      arr.push({ id, price: sale ? Math.max(1, Math.round(base * 0.6)) : base, sale, locked: false, sold: false });
+      const an = PF.actOf(run.act).anomaly;
+      const down = ((an && an.priceDown) || 0) + PF.contractsOf(run).priceDown;
+      const price = Math.max(1, (sale ? Math.max(1, Math.round(base * 0.6)) : base) - down);
+      arr.push({ id, price, sale, locked: false, sold: false });
     }
     run.shop = keep.concat(arr);
     run.reroll = 0;
@@ -396,6 +399,17 @@
     $('#tb-bag').textContent = G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h;
     $('#tb-act').textContent = PF.actOf(run.act).name.split(' · ')[0] + (run.asc ? ' · 승천 ' + run.asc : '') + (run.daily ? ' · 도전' : '');
     $('#tb-wave').textContent = run.wave + ' / 4 웨이브';
+    const anBar = $('#anomaly-bar');
+    if (anBar) {
+      const an = PF.actOf(run.act).anomaly;
+      if (an) { anBar.style.display = ''; anBar.innerHTML = `변칙 · <b>${an.name}</b> — ${an.desc}`; }
+      else anBar.style.display = 'none';
+    }
+    const cchip = $('#tb-contracts');
+    if (cchip) {
+      if ((run.contracts || []).length) { cchip.style.display = ''; cchip.querySelector('b').textContent = run.contracts.length; }
+      else cchip.style.display = 'none';
+    }
     const rc = $('#tb-relics');
     if (rc) {
       if (run.relics.length) {
@@ -1327,9 +1341,12 @@
     S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
     S.meta.stats.wins = (S.meta.stats.wins || 0) + 1;
     checkAchievements();
-    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold;
+    const an = PF.actOf(run.act).anomaly;
+    const ct = PF.contractsOf(run);
+    const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold + ((an && an.goldBonus) || 0);
     run.gold += gold;
-    const heal = Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.2 : 0.35));
+    const healRate = Math.max(0, (run.asc >= 5 ? 0.2 : 0.35) * (an && an.healMul != null ? an.healMul : 1) - ct.healDown);
+    const heal = Math.round(maxHpOf(run) * healRate);
     run.hp = Math.min(maxHpOf(run), run.hp + heal);
     A.play('coin');
     if (wave.type === 'boss') {
@@ -1434,34 +1451,80 @@
   function showAbyssOffer(gold, heal, relic) {
     const run = S.run;
     const depth = Math.max(0, run.act - 3);
-    const deeper = depth + 1;
-    const nextName = PF.actOf(run.act + 1).name;
+    const nextAct = run.act + 1;
+    const an = PF.actOf(nextAct).anomaly;
+    const pool = PF.CONTRACTS.slice();
+    const picks = [];
+    while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    let chosen = 0;
     modal(`<h3>${depth === 0 ? '재의 왕이 쓰러졌다' : '심연의 주인이 쓰러졌다'}</h3>
       <p>${depth === 0 ? '왕좌 아래에서 끝없이 이어지는 심연이 열린다.' : '더 깊은 어둠이 숨을 고른다.'}
-      지금 내려가면 <b>${nextName}</b>이 기다립니다.</p>
+      지금 내려가면 <b>${PF.actOf(nextAct).name}</b>이 기다립니다.</p>
       ${relic ? `<div class="reward-pick"><img src="${PF.asset(relic.art)}" alt=""><div><b>${relic.name}</b><br><span>${relic.desc}</span></div></div>` : ''}
+      ${an ? `<div class="anomaly-note">다음 층의 변칙 · <b>${an.name}</b><br><span>${an.desc}</span></div>` : ''}
+      <div class="contract-head">심연의 계약 <span>축복과 저주를 함께 받습니다</span></div>
+      <div class="contract-list">${picks.map((c, i) => `
+        <div class="contract-card${i === 0 ? ' sel' : ''}" data-ct="${i}">
+          <b>${c.name}</b>
+          <span class="bl">✦ ${c.bless}</span>
+          <span class="cu">✖ ${c.curse}</span>
+        </div>`).join('')}</div>
       <div class="asc-note">심연은 끝이 없습니다. 내려갈수록 적이 강해지고, 보상도 커집니다.<br>
       지금 멈추면 <b>완주</b>로 기록됩니다.</div>
       <div class="btn-row">
-        <button class="btn primary" data-abyss="go">심연으로 내려간다</button>
+        <button class="btn primary" data-abyss="go">계약하고 내려간다</button>
         <button class="btn" data-abyss="stop">여정을 마친다</button>
       </div>`, null, true);
+    const cards = Array.from(document.querySelectorAll('[data-ct]'));
+    cards.forEach(el => {
+      el.onclick = () => {
+        chosen = +el.dataset.ct;
+        cards.forEach(x => x.classList.toggle('sel', x === el));
+        A.play('ui');
+      };
+    });
     document.querySelector('[data-abyss="go"]').onclick = () => {
       closeModal();
+      const c = picks[chosen];
+      run.contracts = run.contracts || [];
+      if (c) {
+        run.contracts.push(c.id);
+        if (c.gold) run.gold += c.gold;
+      }
       run.act++;
       run.wave = 1;
       run.gold += 12 + depth * 4;
-      run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.3 : 0.45)));
+      const ct = PF.contractsOf(run);
+      const anNow = PF.actOf(run.act).anomaly;
+      const rate = Math.max(0, 0.45 * (anNow && anNow.healMul != null ? anNow.healMul : 1) - ct.healDown);
+      run.hp = Math.min(maxHpOf(run), run.hp + Math.round(maxHpOf(run) * rate));
       rollShop(run);
       show('shop');
       renderShop();
       A.play('forge');
       toast(`<b>${PF.actOf(run.act).name}</b>에 발을 들였다`, 'gold');
+      if (c) toast(`계약 · <b>${c.name}</b> — ${c.bless} / ${c.curse}`, 'gold');
     };
     document.querySelector('[data-abyss="stop"]').onclick = () => {
       closeModal();
       endRun(true);
     };
+  }
+
+  function showContracts() {
+    const run = S.run;
+    if (!run) return;
+    const an = PF.actOf(run.act).anomaly;
+    const rows = (run.contracts || []).map(id => {
+      const c = PF.CONTRACTS.find(x => x.id === id);
+      if (!c) return '';
+      return `<div class="contract-row"><b>${c.name}</b><span class="bl">✦ ${c.bless}</span><span class="cu">✖ ${c.curse}</span></div>`;
+    }).join('');
+    modal(`<h3>심연의 계약</h3>
+      ${an ? `<div class="anomaly-note">현재 변칙 · <b>${an.name}</b><br><span>${an.desc}</span></div>` : ''}
+      <div class="contract-list">${rows || '<div class="rec-empty">아직 계약이 없다</div>'}</div>
+      <div class="detail-hint">계약은 심연에 내려갈 때마다 하나씩 맺습니다. 축복과 저주가 함께 붙습니다.</div>
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
   }
 
   /* ── 타이틀 ───────────────────────────────── */
@@ -1842,6 +1905,7 @@
         A.play('ui');
       };
     });
+    const cc = $('#tb-contracts'); if (cc) cc.onclick = () => { A.play('ui'); showContracts(); };
     const sg = $('#btn-settings'); if (sg) sg.onclick = () => { A.unlock(); showSettings(); };
     const sgs = $('#btn-settings-shop'); if (sgs) sgs.onclick = () => { A.unlock(); showSettings(); };
     const pb = $('#btn-pause');

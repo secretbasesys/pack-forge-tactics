@@ -35,6 +35,7 @@
     const syn = G.synergy(run.items);
     const rel = relicSet(run);
     const cls = CLASSES[run.cls];
+    const ct = PF.contractsOf(run);
     const items = [];
     let maxHp = cls.hp + rel.maxHp;
     let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
@@ -55,7 +56,7 @@
 
       const rt = {
         uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id,
-        dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0),
+        dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk : 0),
         cd: s.cd, st: s.st, once: s.once, magic: s.magic,
         crit: (s.crit || 0) + (b.crit || 0) + crit * 0,
         poison: (s.poison || 0) + (b.poison || 0),
@@ -64,7 +65,7 @@
         arc: (s.arc || 0) + (b.arc || 0),
         pierce: b.pierce || 0, lifesteal: b.lifesteal || 0,
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
-        heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul : 1) + (b.heal || 0),
+        heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul * ct.potion : 1) + (b.heal || 0),
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
         uses: s.once ? 1 : Infinity, maxUses: s.once ? 1 : Infinity, rech: 0, rechTime: 0, timer: 0, ready: false, dealt: 0
       };
@@ -84,6 +85,8 @@
       }
       items.push(rt);
     }
+    // 계약: 방어도
+    block += ct.block || 0;
     // 클래스 패시브
     const side = {
       isPlayer: true, cls: run.cls, name: CLASSES[run.cls].name, art: CLASSES[run.cls].art,
@@ -94,8 +97,9 @@
       items, statuses: { poison: 0, burn: 0, bleed: 0 },
       relics: rel, syn, crit: 0.05 + crit,
       speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0, blockRating: block,
-      barrierPotion, burstDealt: 0, arcaneDealt: 0,
-      guard: 0, zapBoost: rel.zapBoost || 1, _zapAcc: 0, asc: run.asc || 0
+      barrierPotion, burstDealt: 0, arcaneDealt: 0, contract: ct,
+      anomaly: PF.actOf(run.act).anomaly || null,
+      guard: 0, zapBoost: (rel.zapBoost || 1) * ct.zap, _zapAcc: 0, asc: run.asc || 0
     };
     if (rel.zapEvery) {
       side.zapEvery = rel.zapEvery; side.zapBase = 5; side.zapManaMul = 0;
@@ -138,22 +142,29 @@
 
   function enemyStats(def, act, wave, asc) {
     const depth = Math.max(0, (act || 1) - 3);
+    const an = depth > 0 ? PF.anomalyOf(depth) : null;
     let scale = (1 + (wave - 1) * 0.06) * (1 + depth * 0.38);
     let dmgMul = (1 + (wave - 1) * 0.05) * (1 + depth * 0.24);
     const a = asc || 0;
     if (a >= 1) scale *= 1.12;
     if (a >= 2) dmgMul *= 1.08;
     if (a >= 4 && (def.boss || def.elite)) dmgMul *= 1.10;
+    if (an) {
+      if (an.hpMul) scale *= an.hpMul;
+      if (an.dmgMul) dmgMul *= an.dmgMul;
+    }
     return {
       hp: Math.round(def.hp * scale * 1.05),
       dmg: Math.round(def.dmg * dmgMul * 1.16),
-      armor: def.armor ? Math.round(def.armor * (1 + depth * 0.15 + (a >= 1 ? 0.1 : 0))) : 0
+      armor: def.armor ? Math.round(def.armor * (1 + depth * 0.15 + (a >= 1 ? 0.1 : 0))) + ((an && an.armorAdd) || 0) : ((an && an.armorAdd) || 0)
     };
   }
 
-  function buildEnemy(def, act, wave, asc) {
+  function buildEnemy(def, act, wave, asc, run) {
     const es = enemyStats(def, act, wave, asc);
-    const hp = es.hp, dmg = es.dmg;
+    const ct = PF.contractsOf(run || {});
+    const hp = Math.round(es.hp * ct.eHp), dmg = Math.round(es.dmg * ct.eDmg);
+    const armor = es.armor + ct.eArmor;
     const cd = def.cd;
     const items = [{
       uid: 'e1', id: def.art, name: def.name, art: def.art,
@@ -165,10 +176,10 @@
     return {
       isPlayer: false, name: def.name, art: def.art, boss: !!def.boss, elite: !!def.elite,
       desc: def.desc,
-      hp, maxHp: hp, block: es.armor, regen: 0, stRegen: 0, mana: 0, manaMax: 0,
+      hp, maxHp: hp, block: armor, regen: 0, stRegen: 0, mana: 0, manaMax: 0,
       st: 100, stMax: 100, items, statuses: { poison: 0, burn: 0, bleed: 0 },
       crit: 0.05, speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0,
-      blockRating: es.armor, enrage: !!def.enrage, enraged: false, dodge: def.dodge || 0
+      blockRating: armor, enrage: !!def.enrage, enraged: false, dodge: def.dodge || 0
     };
   }
 
@@ -192,6 +203,16 @@
       this.log = [];
       const ss = (player.relics && player.relics.stunStart) || 0;
       if (ss > 0) enemy.stunned = Math.max(enemy.stunned, ss);
+      const an = player.anomaly;
+      if (an) {
+        if (an.startPoison) { addStatus(player, 'poison', an.startPoison); addStatus(enemy, 'poison', an.startPoison); }
+        if (an.critAdd) { player.crit += an.critAdd; enemy.crit += an.critAdd; }
+        if (an.stunStart) enemy.stunned = Math.max(enemy.stunned, an.stunStart);
+        if (an.zapBoth) {
+          const setZap = s => { s.zapEvery = Math.min(s.zapEvery || 99, an.zapBoth); s.zapBase = s.zapBase || 4; s.zapManaMul = s.zapManaMul || 0; };
+          setZap(player); setZap(enemy);
+        }
+      }
     }
     emit(ev) { this.onEvent(ev); }
 
@@ -416,7 +437,7 @@
   function simulate(run, def, act, wave, maxT) {
     const p = buildPlayer(run);
     p.hp = Math.min(p.maxHp, run.hp);
-    const e = buildEnemy(def, act, wave, run.asc || 0);
+    const e = buildEnemy(def, act, wave, run.asc || 0, run);
     const b = new Battle(p, e);
     let guard = 0;
     while (!b.over && b.t < (maxT || 95) && guard++ < 20000) b.step(1 / 30);

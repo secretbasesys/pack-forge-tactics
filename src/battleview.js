@@ -462,7 +462,7 @@
       const pov = $('#bt-pause'); if (pov) pov.classList.remove('show');
       pSide = PF.battle.buildPlayer(run);
       pSide.hp = Math.min(pSide.maxHp, run.hp);
-      eSide = PF.battle.buildEnemy(enemyDef, act, wave, (run && run.asc) || 0);
+      eSide = PF.battle.buildEnemy(enemyDef, act, wave, (run && run.asc) || 0, run);
       battle = new PF.battle.Battle(pSide, eSide);
       onEndCb = onEnd;
 

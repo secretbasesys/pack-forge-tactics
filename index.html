@@ -37,7 +37,7 @@
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v2.2.0</p>
+      <p class="title-record" style="opacity:.55">v2.3.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -65,7 +65,8 @@
         <div class="hp-mini"><i id="tb-hpbar"></i></div></div>
       <div class="tb-sep"></div>
       <div class="tb-chip"><span id="tb-bag" class="num">4×4</span></div>
-      <button class="tb-chip relic-chip" id="tb-relics" style="display:none">◆ 유물 <b class="num">0</b></button>
+      <button class="tb-chip relic-chip" id="tb-relics" style="display:none">◆<span class="lb"> 유물</span> <b class="num">0</b></button>
+      <button class="tb-chip contract-chip" id="tb-contracts" style="display:none">✖<span class="lb"> 계약</span> <b class="num">0</b></button>
       <button class="icon-btn" id="btn-sound" title="소리">♪</button>
       <button class="icon-btn" id="btn-settings-shop" title="설정" aria-label="설정" style="width:30px;height:30px">⚙</button>
       <div class="tb-round">
@@ -116,6 +117,7 @@
             </div>
             <button class="btn small" id="btn-reroll" style="margin-left:auto">리롤 1골드</button>
           </div>
+          <div class="anomaly-bar" id="anomaly-bar" style="display:none"></div>
           <div class="shop-cards" id="shop-cards"></div>
           <div class="forge-strip" id="forge-strip"></div>
         </div>

@@ -557,6 +557,47 @@
   ];
 
   /* ── 무한 심연 ── */
+  const ANOMALIES = [
+    { id: 'blood_pact', name: '잔혹한 계약', desc: '적 체력 -15%, 적 공격 +22%', hpMul: 0.85, dmgMul: 1.22 },
+    { id: 'starved_forge', name: '메마른 모루', desc: '전투 후 회복 없음, 대신 골드 +8', healMul: 0, goldBonus: 8 },
+    { id: 'storm_night', name: '번개의 밤', desc: '양쪽 모두 3초마다 번개가 내리친다', zapBoth: 3 },
+    { id: 'plague_fog', name: '역병의 안개', desc: '양쪽 모두 중독 3으로 시작', startPoison: 3 },
+    { id: 'heavy_air', name: '무거운 공기', desc: '적 방어도 +5, 상점 가격 -1', armorAdd: 5, priceDown: 1 },
+    { id: 'long_night', name: '긴 밤', desc: '적이 1.5초 기절하고 시작, 대신 적 공격 +12%', stunStart: 1.5, dmgMul: 1.12 },
+    { id: 'greed_scale', name: '탐욕의 저울', desc: '골드 +6, 적 체력 +10%', goldBonus: 6, hpMul: 1.10 },
+    { id: 'thin_veil', name: '얇은 장막', desc: '양쪽 치명타 +10%', critAdd: 0.10 }
+  ];
+  function anomalyOf(depth) {
+    if (depth < 1) return null;
+    return ANOMALIES[(depth - 1) % ANOMALIES.length];
+  }
+
+  /* ── 심연의 계약: 축복과 저주를 함께 받는다 ── */
+  const CONTRACTS = [
+    { id: 'iron', name: '철의 서약', bless: '모든 무기 공격력 +3', curse: '적 체력 +8%', atk: 3, eHp: 0.08 },
+    { id: 'bulwark', name: '방벽의 서약', bless: '방어도 +9', curse: '적 공격 +6%', block: 9, eDmg: 0.06 },
+    { id: 'greed', name: '탐욕의 서약', bless: '즉시 골드 +12 · 상점 가격 -1', curse: '적 체력 +12%', gold: 12, priceDown: 1, eHp: 0.12 },
+    { id: 'hunger', name: '목마름의 서약', bless: '물약 효과 +30%', curse: '전투 후 회복 15%p 감소', potion: 1.3, healDown: 0.15 },
+    { id: 'thunder', name: '번개의 서약', bless: '번개·비전 피해 +25%', curse: '적 방어도 +4', zap: 1.25, eArmor: 4 }
+  ];
+  function contractsOf(run) {
+    const out = { atk: 0, block: 0, potion: 1, zap: 1, healDown: 0, priceDown: 0, eHp: 1, eDmg: 1, eArmor: 0 };
+    for (const id of (run && run.contracts) || []) {
+      const c = CONTRACTS.find(x => x.id === id);
+      if (!c) continue;
+      if (c.atk) out.atk += c.atk;
+      if (c.block) out.block += c.block;
+      if (c.potion) out.potion *= c.potion;
+      if (c.zap) out.zap *= c.zap;
+      if (c.healDown) out.healDown += c.healDown;
+      if (c.priceDown) out.priceDown += c.priceDown;
+      if (c.eHp) out.eHp *= 1 + c.eHp;
+      if (c.eDmg) out.eDmg *= 1 + c.eDmg;
+      if (c.eArmor) out.eArmor += c.eArmor;
+    }
+    return out;
+  }
+
   const ABYSS = {
     normal: ['goblin','skeleton','spider','orc','wolf','cultist','gargoyle','mushroom','armor','wraith','troll','witch'],
     elite: ['golem','orc','troll','witch','armor','plague_reaper'],
@@ -583,7 +624,7 @@
     };
     return {
       name: `심연 ${d}층 · ${ABYSS.names[(d - 1) % ABYSS.names.length]}`,
-      sub: '끝나지 않는 시련', abyss: true,
+      sub: '끝나지 않는 시련', abyss: true, anomaly: anomalyOf(d),
       waves: [
         { type: 'normal', enemies: pair(ABYSS.normal) },
         { type: 'normal', enemies: pair(ABYSS.normal) },
@@ -598,6 +639,6 @@
   global.PF.asset = id => 'assets/' + id + '.webp';
   Object.assign(global.PF, {
     TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS,
-    ABYSS, actOf, abyssAct, seededRand, hash32
+    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf
   });
 })(window);
