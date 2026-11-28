@@ -875,6 +875,21 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .rl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rl-txt b{font-size:11.5px;color:var(--brass-l);font-weight:600;line-height:1.2}
 .rl-txt span{font-size:10px;color:var(--muted);line-height:1.3}
+.build-panel{display:none}
+.build-panel.show{display:block}
+.bp-row{display:flex;gap:5px;padding:6px 10px 2px;flex-wrap:wrap}
+.bp-item{position:relative;width:40px;height:40px;padding:0;border-radius:5px;border:1px solid rgba(201,162,39,.25);
+  background:rgba(0,0,0,.28);overflow:hidden;cursor:pointer}
+.bp-item img{width:100%;height:100%;object-fit:cover;display:block}
+.bp-item.unknown img{filter:grayscale(1) brightness(.35)}
+.bp-item.on{border-color:#e6c25c;box-shadow:0 0 0 1px rgba(230,194,92,.35)}
+.bp-item.on i{position:absolute;right:1px;bottom:0;font-style:normal;font-size:9px;color:#1a1206;
+  background:#e6c25c;border-radius:3px 0 0 0;padding:0 2px;line-height:1.4}
+.bp-relics{display:flex;align-items:center;gap:4px;padding:2px 10px;font-size:10px;color:var(--dim)}
+.bp-relics .tag{font-size:9.5px;padding:1px 5px;opacity:.6}
+.bp-relics .tag.on{opacity:1;border-color:rgba(230,194,92,.6);color:#ffe6a8}
+.bp-tip{font-size:10px;color:var(--dim);line-height:1.45;padding:3px 10px 8px;margin:0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .enemy-list{display:flex;flex-direction:column;gap:7px}
 .enemy-row{display:flex;gap:9px;align-items:flex-start;padding:7px 8px;border:1px solid rgba(201,162,39,.18);
   border-radius:5px;background:rgba(255,255,255,.02)}
@@ -1090,7 +1105,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v4.7.0</p>
+      <p class="title-record" style="opacity:.55">v4.8.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -1182,6 +1197,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
           <div class="forge-strip" id="forge-strip"></div>
         </div>
         <div class="panel quest-panel" id="quest-panel"></div>
+        <div class="panel build-panel" id="build-panel"></div>
         <div class="panel enemy-panel" id="enemy-panel"></div>
         <div class="panel recipes-panel" id="recipe-panel"></div>
         <div class="panel tips-panel" id="tips-panel"></div>
@@ -3989,6 +4005,38 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     return run.rng / 4294967296;
   }
 
+  /* ── 클래스 추천 빌드 패널 ─────────────────── */
+  function renderBuildPanel() {
+    const box = $('#build-panel');
+    if (!box) return;
+    const run = S.run;
+    const b = run && !run.trial ? PF.BUILDS[run.cls] : null;
+    if (!b) { box.classList.remove('show'); return; }
+    box.classList.add('show');
+    const held = new Set(run.items.map(i => i.id).concat(run.storage.map(i => i.id)));
+    const n = b.core.filter(id => held.has(id)).length;
+    const icons = b.core.map(id => {
+      const known = !!S.meta.codex[id];
+      const on = held.has(id);
+      return `<button class="bp-item${on ? ' on' : ''}${known ? '' : ' unknown'}" data-bp-item="${known ? id : ''}" title="${known ? ITEMS[id].name : '???'}">
+        <img src="${PF.asset(id)}" alt=""><i>${on ? '✔' : ''}</i></button>`;
+    }).join('');
+    const rel = b.relics.map(id => {
+      const r = RELICS.find(x => x.id === id);
+      return r ? `<span class="tag${run.relics.includes(id) ? ' on' : ''}">${r.name}</span>` : '';
+    }).join('');
+    box.innerHTML = `<div class="panel-head"><h3>추천 빌드</h3><span class="meta">${b.title} · 핵심 ${n}/${b.core.length}</span></div>
+      <div class="bp-row">${icons}</div>
+      <div class="bp-relics"><span>유물</span>${rel}</div>
+      <p class="bp-tip">${b.tip}</p>`;
+    box.querySelectorAll('[data-bp-item]').forEach(el => {
+      const id = el.dataset.bpItem;
+      if (!id) return;
+      el.onclick = () => { A.play('ui'); modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
+        <div class="btn-row"><button class="btn" data-close>닫기</button></div>`); };
+    });
+  }
+
   /* ── 런 목표(퀘스트) ─────────────────────────── */
   const QUESTS = [
     { id: 'forge3', name: '모루 단련', desc: '아이템 3회 합성', reward: 8, prog: run => [Math.min(3, run.stats.forged), 3] },
@@ -4374,6 +4422,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     renderQuests();
     renderRecipes();
     renderEnemyPanel();
+    renderBuildPanel();
     renderTips();
     renderForgeStrip();
     renderDetail();

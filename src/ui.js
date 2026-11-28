@@ -248,6 +248,38 @@
     return run.rng / 4294967296;
   }
 
+  /* ── 클래스 추천 빌드 패널 ─────────────────── */
+  function renderBuildPanel() {
+    const box = $('#build-panel');
+    if (!box) return;
+    const run = S.run;
+    const b = run && !run.trial ? PF.BUILDS[run.cls] : null;
+    if (!b) { box.classList.remove('show'); return; }
+    box.classList.add('show');
+    const held = new Set(run.items.map(i => i.id).concat(run.storage.map(i => i.id)));
+    const n = b.core.filter(id => held.has(id)).length;
+    const icons = b.core.map(id => {
+      const known = !!S.meta.codex[id];
+      const on = held.has(id);
+      return `<button class="bp-item${on ? ' on' : ''}${known ? '' : ' unknown'}" data-bp-item="${known ? id : ''}" title="${known ? ITEMS[id].name : '???'}">
+        <img src="${PF.asset(id)}" alt=""><i>${on ? '✔' : ''}</i></button>`;
+    }).join('');
+    const rel = b.relics.map(id => {
+      const r = RELICS.find(x => x.id === id);
+      return r ? `<span class="tag${run.relics.includes(id) ? ' on' : ''}">${r.name}</span>` : '';
+    }).join('');
+    box.innerHTML = `<div class="panel-head"><h3>추천 빌드</h3><span class="meta">${b.title} · 핵심 ${n}/${b.core.length}</span></div>
+      <div class="bp-row">${icons}</div>
+      <div class="bp-relics"><span>유물</span>${rel}</div>
+      <p class="bp-tip">${b.tip}</p>`;
+    box.querySelectorAll('[data-bp-item]').forEach(el => {
+      const id = el.dataset.bpItem;
+      if (!id) return;
+      el.onclick = () => { A.play('ui'); modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
+        <div class="btn-row"><button class="btn" data-close>닫기</button></div>`); };
+    });
+  }
+
   /* ── 런 목표(퀘스트) ─────────────────────────── */
   const QUESTS = [
     { id: 'forge3', name: '모루 단련', desc: '아이템 3회 합성', reward: 8, prog: run => [Math.min(3, run.stats.forged), 3] },
@@ -633,6 +665,7 @@
     renderQuests();
     renderRecipes();
     renderEnemyPanel();
+    renderBuildPanel();
     renderTips();
     renderForgeStrip();
     renderDetail();
