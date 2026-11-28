@@ -578,6 +578,24 @@
     return p.dps * 2 + Math.min(p.block, 55) * 0.34 + p.hp * 0.045 + p.stars * 1.7;
   }
 
+  /* 상점 아이템의 최적 자리 (가방 점수 증가가 가장 큰 배치) */
+  function bestSpot(run, id) {
+    const base = bagScore(run);
+    const d = ITEMS[id];
+    if (!d) return null;
+    const rots = d.shape ? [0, 1, 2, 3] : (d.w !== d.h ? [0, 1] : [0]);
+    let best = null, bestScore = base + 0.001;
+    for (const rot of rots) {
+      for (const [x, y] of G.placements(run.items, id, rot, run.level)) {
+        run.items.push({ uid: '__probe', id, x, y, rot });
+        const sc = bagScore(run);
+        run.items.pop();
+        if (sc > bestScore) { bestScore = sc; best = { x, y, rot, score: sc, gain: sc - base }; }
+      }
+    }
+    return best;
+  }
+
   /* 가방 자동 정리: 각 아이템을 더 나은 자리·회전으로 옮기는 지역 탐색 */
   function autoArrange() {
     const run = S.run;
@@ -737,12 +755,25 @@
         for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) valid[(x + xx) + ',' + (y + yy)] = true;
       }
     }
+    // 상점 아이템을 고르면 최적 자리를 금빛으로 표시
+    let hintCells = null, hintSpot = null;
+    if (sel && sel.src === 'shop') {
+      hintSpot = bestSpot(run, sel.id);
+      if (hintSpot) {
+        hintCells = {};
+        const hd = ITEMS[sel.id];
+        const sc = G.shapeCells(hd, hintSpot.rot);
+        for (const [cx, cy] of sc.cells) hintCells[(hintSpot.x + cx) + ',' + (hintSpot.y + cy)] = true;
+      }
+    }
+    S.hintSpot = hintSpot;
     grid.style.gridTemplateColumns = `repeat(${u.w}, var(--cell))`;
     let html = '';
     for (let y = 0; y < u.h; y++) {
       for (let x = 0; x < u.w; x++) {
         let cls = 'cell empty';
         if (placing && valid[x + ',' + y]) cls += ' valid';
+        if (hintCells && hintCells[x + ',' + y]) cls += ' hint';
         html += `<div class="${cls}" data-x="${x}" data-y="${y}"></div>`;
       }
     }
@@ -1134,13 +1165,15 @@
       const o = run.shop[sel.index];
       if (!o) { S.sel = null; closeDetail(); return; }
       html = itemInfoHTML(o.id) + `
+        <div class="bag-mini-wrap"><span>최적 자리</span>${bagMiniHTML(run, o.id, S.hintSpot)}
+          <b class="mini-gain">${S.hintSpot ? '방어·피해 +' + (S.hintSpot.gain > 0 ? S.hintSpot.gain.toFixed(1) : '0') : '자리 없음'}</b></div>
         <div class="detail-actions">
           <button class="btn primary" id="d-buy" ${run.gold < o.price ? 'disabled' : ''}>구매 ◈${o.price}</button>
           <button class="btn" id="d-lock">${o.locked ? '잠금 해제' : '잠금'}</button>
         </div>
         ${shopComboHTML(o.id)}
         ${compareHTML(o.id)}
-        <div class="detail-hint">구매하면 가방의 빈 자리에 바로 놓입니다.</div>`;
+        <div class="detail-hint">구매하면 가방의 <b>금빛 최적 자리</b>에 바로 놓입니다.${S.hintSpot ? '' : ' (지금은 놓을 자리가 없습니다)'}</div>`;
     } else if (sel.src === 'storage') {
       const it = run.storage[sel.index];
       if (!it) { S.sel = null; closeDetail(); return; }
@@ -1193,6 +1226,28 @@
     p.classList.remove('show');
     p.innerHTML = '';
     document.body.classList.remove('has-detail');
+  }
+
+  /* 가방 미니맵: 상세 안에서 최적 자리를 눈으로 보여준다 */
+  function bagMiniHTML(run, id, spot, rot) {
+    const u = G.UNLOCKS[run.level];
+    const occ = G.occMap(run.items);
+    const hint = {};
+    if (spot && id) {
+      const sc = G.shapeCells(ITEMS[id], rot != null ? rot : spot.rot);
+      for (const [cx, cy] of sc.cells) hint[(spot.x + cx) + ',' + (spot.y + cy)] = true;
+    }
+    let cells = '';
+    for (let y = 0; y < u.h; y++) {
+      for (let x = 0; x < u.w; x++) {
+        const it = occ.get(x + ',' + y);
+        const d = it ? ITEMS[it.id] : null;
+        const col = d ? (TAG_COLORS[d.tag] || '#8d949c') : 'rgba(255,255,255,.05)';
+        const cls = 'bm-cell' + (it ? ' filled' : '') + (hint[x + ',' + y] ? ' hint' : '');
+        cells += `<i class="${cls}" style="--c:${col}"></i>`;
+      }
+    }
+    return `<div class="bag-mini" style="grid-template-columns:repeat(${u.w},12px)">${cells}</div>`;
   }
 
   function shopComboHTML(id) {
@@ -1301,8 +1356,8 @@
     o.sold = true;
     if (o.sale && run.qlog) run.qlog.saleBuys = (run.qlog.saleBuys || 0) + 1;
     const uid = G.nextUid();
-    const ap = G.autoPlace(run.items, o.id, run.level);
-    if (ap) { run.items.push({ uid, id: o.id, x: ap.x, y: ap.y, rot: ap.rot }); }
+    const ap = bestSpot(run, o.id) || G.autoPlace(run.items, o.id, run.level);
+    if (ap) { run.items.push({ uid, id: o.id, x: ap.x, y: ap.y, rot: ap.rot, up: 0 }); }
     else { run.storage.push({ uid, id: o.id, rot: 0 }); toast('가방이 가득 차 보관함에 넣었습니다'); }
     discover(o.id);
     A.play('buy');
@@ -2233,7 +2288,7 @@
       const o = S.run.shop[i];
       if (!o || o.sold) return;
       S.sel = { src: 'shop', index: i, id: o.id, mode: 'info', rot: 0 };
-      renderShopCards(); renderDetail(); A.play('ui');
+      renderShopCards(); renderGrid(); renderDetail(); A.play('ui');
     });
 
     const ab = $('#btn-arrange');
