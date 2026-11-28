@@ -675,6 +675,8 @@
     const effHp = (es.hp / Math.max(0.3, 1 - pen)) / Math.max(0.6, 1 - (d.dodge || 0));
     const time = dps > 0.1 ? effHp / dps : 99;
     const lines = [];
+    if (run.asc >= 8 && d.boss) lines.push('승천 8 — 보스는 체력 30%에서 <b>두 번째 격노</b>(공속 +25%). 회복과 기절을 그때를 위해 아끼세요.');
+    else if (run.asc >= 7) lines.push('승천 7 — 모든 적의 방어도 +4, 공격이 10% 빠릅니다. 관통·마법이 더 값집니다.');
     if ((es.armor || 0) >= 8) lines.push('방어도가 높습니다 — 방어 관통(장창·독침·그림자 송곳니)이나 마법이 유리합니다.');
     if (d.dodge) lines.push(`회피 ${Math.round(d.dodge * 100)}% — 한 방이 큰 무기보다 빠른 다중 타격이 유리합니다.`);
     if (d.bleed) lines.push('공격마다 출혈을 겁니다 — 물약과 회복 아이템을 챙기세요.');
@@ -705,7 +707,7 @@
     const brief = battleBrief(run, d, es);
     const tcol = brief.time < 12 ? '#a9d98b' : brief.time < 22 ? '#e8cf8f' : '#e08a7c';
     box.classList.add('show');
-    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.trial ? '연습 · 3막 기준' : (run.asc ? '승천 ' + run.asc + ' · ' : '') + type + ' · ' + run.wave + '/4'}</span></div>
+    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.trial ? '연습 · 3막 기준' : (run.asc ? '승천 ' + run.asc + ' · ' : '') + type + ' · ' + run.wave + '/4'}</span><button class="btn small ghost enemy-codex" id="enemy-codex">적 도감</button></div>
       <div class="enemy-body">
         <img class="enemy-art" src="${PF.asset(d.art)}" alt="">
         <div>
@@ -722,6 +724,8 @@
         <p class="brief-line">${brief.lines[0]}</p>
         ${brief.lines[1] ? `<p class="brief-line more">${brief.lines[1]}</p>` : ''}
       </div>`;
+    const ec = $('#enemy-codex');
+    if (ec) ec.onclick = () => { A.play('ui'); enemyFilter = 'all'; renderCodex('enemies'); show('codex'); };
   }
 
   function bagParts(run) {
@@ -1315,7 +1319,7 @@
         <div>
           <div class="detail-name">${d.name}</div>
           <div class="detail-tags"><span class="tag" style="color:${RARITY[d.rarity].color};border-color:${RARITY[d.rarity].color}66">${RARITY[d.rarity].name}</span>
-            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span>${shapeMini(d)}</div>
+            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span>${shapeMini(d)}${d.hunter ? `<span class="tag hunter-only">${CLASSES.hunter.name} 전용</span>` : ''}${d.abyss ? '<span class="tag abyss-only">심연 전용</span>' : ''}</div>
           <div class="detail-stats num">${bits.join('')}</div>
         </div>
       </div>
@@ -1912,7 +1916,7 @@
     $$('#relic-list .relic-card').forEach(el => {
       el.onclick = () => {
         run.relics.push(el.dataset.relic);
-        A.play('forge');
+        A.play('relic');
         advanceAct();
       };
     });
@@ -2182,7 +2186,13 @@
       <span class="asc-desc">${ASC_DESC[S.asc] || ASC_DESC[0]}</span></div>`;
     bar.querySelectorAll('[data-asc]').forEach(el => {
       el.onclick = () => {
-        S.asc = +el.dataset.asc;
+        const n = +el.dataset.asc;
+        if (n > 0 && n > bestAsc + 1) {
+          A.play('error');
+          toast(n === bestAsc + 2 ? `승천 ${n}은 <b>승천 ${n - 1} 완주</b> 후 열립니다` : `승천 ${n - 1}부터 차례로 완주해야 열립니다`, 'warn');
+          return;
+        }
+        S.asc = n;
         S.meta.ascLast = S.asc;
         saveMeta();
         A.play('ui');
@@ -2283,7 +2293,7 @@
   /* ── 도감 ─────────────────────────────────── */
   let codexTab = 'items';
   let relicFilter = 'all';
-  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy'], ['relics', '#cx-tab-relics'], ['builds', '#cx-tab-builds']];
+  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy'], ['relics', '#cx-tab-relics'], ['builds', '#cx-tab-builds'], ['enemies', '#cx-tab-enemies']];
 
   function renderCodex(tab) {
     codexTab = tab || codexTab;
@@ -2298,6 +2308,7 @@
     else if (codexTab === 'recipes') box.innerHTML = codexRecipesHTML();
     else if (codexTab === 'relics') box.innerHTML = codexRelicsHTML();
     else if (codexTab === 'builds') box.innerHTML = codexBuildsHTML();
+    else if (codexTab === 'enemies') box.innerHTML = codexEnemiesHTML();
     else box.innerHTML = codexSynergyHTML();
     box.querySelectorAll('[data-cx-item]').forEach(el => {
       const id = el.dataset.cxItem;
@@ -2306,6 +2317,9 @@
     });
     box.querySelectorAll('[data-relic-filter]').forEach(el => {
       el.onclick = () => { relicFilter = el.dataset.relicFilter; A.play('ui'); renderCodex('relics'); };
+    });
+    box.querySelectorAll('[data-enemy-filter]').forEach(el => {
+      el.onclick = () => { enemyFilter = el.dataset.enemyFilter; A.play('ui'); renderCodex('enemies'); };
     });
     box.querySelectorAll('[data-build-go]').forEach(el => {
       el.onclick = () => {
@@ -2361,7 +2375,7 @@
           <button class="btn small bc-go" data-build-go="${k}">시작</button>
         </div>
         <div class="bc-core">${core}</div>
-        <div class="bc-relics"><span>유물</span>${rel}</div>
+        <div class="bc-relics"><span>유물</span>${rel}<span class="bc-prog">핵심 <b>${b.core.filter(id => S.meta.codex[id]).length}/${b.core.length}</b></span></div>
         <p class="bc-tip">${b.tip}</p>
       </div>`;
     }).join('');
@@ -2383,7 +2397,7 @@
           const d = ITEMS[id];
           const has = S.meta.codex[id];
           return `<div class="cx ${has ? '' : 'locked'}" data-cx-item="${has ? id : ''}">
-            <img src="${PF.asset(id)}" alt=""><div class="cx-nm">${has ? d.name : '???'}</div></div>`;
+            <img src="${PF.asset(id)}" alt="">${d.hunter ? '<i class="cx-gate" title="전리품 사냥꾼 전용">사</i>' : d.abyss ? '<i class="cx-gate abyss" title="심연 전용">심</i>' : ''}<div class="cx-nm">${has ? d.name : '???'}</div></div>`;
         }).join('')}</div>`;
     }
     return html;
@@ -2431,6 +2445,51 @@
       html += `</div>`;
     }
     return html;
+  }
+
+  let enemyFilter = 'all';
+  function enemyPlaces(id) {
+    const out = [];
+    ACTS.forEach((a, i) => a.waves.forEach((w, wi) => { if (w.enemies.includes(id)) out.push(`제${i + 1}막 ${wi + 1}`); }));
+    if (PF.ABYSS.normal.includes(id)) out.push('심연 일반');
+    if (PF.ABYSS.elite.includes(id)) out.push('심연 정예');
+    if (PF.ABYSS.boss.includes(id)) out.push('심연 보스');
+    return out;
+  }
+  function codexEnemiesHTML() {
+    const keys = Object.keys(ENEMIES);
+    const shown = keys.filter(k => {
+      const d = ENEMIES[k];
+      if (enemyFilter === 'normal') return !d.boss && !d.elite;
+      if (enemyFilter === 'elite') return !!d.elite;
+      if (enemyFilter === 'boss') return !!d.boss;
+      if (enemyFilter === 'abyss') return PF.ABYSS.normal.includes(k) || PF.ABYSS.elite.includes(k) || PF.ABYSS.boss.includes(k);
+      return true;
+    });
+    const chips = [['all', '전체'], ['normal', '일반'], ['elite', '정예'], ['boss', '보스'], ['abyss', '심연']].map(([k, l]) =>
+      `<button class="btn small ${enemyFilter === k ? '' : 'ghost'}" data-enemy-filter="${k}">${l}</button>`).join('');
+    const rows = shown.map(k => {
+      const d = ENEMIES[k];
+      const traits = [];
+      if (d.poison) traits.push(`중독 ${d.poison}`);
+      if (d.burn) traits.push(`화상 ${d.burn}`);
+      if (d.bleed) traits.push(`출혈 ${d.bleed}`);
+      if (d.armor) traits.push(`방어도 ${d.armor}`);
+      if (d.dodge) traits.push(`회피 ${Math.round(d.dodge * 100)}%`);
+      if (d.enrage) traits.push('격노');
+      const badge = d.boss ? '<span class="rl-abyss">보스</span>' : d.elite ? '<span class="rl-abyss">정예</span>' : '';
+      return `<div class="enemy-row">
+        <img src="${PF.asset(d.art)}" alt="">
+        <div class="rl-txt"><b>${d.name}</b>${badge}
+          <span>${d.desc}</span>
+          <span class="en-line">체력 <b class="num">${d.hp}</b> · 공격 <b class="num">${d.dmg}</b> · <b class="num">${d.cd}초</b>${traits.length ? ' · ' + traits.join(' · ') : ''}</span>
+          <span class="en-where">${enemyPlaces(k).join(' · ') || '—'}</span></div>
+      </div>`;
+    }).join('');
+    return `<div class="cx-head"><h3>적</h3><span>숫자는 기본값 — 막·웨이브·승천·심연 배율로 강해집니다</span>
+      <span class="cx-count">${shown.length} / ${keys.length}</span></div>
+      <div class="cx-filters">${chips}</div>
+      <div class="enemy-list">${rows}</div>`;
   }
 
   function codexSynergyHTML() {
@@ -2624,6 +2683,7 @@
     $('#cx-tab-synergy').onclick = () => renderCodex('synergy');
     $('#cx-tab-relics').onclick = () => renderCodex('relics');
     $('#cx-tab-builds').onclick = () => renderCodex('builds');
+    $('#cx-tab-enemies').onclick = () => renderCodex('enemies');
     $('#btn-codex-close').onclick = () => show('title');
 
     window.addEventListener('resize', () => {

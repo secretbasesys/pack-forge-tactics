@@ -52,6 +52,8 @@
     arcane: () => { noise(0.12, 0.07, 1800); tone(660, 0.22, 'sawtooth', 0.045, 1500); setTimeout(() => tone(990, 0.18, 'sine', 0.04, 1800), 60); },
     whoosh: () => noise(0.09, 0.05, 1400),
     boss: () => { tone(62, 0.9, 'sawtooth', 0.07, 44); noise(0.5, 0.07, 220); },
+    roar: () => { tone(46, 0.8, 'sawtooth', 0.09, 32); noise(0.42, 0.09, 180); setTimeout(() => tone(70, 0.55, 'sawtooth', 0.06, 46), 130); },
+    relic: () => { [660, 880, 1100].forEach((f, i) => setTimeout(() => tone(f, 0.24, 'triangle', 0.05, f * 1.2), i * 80)); },
     win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 90)); },
     lose: () => { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'sine', 0.06), i * 140)); },
     error: () => tone(160, 0.12, 'square', 0.05, 120)

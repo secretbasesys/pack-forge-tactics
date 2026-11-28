@@ -355,6 +355,7 @@
         last = `<b>${ev.name}</b> 다시 채워졌다`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
+        A.play('status');
         const a = anchor(ev.side === 'p', 0.45);
         if (fxOn) burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
@@ -365,6 +366,7 @@
         last = `그림자가 흘리며 <b>${ev.amount}</b> 반격`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
+        A.play('whoosh');
         const a = anchor(ev.side === 'p', 0.5);
         if (fxOn) ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
@@ -388,11 +390,12 @@
         kick(2.4);
         last = `<b>번개</b> ${ev.amount} 피해`;
       } else if (ev.type === 'enrage') {
-        floatText(ev.side === 'p', '격노', 'status');
+        floatText(ev.side === 'p', ev.second ? '격노 II' : '격노', 'status');
         const a = anchor(ev.side === 'p', 0.5);
-        if (fxOn) { ring(a.x, a.y, 'rgba(224,82,74,.95)', 24); burst(a.x, a.y, '#e0524a', 22, 170, 40); }
-        kick(5);
-        last = '<b>격노</b> — 공격이 거칠어졌다';
+        if (fxOn) { ring(a.x, a.y, 'rgba(224,82,74,.95)', ev.second ? 32 : 24); burst(a.x, a.y, '#e0524a', ev.second ? 32 : 22, ev.second ? 220 : 170, 40); }
+        kick(ev.second ? 7 : 5);
+        A.play(ev.second ? 'roar' : 'boss');
+        last = ev.second ? '<b>두 번째 격노</b> — 보스의 숨이 더 거칠어졌다' : '<b>격노</b> — 공격이 거칠어졌다';
       } else if (ev.type === 'end') {
         ended = true;
       }
@@ -470,7 +473,7 @@
       } else if (e.type === 'stun') {
         txt = e.side === 'p' ? '기절했다' : '적이 기절했다'; cls = e.side === 'p' ? 'e' : 'p'; ico = '✸';
       } else if (e.type === 'enrage') {
-        txt = e.side === 'e' ? '적이 격노했다' : '격노'; cls = 'e'; ico = '▲';
+        txt = e.side === 'e' ? (e.second ? '보스가 <b>두 번째 격노</b>' : '적이 격노했다') : (e.second ? '두 번째 격노' : '격노'); cls = 'e'; ico = '▲';
       } else if (e.type === 'end') {
         txt = e.winner === 'p' ? '<b>승리</b>' : '<b>패배</b>'; cls = 'end';
       }

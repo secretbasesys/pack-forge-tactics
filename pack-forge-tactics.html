@@ -875,6 +875,24 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .rl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rl-txt b{font-size:11.5px;color:var(--brass-l);font-weight:600;line-height:1.2}
 .rl-txt span{font-size:10px;color:var(--muted);line-height:1.3}
+.enemy-list{display:flex;flex-direction:column;gap:7px}
+.enemy-row{display:flex;gap:9px;align-items:flex-start;padding:7px 8px;border:1px solid rgba(201,162,39,.18);
+  border-radius:5px;background:rgba(255,255,255,.02)}
+.enemy-row img{width:46px;height:46px;border-radius:5px;object-fit:cover;border:1px solid rgba(201,162,39,.32);flex:0 0 auto}
+.enemy-row .rl-txt{flex:1 1 auto}
+.enemy-row .rl-txt span{color:var(--muted)}
+.en-line{font-size:10.5px;color:#c8b592 !important}
+.en-line b{color:var(--ivory);font-weight:600}
+.en-where{font-size:9.5px;color:#7d6e5c !important;letter-spacing:.02em}
+.bc-prog{margin-left:auto;font-size:10px;color:var(--dim);align-self:center}
+.bc-prog b{color:var(--brass-l);font-weight:700}
+.tag.hunter-only{color:#e8cf8f;border-color:rgba(224,190,82,.45);background:rgba(224,190,82,.08)}
+.tag.abyss-only{color:#c39bff;border-color:rgba(160,120,255,.45);background:rgba(160,120,255,.08)}
+.cx{position:relative}
+.cx-gate{position:absolute;left:2px;top:2px;font-style:normal;font-size:8.5px;line-height:1;
+  padding:2px 3px;border-radius:3px;color:#1a1206;background:#d9b45a;font-weight:700;z-index:2}
+.cx-gate.abyss{background:#b58ce8;color:#150c22}
+.enemy-codex{margin-left:6px;flex:0 0 auto}
 .rl-abyss{display:inline-block;width:fit-content;font-size:9px;color:#c39bff;border:1px solid rgba(160,120,255,.4);
   border-radius:3px;padding:0 3px;margin:1px 0 1px}
 .build-list{display:flex;flex-direction:column;gap:9px}
@@ -1072,7 +1090,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v4.5.0</p>
+      <p class="title-record" style="opacity:.55">v4.7.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -1248,6 +1266,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn small ghost" data-cx="synergy" id="cx-tab-synergy">시너지</button>
         <button class="btn small ghost" data-cx="relics" id="cx-tab-relics">유물</button>
         <button class="btn small ghost" data-cx="builds" id="cx-tab-builds">빌드</button>
+        <button class="btn small ghost" data-cx="enemies" id="cx-tab-enemies">적</button>
         <button class="btn small ghost" id="btn-codex-close">✕</button>
       </div>
     </div>
@@ -2466,6 +2485,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     arcane: () => { noise(0.12, 0.07, 1800); tone(660, 0.22, 'sawtooth', 0.045, 1500); setTimeout(() => tone(990, 0.18, 'sine', 0.04, 1800), 60); },
     whoosh: () => noise(0.09, 0.05, 1400),
     boss: () => { tone(62, 0.9, 'sawtooth', 0.07, 44); noise(0.5, 0.07, 220); },
+    roar: () => { tone(46, 0.8, 'sawtooth', 0.09, 32); noise(0.42, 0.09, 180); setTimeout(() => tone(70, 0.55, 'sawtooth', 0.06, 46), 130); },
+    relic: () => { [660, 880, 1100].forEach((f, i) => setTimeout(() => tone(f, 0.24, 'triangle', 0.05, f * 1.2), i * 80)); },
     win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 90)); },
     lose: () => { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'sine', 0.06), i * 140)); },
     error: () => tone(160, 0.12, 'square', 0.05, 120)
@@ -3415,6 +3436,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         last = `<b>${ev.name}</b> 다시 채워졌다`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
+        A.play('status');
         const a = anchor(ev.side === 'p', 0.45);
         if (fxOn) burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
@@ -3425,6 +3447,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         last = `그림자가 흘리며 <b>${ev.amount}</b> 반격`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
+        A.play('whoosh');
         const a = anchor(ev.side === 'p', 0.5);
         if (fxOn) ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
@@ -3448,11 +3471,12 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         kick(2.4);
         last = `<b>번개</b> ${ev.amount} 피해`;
       } else if (ev.type === 'enrage') {
-        floatText(ev.side === 'p', '격노', 'status');
+        floatText(ev.side === 'p', ev.second ? '격노 II' : '격노', 'status');
         const a = anchor(ev.side === 'p', 0.5);
-        if (fxOn) { ring(a.x, a.y, 'rgba(224,82,74,.95)', 24); burst(a.x, a.y, '#e0524a', 22, 170, 40); }
-        kick(5);
-        last = '<b>격노</b> — 공격이 거칠어졌다';
+        if (fxOn) { ring(a.x, a.y, 'rgba(224,82,74,.95)', ev.second ? 32 : 24); burst(a.x, a.y, '#e0524a', ev.second ? 32 : 22, ev.second ? 220 : 170, 40); }
+        kick(ev.second ? 7 : 5);
+        A.play(ev.second ? 'roar' : 'boss');
+        last = ev.second ? '<b>두 번째 격노</b> — 보스의 숨이 더 거칠어졌다' : '<b>격노</b> — 공격이 거칠어졌다';
       } else if (ev.type === 'end') {
         ended = true;
       }
@@ -3530,7 +3554,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       } else if (e.type === 'stun') {
         txt = e.side === 'p' ? '기절했다' : '적이 기절했다'; cls = e.side === 'p' ? 'e' : 'p'; ico = '✸';
       } else if (e.type === 'enrage') {
-        txt = e.side === 'e' ? '적이 격노했다' : '격노'; cls = 'e'; ico = '▲';
+        txt = e.side === 'e' ? (e.second ? '보스가 <b>두 번째 격노</b>' : '적이 격노했다') : (e.second ? '두 번째 격노' : '격노'); cls = 'e'; ico = '▲';
       } else if (e.type === 'end') {
         txt = e.winner === 'p' ? '<b>승리</b>' : '<b>패배</b>'; cls = 'end';
       }
@@ -4392,6 +4416,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     const effHp = (es.hp / Math.max(0.3, 1 - pen)) / Math.max(0.6, 1 - (d.dodge || 0));
     const time = dps > 0.1 ? effHp / dps : 99;
     const lines = [];
+    if (run.asc >= 8 && d.boss) lines.push('승천 8 — 보스는 체력 30%에서 <b>두 번째 격노</b>(공속 +25%). 회복과 기절을 그때를 위해 아끼세요.');
+    else if (run.asc >= 7) lines.push('승천 7 — 모든 적의 방어도 +4, 공격이 10% 빠릅니다. 관통·마법이 더 값집니다.');
     if ((es.armor || 0) >= 8) lines.push('방어도가 높습니다 — 방어 관통(장창·독침·그림자 송곳니)이나 마법이 유리합니다.');
     if (d.dodge) lines.push(`회피 ${Math.round(d.dodge * 100)}% — 한 방이 큰 무기보다 빠른 다중 타격이 유리합니다.`);
     if (d.bleed) lines.push('공격마다 출혈을 겁니다 — 물약과 회복 아이템을 챙기세요.');
@@ -4422,7 +4448,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     const brief = battleBrief(run, d, es);
     const tcol = brief.time < 12 ? '#a9d98b' : brief.time < 22 ? '#e8cf8f' : '#e08a7c';
     box.classList.add('show');
-    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.trial ? '연습 · 3막 기준' : (run.asc ? '승천 ' + run.asc + ' · ' : '') + type + ' · ' + run.wave + '/4'}</span></div>
+    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.trial ? '연습 · 3막 기준' : (run.asc ? '승천 ' + run.asc + ' · ' : '') + type + ' · ' + run.wave + '/4'}</span><button class="btn small ghost enemy-codex" id="enemy-codex">적 도감</button></div>
       <div class="enemy-body">
         <img class="enemy-art" src="${PF.asset(d.art)}" alt="">
         <div>
@@ -4439,6 +4465,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <p class="brief-line">${brief.lines[0]}</p>
         ${brief.lines[1] ? `<p class="brief-line more">${brief.lines[1]}</p>` : ''}
       </div>`;
+    const ec = $('#enemy-codex');
+    if (ec) ec.onclick = () => { A.play('ui'); enemyFilter = 'all'; renderCodex('enemies'); show('codex'); };
   }
 
   function bagParts(run) {
@@ -5032,7 +5060,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <div>
           <div class="detail-name">${d.name}</div>
           <div class="detail-tags"><span class="tag" style="color:${RARITY[d.rarity].color};border-color:${RARITY[d.rarity].color}66">${RARITY[d.rarity].name}</span>
-            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span>${shapeMini(d)}</div>
+            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span>${shapeMini(d)}${d.hunter ? `<span class="tag hunter-only">${CLASSES.hunter.name} 전용</span>` : ''}${d.abyss ? '<span class="tag abyss-only">심연 전용</span>' : ''}</div>
           <div class="detail-stats num">${bits.join('')}</div>
         </div>
       </div>
@@ -5629,7 +5657,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     $$('#relic-list .relic-card').forEach(el => {
       el.onclick = () => {
         run.relics.push(el.dataset.relic);
-        A.play('forge');
+        A.play('relic');
         advanceAct();
       };
     });
@@ -5899,7 +5927,13 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       <span class="asc-desc">${ASC_DESC[S.asc] || ASC_DESC[0]}</span></div>`;
     bar.querySelectorAll('[data-asc]').forEach(el => {
       el.onclick = () => {
-        S.asc = +el.dataset.asc;
+        const n = +el.dataset.asc;
+        if (n > 0 && n > bestAsc + 1) {
+          A.play('error');
+          toast(n === bestAsc + 2 ? `승천 ${n}은 <b>승천 ${n - 1} 완주</b> 후 열립니다` : `승천 ${n - 1}부터 차례로 완주해야 열립니다`, 'warn');
+          return;
+        }
+        S.asc = n;
         S.meta.ascLast = S.asc;
         saveMeta();
         A.play('ui');
@@ -6000,7 +6034,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   /* ── 도감 ─────────────────────────────────── */
   let codexTab = 'items';
   let relicFilter = 'all';
-  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy'], ['relics', '#cx-tab-relics'], ['builds', '#cx-tab-builds']];
+  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy'], ['relics', '#cx-tab-relics'], ['builds', '#cx-tab-builds'], ['enemies', '#cx-tab-enemies']];
 
   function renderCodex(tab) {
     codexTab = tab || codexTab;
@@ -6015,6 +6049,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     else if (codexTab === 'recipes') box.innerHTML = codexRecipesHTML();
     else if (codexTab === 'relics') box.innerHTML = codexRelicsHTML();
     else if (codexTab === 'builds') box.innerHTML = codexBuildsHTML();
+    else if (codexTab === 'enemies') box.innerHTML = codexEnemiesHTML();
     else box.innerHTML = codexSynergyHTML();
     box.querySelectorAll('[data-cx-item]').forEach(el => {
       const id = el.dataset.cxItem;
@@ -6023,6 +6058,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     });
     box.querySelectorAll('[data-relic-filter]').forEach(el => {
       el.onclick = () => { relicFilter = el.dataset.relicFilter; A.play('ui'); renderCodex('relics'); };
+    });
+    box.querySelectorAll('[data-enemy-filter]').forEach(el => {
+      el.onclick = () => { enemyFilter = el.dataset.enemyFilter; A.play('ui'); renderCodex('enemies'); };
     });
     box.querySelectorAll('[data-build-go]').forEach(el => {
       el.onclick = () => {
@@ -6078,7 +6116,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
           <button class="btn small bc-go" data-build-go="${k}">시작</button>
         </div>
         <div class="bc-core">${core}</div>
-        <div class="bc-relics"><span>유물</span>${rel}</div>
+        <div class="bc-relics"><span>유물</span>${rel}<span class="bc-prog">핵심 <b>${b.core.filter(id => S.meta.codex[id]).length}/${b.core.length}</b></span></div>
         <p class="bc-tip">${b.tip}</p>
       </div>`;
     }).join('');
@@ -6100,7 +6138,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
           const d = ITEMS[id];
           const has = S.meta.codex[id];
           return `<div class="cx ${has ? '' : 'locked'}" data-cx-item="${has ? id : ''}">
-            <img src="${PF.asset(id)}" alt=""><div class="cx-nm">${has ? d.name : '???'}</div></div>`;
+            <img src="${PF.asset(id)}" alt="">${d.hunter ? '<i class="cx-gate" title="전리품 사냥꾼 전용">사</i>' : d.abyss ? '<i class="cx-gate abyss" title="심연 전용">심</i>' : ''}<div class="cx-nm">${has ? d.name : '???'}</div></div>`;
         }).join('')}</div>`;
     }
     return html;
@@ -6148,6 +6186,51 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       html += `</div>`;
     }
     return html;
+  }
+
+  let enemyFilter = 'all';
+  function enemyPlaces(id) {
+    const out = [];
+    ACTS.forEach((a, i) => a.waves.forEach((w, wi) => { if (w.enemies.includes(id)) out.push(`제${i + 1}막 ${wi + 1}`); }));
+    if (PF.ABYSS.normal.includes(id)) out.push('심연 일반');
+    if (PF.ABYSS.elite.includes(id)) out.push('심연 정예');
+    if (PF.ABYSS.boss.includes(id)) out.push('심연 보스');
+    return out;
+  }
+  function codexEnemiesHTML() {
+    const keys = Object.keys(ENEMIES);
+    const shown = keys.filter(k => {
+      const d = ENEMIES[k];
+      if (enemyFilter === 'normal') return !d.boss && !d.elite;
+      if (enemyFilter === 'elite') return !!d.elite;
+      if (enemyFilter === 'boss') return !!d.boss;
+      if (enemyFilter === 'abyss') return PF.ABYSS.normal.includes(k) || PF.ABYSS.elite.includes(k) || PF.ABYSS.boss.includes(k);
+      return true;
+    });
+    const chips = [['all', '전체'], ['normal', '일반'], ['elite', '정예'], ['boss', '보스'], ['abyss', '심연']].map(([k, l]) =>
+      `<button class="btn small ${enemyFilter === k ? '' : 'ghost'}" data-enemy-filter="${k}">${l}</button>`).join('');
+    const rows = shown.map(k => {
+      const d = ENEMIES[k];
+      const traits = [];
+      if (d.poison) traits.push(`중독 ${d.poison}`);
+      if (d.burn) traits.push(`화상 ${d.burn}`);
+      if (d.bleed) traits.push(`출혈 ${d.bleed}`);
+      if (d.armor) traits.push(`방어도 ${d.armor}`);
+      if (d.dodge) traits.push(`회피 ${Math.round(d.dodge * 100)}%`);
+      if (d.enrage) traits.push('격노');
+      const badge = d.boss ? '<span class="rl-abyss">보스</span>' : d.elite ? '<span class="rl-abyss">정예</span>' : '';
+      return `<div class="enemy-row">
+        <img src="${PF.asset(d.art)}" alt="">
+        <div class="rl-txt"><b>${d.name}</b>${badge}
+          <span>${d.desc}</span>
+          <span class="en-line">체력 <b class="num">${d.hp}</b> · 공격 <b class="num">${d.dmg}</b> · <b class="num">${d.cd}초</b>${traits.length ? ' · ' + traits.join(' · ') : ''}</span>
+          <span class="en-where">${enemyPlaces(k).join(' · ') || '—'}</span></div>
+      </div>`;
+    }).join('');
+    return `<div class="cx-head"><h3>적</h3><span>숫자는 기본값 — 막·웨이브·승천·심연 배율로 강해집니다</span>
+      <span class="cx-count">${shown.length} / ${keys.length}</span></div>
+      <div class="cx-filters">${chips}</div>
+      <div class="enemy-list">${rows}</div>`;
   }
 
   function codexSynergyHTML() {
@@ -6341,6 +6424,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     $('#cx-tab-synergy').onclick = () => renderCodex('synergy');
     $('#cx-tab-relics').onclick = () => renderCodex('relics');
     $('#cx-tab-builds').onclick = () => renderCodex('builds');
+    $('#cx-tab-enemies').onclick = () => renderCodex('enemies');
     $('#btn-codex-close').onclick = () => show('title');
 
     window.addEventListener('resize', () => {
