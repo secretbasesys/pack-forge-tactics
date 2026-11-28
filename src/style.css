@@ -760,3 +760,11 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   .class-portrait{width:100%;height:150px}
   .class-info h3{font-size:16px;margin-top:6px}
 }
+
+/* ── 특수형: 오목 칸 표시 · 모양 미니맵 ── */
+.cell.notch{box-shadow:inset 0 0 0 1px rgba(240,210,122,.38);background-image:repeating-linear-gradient(45deg,rgba(240,210,122,.10) 0 4px,transparent 4px 9px)}
+.cell.notch::after{content:'';position:absolute;inset:32%;border:1px dashed rgba(240,210,122,.55);border-radius:2px}
+.mini-shape{display:inline-grid;gap:1px;vertical-align:middle;margin-left:2px}
+.mini-shape .ms{display:block;width:9px;height:9px;border-radius:1px}
+.mini-shape .ms.on{background:rgba(240,210,122,.85)}
+.mini-shape .ms.off{border:1px dashed rgba(240,210,122,.35)}

@@ -14,20 +14,40 @@
   function nextUid() { return 'i' + (uidSeq++); }
 
   function def(id) { return ITEMS[id]; }
-  /* 폴리오미노: shape 문자열 배열('X.' 등)로 칸 모양 정의 */
+  /* 폴리오미노: shape 문자열 배열('X.' 등)로 칸 모양 정의.
+     특수형은 4방향 회전(0~3), 사각형은 2방향(0~1) */
+  function normRot(d, rot) {
+    const r = ((rot || 0) % 4 + 4) % 4;
+    return d.shape ? r : r % 2;
+  }
+  function nextRot(d, rot) {
+    return d.shape ? (normRot(d, rot) + 1) % 4 : (normRot(d, rot) + 1) % 2;
+  }
   function shapeCells(d, rot) {
     if (!d.shape) {
-      const [w, h] = (rot || 0) % 2 ? [d.h, d.w] : [d.w, d.h];
+      const [w, h] = normRot(d, rot) % 2 ? [d.h, d.w] : [d.w, d.h];
       const cells = [];
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push([x, y]);
       return { cells, w, h };
     }
-    const base = [];
-    d.shape.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== '.') base.push([x, y]); });
-    const bw = d.shape[0].length, bh = d.shape.length;
-    if ((rot || 0) % 2 === 0) return { cells: base, w: bw, h: bh };
-    const rotCells = base.map(([x, y]) => [bh - 1 - y, x]);
-    return { cells: rotCells, w: bh, h: bw };
+    let cells = [];
+    let w = d.shape[0].length, h = d.shape.length;
+    d.shape.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== '.') cells.push([x, y]); });
+    const r = normRot(d, rot);
+    for (let i = 0; i < r; i++) {
+      cells = cells.map(([x, y]) => [h - 1 - y, x]);
+      const nh = w; w = h; h = nh;
+    }
+    return { cells, w, h };
+  }
+  /* 모양의 바운딩 박스 안에서 비어 있는 칸(다른 아이템을 끼울 수 있는 곳) */
+  function notchCells(d, rot) {
+    if (!d.shape) return [];
+    const sc = shapeCells(d, rot);
+    const set = new Set(sc.cells.map(([x, y]) => x + ',' + y));
+    const out = [];
+    for (let y = 0; y < sc.h; y++) for (let x = 0; x < sc.w; x++) if (!set.has(x + ',' + y)) out.push([x, y]);
+    return out;
   }
   function dims(d, rot) { const sc = shapeCells(d, rot); return [sc.w, sc.h]; }
   function cellsOf(item) {
@@ -118,7 +138,9 @@
 
   function autoPlace(items, id, level, preferRot) {
     const d = ITEMS[id];
-    const rots = preferRot != null ? [preferRot, (preferRot + 1) % 2] : (d.w !== d.h ? [0, 1] : [0]);
+    const rots = preferRot != null
+      ? [preferRot, nextRot(d, preferRot), nextRot(d, nextRot(d, preferRot)), nextRot(d, nextRot(d, nextRot(d, preferRot)))]
+      : (d.shape ? [0, 1, 2, 3] : (d.w !== d.h ? [0, 1] : [0]));
     for (const rot of rots) {
       const ps = placements(items, id, rot, level);
       if (ps.length) {
@@ -220,6 +242,6 @@
   global.PF.grid = {
     W, H, UNLOCKS, UNLOCK_COST, nextUid, dims, cellsOf, occMap, unlockedDims,
     canPlace, placements, autoPlace, synergy, forgeOptions, baseStats, setRelicCtx,
-    shapeCells, polyPoints, polyRaw
+    shapeCells, polyPoints, polyRaw, notchCells, nextRot, normRot
   };
 })(window);

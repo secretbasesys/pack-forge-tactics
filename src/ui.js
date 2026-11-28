@@ -502,7 +502,7 @@
         img.style.height = size + 'px';
         img.style.left = ((cw - size) / 2) + 'px';
         img.style.top = ((ch - size) / 2) + 'px';
-        img.style.transform = it.rot ? 'rotate(90deg)' : 'none';
+        img.style.transform = it.rot ? 'rotate(' + (it.rot * 90) + 'deg)' : 'none';
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'poly-line');
         svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -540,6 +540,18 @@
       grid.appendChild(el);
     }
     drawSynergyLines(syn, fopts);
+    // 선택한 특수형 아이템의 오목한 빈 칸을 표시
+    if (sel && sel.src === 'grid') {
+      const sit = run.items.find(i => i.uid === sel.uid);
+      const sd = sit && ITEMS[sit.id];
+      if (sd && sd.shape) {
+        for (const [nx, ny] of G.notchCells(sd, sit.rot)) {
+          const cx = sit.x + nx, cy = sit.y + ny;
+          const cel = grid.querySelector(`.cell[data-x="${cx}"][data-y="${cy}"]`);
+          if (cel) cel.classList.add('notch');
+        }
+      }
+    }
   }
 
   function rotDir(dir, rot) {
@@ -703,7 +715,8 @@
     run.items.splice(Math.min(idxA, idxB), 1);
     const uid = G.nextUid();
     let placed = null;
-    const rots = [0, 1];
+    const outDef = ITEMS[o.recipe.into];
+    const rots = outDef.shape ? [0, 1, 2, 3] : [0, 1];
     for (const rot of rots) {
       if (G.canPlace(run.items, o.recipe.into, rot, pa.x, pa.y, run.level)) { placed = { x: pa.x, y: pa.y, rot }; break; }
     }
@@ -730,6 +743,16 @@
   }
 
   /* ── 상세 패널 ────────────────────────────── */
+  function shapeMini(d) {
+    if (!d.shape) return '';
+    const w = d.shape[0].length, h = d.shape.length;
+    let cells = '';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      cells += d.shape[y][x] === '.' ? '<i class="ms off"></i>' : '<i class="ms on"></i>';
+    }
+    return `<div class="mini-shape" style="grid-template-columns:repeat(${w},9px)">${cells}</div>`;
+  }
+
   function itemInfoHTML(id, extra) {
     const d = ITEMS[id];
     const s = d.stats || {};
@@ -776,7 +799,7 @@
         <div>
           <div class="detail-name">${d.name}</div>
           <div class="detail-tags"><span class="tag" style="color:${RARITY[d.rarity].color};border-color:${RARITY[d.rarity].color}66">${RARITY[d.rarity].name}</span>
-            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span></div>
+            <span class="tag">${TAGS[d.tag]}</span><span class="tag">${shapeLabel(d)}</span>${shapeMini(d)}</div>
           <div class="detail-stats num">${bits.join('')}</div>
         </div>
       </div>
@@ -856,7 +879,7 @@
     on('d-lock', () => { const o = run.shop[sel.index]; o.locked = !o.locked; renderShop(); });
     on('d-place', () => { sel.mode = 'place'; sel.uid = null; sel.rot = run.storage[sel.index].rot || 0; renderGrid(); renderDetail(); });
     on('d-move', () => { sel.mode = 'place'; sel.rot = run.items.find(i => i.uid === sel.uid).rot; renderGrid(); renderDetail(); });
-    on('d-rot', () => { sel.rot = (sel.rot + 1) % 2; renderGrid(); renderDetail(); });
+    on('d-rot', () => { sel.rot = G.nextRot(ITEMS[sel.id], sel.rot); renderGrid(); renderDetail(); });
     on('d-cancel', () => { sel.mode = 'info'; renderGrid(); renderDetail(); });
     on('d-store', () => {
       const i = run.items.findIndex(x => x.uid === sel.uid);
@@ -1676,7 +1699,7 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { S.sel = null; closeDetail(); if (S.screen === 'shop') renderGrid(); }
       if (S.screen === 'shop' && S.sel && S.sel.mode === 'place' && (e.key === 'r' || e.key === 'R')) {
-        S.sel.rot = (S.sel.rot + 1) % 2; renderGrid(); renderDetail();
+        S.sel.rot = G.nextRot(ITEMS[S.sel.id], S.sel.rot); renderGrid(); renderDetail();
       }
     });
   }

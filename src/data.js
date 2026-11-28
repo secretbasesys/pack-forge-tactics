@@ -277,6 +277,36 @@
       desc: 'T자 머리 아래 빈 칸에 방어구를 끼우면 중심이 잡혀 단단해진다.',
       flavor: '머리부터 내려온다.'
     },
+    keep_shield: {
+      name: '성채 방패', tag: 'shield', rarity: 'legendary', price: 15, w: 3, h: 3,
+      shape: ['X..', 'X..', 'XXX'],
+      stats: { block: 24, thorns: 3 },
+      stars: [
+        { dir: 'E', tag: 'armor', to: 'self', effect: { block: 6 }, label: '방어도 +6' },
+        { dir: 'S', tag: 'weapon', to: 'self', effect: { thorns: 3 }, label: '반사 +3' }
+      ],
+      desc: 'L자 거대 방패. 안쪽 빈 2×2에 갑옷을 통째로 들여놓을 수 있다. 회전하면 오목한 방향이 바뀐다.',
+      flavor: '문이 아니라 성벽이다.'
+    },
+    fork_staff: {
+      name: '쌍갈래 지팡이', tag: 'weapon', rarity: 'epic', price: 11, w: 3, h: 2,
+      shape: ['XXX', '.X.'],
+      stats: { dmg: 16, cd: 1.7, st: 11, mana: 2, magic: true },
+      stars: [
+        { dir: 'W', tag: 'gem', to: 'self', effect: { mana: 1 }, label: '마나 +1' },
+        { dir: 'E', tag: 'gem', to: 'self', effect: { dmg: 3 }, label: '공격력 +3' }
+      ],
+      desc: 'T자로 뻗은 두 갈래가 각각 보석을 받는다. 아래 빈 두 칸에 물약을 끼워 넣어도 된다.',
+      flavor: '하나를 부르면 둘이 답한다.'
+    },
+    saw_axe: {
+      name: '톱니 도끼', tag: 'weapon', rarity: 'epic', price: 10, w: 3, h: 2,
+      shape: ['XX.', '.XX'],
+      stats: { dmg: 19, cd: 1.8, st: 12, bleed: 2 },
+      stars: [{ dir: 'N', tag: 'rune', to: 'self', effect: { speed: 0.14 }, label: '공격속도 +14%' }],
+      desc: 'Z자 날이 두 번 베고 비틀어 뜯는다. 위쪽 룬이 날을 더 빠르게 돈다.',
+      flavor: '한 번 베면 두 번 아물지 않는다.'
+    },
 
     /* ── 기타 ── */
     whetstone: {
@@ -415,7 +445,10 @@
     { a: 'hammer', b: 'rune_storm', into: 'thunderstaff' },
     { a: 'potion_green', b: 'rune_fire', into: 'boiling_elixir' },
     { a: 'potion_blue', b: 'rune_frost', into: 'mana_barrier' },
-    { a: 'alchemy_flask', b: 'herb', into: 'holy_relic' }
+    { a: 'alchemy_flask', b: 'herb', into: 'holy_relic' },
+    { a: 'hook_axe', b: 'rune_blood', into: 'saw_axe' },
+    { a: 'tower_shield', b: 'rune_blood', into: 'keep_shield' },
+    { a: 'staff', b: 'topaz', into: 'fork_staff' }
   ];
 
   /* ── 클래스 ── */
