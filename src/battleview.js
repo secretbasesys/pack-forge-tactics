@@ -224,6 +224,9 @@
       const d = document.createElement('div');
       d.className = 'bchip' + (it.passive ? ' passive' : '');
       d.innerHTML = `<img src="${PF.asset(it.art)}" alt=""><div class="cd"></div>`;
+      d.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (PF.ui && PF.ui.tip) PF.ui.tip(d, it.id, '전투 중 발동 주기와 효과'); });
+      d.addEventListener('pointerup', () => { if (PF.ui && PF.ui.hideTip) setTimeout(PF.ui.hideTip, 1400); });
+      d.addEventListener('pointerleave', () => { if (PF.ui && PF.ui.hideTip) PF.ui.hideTip(); });
       row.appendChild(d);
       map[it.uid] = d;
     }
@@ -273,10 +276,12 @@
     $('#bt-log').innerHTML = logLines.map(l => '<div>' + l + '</div>').join('');
   }
 
+  let lastSwing = '';
   function handleEvents(events) {
     let last = '';
     for (const ev of events) {
       if (ev.type === 'swing') {
+        lastSwing = ev.name || '';
         const isP = ev.side === 'p';
           if (!fxOn) { /* 연출 끔 */ } else if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
         else slash(isP, '#ffb066');
@@ -290,7 +295,8 @@
         else kick(3.2);
         shake(isP);
         A.play(ev.crit ? 'crit' : 'hit');
-        last = ev.crit ? `<b>치명타!</b> ${ev.amount} 피해` : `${ev.amount} 피해`;
+        const who = lastSwing && ev.side === 'e' ? lastSwing + ' · ' : '';
+        last = ev.crit ? `${who}<b>치명타!</b> ${ev.amount} 피해` : `${who}${ev.amount} 피해`;
       } else if (ev.type === 'heal') {
         floatText(ev.side === 'p', '+' + ev.amount, 'heal');
         const a = anchor(ev.side === 'p', 0.55);

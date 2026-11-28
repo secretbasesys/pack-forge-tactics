@@ -456,7 +456,10 @@
     troll: { name: '동굴 트롤', art: 'troll', hp: 130, dmg: 10, cd: 2.4, desc: '뼈로 만든 몽둥이' },
     witch: { name: '혈마녀', art: 'witch', hp: 106, dmg: 7, cd: 1.6, bleed: 2, desc: '바늘은 피를 기억한다' },
     drake: { name: '녹아내린 비룡', art: 'drake', hp: 200, dmg: 10, cd: 1.8, burn: 3, boss: true, desc: '날개가 용암으로 붉다' },
-    ashking: { name: '재의 왕', art: 'ashking', hp: 310, dmg: 11, cd: 1.7, armor: 10, bleed: 2, boss: true, desc: '모든 모루의 주인' }
+    ashking: { name: '재의 왕', art: 'ashking', hp: 310, dmg: 11, cd: 1.7, armor: 10, bleed: 2, boss: true, desc: '모든 모루의 주인' },
+    ironheart: { name: '강철 심장', art: 'ironheart', hp: 270, dmg: 12, cd: 2.0, armor: 14, boss: true, enrage: true, desc: '용광로를 심장으로 바꾼 거신' },
+    shadowlord: { name: '그림자 대공', art: 'shadowlord', hp: 245, dmg: 14, cd: 1.5, bleed: 3, dodge: 0.14, boss: true, desc: '왕관이 어둠으로 타오른다' },
+    plague_reaper: { name: '역병 수확자', art: 'plague_reaper', hp: 150, dmg: 8, cd: 1.7, poison: 4, elite: true, desc: '낫에서 포자가 흩날린다' }
   };
 
   /* ── 막 구성 ── */
@@ -493,8 +496,8 @@
   /* ── 무한 심연 ── */
   const ABYSS = {
     normal: ['goblin','skeleton','spider','orc','wolf','cultist','gargoyle','mushroom','armor','wraith','troll','witch'],
-    elite: ['golem','orc','troll','witch','armor'],
-    boss: ['tyrant','drake','ashking'],
+    elite: ['golem','orc','troll','witch','armor','plague_reaper'],
+    boss: ['tyrant','drake','ashking','ironheart','shadowlord'],
     names: ['잿불 회랑','뼈의 우물','얼어붙은 모루','끝없는 용광로','재의 계단','검은 노을']
   };
   function hash32(n) {

@@ -355,6 +355,7 @@
     if (d.burn) traits.push(`<span class="trait">화상 ${d.burn}</span>`);
     if (d.bleed) traits.push(`<span class="trait">출혈 ${d.bleed}</span>`);
     if (es.armor) traits.push(`<span class="trait">방어도 ${es.armor}</span>`);
+    if (d.dodge) traits.push(`<span class="trait">회피 ${Math.round(d.dodge * 100)}%</span>`);
     if (wave.type !== 'normal') traits.push(`<span class="trait boss">${type}</span>`);
     box.classList.add('show');
     box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.asc ? '승천 ' + run.asc + ' · ' : ''}${type} · ${run.wave}/4</span></div>
@@ -941,7 +942,7 @@
     if (tipHideTimer) clearTimeout(tipHideTimer);
     tipHideTimer = setTimeout(hideTip, ms || 1200);
   }
-  function tipHTML(id) {
+  function tipHTML(id, hint) {
     const d = ITEMS[id];
     const st = d.stats || {};
     const bits = [];
@@ -962,13 +963,13 @@
       <div class="t-tag">${TAGS[d.tag]} · ${d.shape ? '특수형 ' + d.shape.join('').split('').filter(c => c !== '.').length + '칸' : d.w + '×' + d.h} · ${RARITY[d.rarity].name}</div>
       <div class="t-st">${bits.join(' · ') || '패시브'}</div>
       ${stars ? '<div class="t-star">' + stars + '</div>' : ''}
-      <div class="t-hint">탭하여 배치 · 길게 누르면 이 정보</div>`;
+      <div class="t-hint">${hint || '탭하여 배치 · 길게 누르면 이 정보'}</div>`;
   }
-  function showTip(el, id) {
+  function showTip(el, id, hint) {
     hideTip();
     const d = document.createElement('div');
     d.className = 'item-tip';
-    d.innerHTML = tipHTML(id);
+    d.innerHTML = tipHTML(id, hint);
     document.body.appendChild(d);
     const r = el.getBoundingClientRect();
     const tw = d.offsetWidth, th = d.offsetHeight;
@@ -1772,7 +1773,7 @@
     $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
   }
 
-  PF.ui = { S, show, toast, init, renderShop, startBattle, api: { newRun, rollShop, maxHpOf, pickEnemy } };
+  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, api: { newRun, rollShop, maxHpOf, pickEnemy } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);

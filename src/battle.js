@@ -148,7 +148,7 @@
       hp, maxHp: hp, block: es.armor, regen: 0, stRegen: 0, mana: 0, manaMax: 0,
       st: 100, stMax: 100, items, statuses: { poison: 0, burn: 0, bleed: 0 },
       crit: 0.05, speedMul: 1, stunned: 0, t: 0, dealt: 0, taken: 0, healed: 0,
-      blockRating: es.armor, enrage: !!def.enrage, enraged: false
+      blockRating: es.armor, enrage: !!def.enrage, enraged: false, dodge: def.dodge || 0
     };
   }
 
