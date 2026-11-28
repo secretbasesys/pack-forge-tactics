@@ -810,3 +810,11 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 
 /* 전투 화면 토스트는 결과 가림 방지를 위해 더 위로 */
 .battle-screen.active ~ #toasts{top:52px}
+
+.bag-tools{margin-left:auto;display:flex;gap:4px;align-items:center;flex:0 0 auto}
+.bag-tools .btn{font-size:10px;padding:4px 7px;white-space:nowrap}
+.bag-tools #btn-arrange-undo{padding:4px 6px;min-width:0}
+@media(max-width:400px){ .bag-tools .btn{font-size:9.5px;padding:3px 6px} }
+.compare{padding:0 9px 6px;font-size:10.5px;color:#8d7d68;line-height:1.4}
+.compare.good{color:#a9d98b}
+.compare.bad{color:#e08a7c}

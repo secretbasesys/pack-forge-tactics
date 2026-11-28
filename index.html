@@ -37,7 +37,7 @@
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v2.4.0</p>
+      <p class="title-record" style="opacity:.55">v2.5.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -81,7 +81,11 @@
           <div class="panel-head">
             <h2>가방</h2>
             <span class="meta" id="bag-meta">4 × 4 · 16칸</span>
-            <button class="btn small" id="btn-expand" style="margin-left:auto">배낭 확장</button>
+            <div class="bag-tools">
+              <button class="btn small" id="btn-arrange" title="시너지가 최대가 되도록 아이템을 다시 배치">자동 배치</button>
+              <button class="btn small ghost" id="btn-arrange-undo" style="display:none" title="직전 배치로 되돌리기">↺</button>
+              <button class="btn small" id="btn-expand">배낭 확장</button>
+            </div>
           </div>
           <div class="grid-wrap" id="grid-wrap">
             <div class="grid" id="grid"></div>

@@ -302,6 +302,10 @@
       '암살자는 급소를 노리지. 보석 하나가 치명타를 만든다네.',
       '단검 곁에 보석을 두게. 그림자가 더 빨라질 걸세.'
     ],
+    arrange: [
+      '쇠를 다시 늘어놓는 것도 벼리는 일일세. 훨씬 나아 보이는군.',
+      '자리 하나 바꿨을 뿐인데 가방이 달라졌지. 그게 시너지라네.'
+    ],
     beforeAbyss: [
       '왕이 쓰러졌군. 아래로 갈 텐가, 여기서 멈출 텐가.',
       '이제부터는 자네 결정일세. 모루는 내려가는 자를 말리지 않는다네.'
@@ -430,6 +434,8 @@
       ex.textContent = '배낭 확장 ' + nextCost + '골드';
       ex.disabled = run.gold < nextCost;
     }
+    const ubBtn = $('#btn-arrange-undo');
+    if (ubBtn) ubBtn.style.display = S.lastLayout ? '' : 'none';
     const rrCost = rerollCost(run);
     $('#btn-reroll').textContent = rrCost > 0 ? '리롤 ' + rrCost + '골드' : '리롤 무료';
     $('#btn-reroll').disabled = rrCost > run.gold;
@@ -492,6 +498,75 @@
           <div class="enemy-traits">${traits.join('')}</div>
         </div>
       </div>`;
+  }
+
+  function bagParts(run) {
+    const syn = G.synergy(run.items);
+    let dps = 0, block = 0, hp = 0;
+    for (const it of run.items) {
+      const b = syn.bonus[it.uid] || {}, st = G.baseStats(it.id);
+      block += (st.block || 0) + (b.block || 0);
+      hp += (st.maxHp || 0) + (b.maxHp || 0);
+      if (st.dmg > 0 && st.cd > 0 && !st.once) dps += (st.dmg + (b.dmg || 0)) / (st.cd / (1 + (b.speed || 0)));
+      if (st.once && st.dmg) dps += st.dmg * 0.22;
+      if (st.arc || b.arc) dps += ((st.arc || 0) + (b.arc || 0)) * 0.8;
+      if (st.heal) dps += 0;
+    }
+    const stars = Object.values(syn.starOn).reduce((n, o) => n + Object.keys(o).length, 0);
+    return { dps, block, hp, stars };
+  }
+  function bagScore(run) {
+    const p = bagParts(run);
+    return p.dps * 2 + Math.min(p.block, 55) * 0.34 + p.hp * 0.045 + p.stars * 1.7;
+  }
+
+  /* 가방 자동 정리: 각 아이템을 더 나은 자리·회전으로 옮기는 지역 탐색 */
+  function autoArrange() {
+    const run = S.run;
+    if (!run || !run.items.length) return null;
+    const before = bagParts(run);
+    const beforeScore = bagScore(run);
+    S.lastLayout = run.items.map(it => ({ uid: it.uid, x: it.x, y: it.y, rot: it.rot }));
+    let best = beforeScore, improved = true, sweeps = 0;
+    while (improved && sweeps++ < 4) {
+      improved = false;
+      for (const it of run.items) {
+        const d = ITEMS[it.id];
+        const origin = { x: it.x, y: it.y, rot: it.rot };
+        const rots = d.shape ? [0, 1, 2, 3] : (d.w !== d.h ? [0, 1] : [0]);
+        let bestMove = null, bestLocal = best;
+        for (const rot of rots) {
+          for (const [x, y] of G.placements(run.items, it.id, rot, run.level, it.uid)) {
+            it.x = x; it.y = y; it.rot = rot;
+            const sc = bagScore(run);
+            if (sc > bestLocal + 0.001) { bestLocal = sc; bestMove = { x, y, rot }; }
+          }
+        }
+        if (bestMove) {
+          it.x = bestMove.x; it.y = bestMove.y; it.rot = bestMove.rot;
+          best = bestLocal; improved = true;
+        } else { it.x = origin.x; it.y = origin.y; it.rot = origin.rot; }
+      }
+    }
+    const after = bagParts(run);
+    const moved = run.items.filter((it, i) => S.lastLayout[i] && (S.lastLayout[i].x !== it.x || S.lastLayout[i].y !== it.y || S.lastLayout[i].rot !== it.rot)).length;
+    if (moved) {
+      S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+      S.meta.stats.arranged = (S.meta.stats.arranged || 0) + 1;
+      checkAchievements();
+    }
+    return { before, after, moved, gain: Math.round((bagScore(run) - beforeScore) * 10) / 10 };
+  }
+
+  function undoArrange() {
+    const run = S.run;
+    if (!run || !S.lastLayout) return false;
+    for (const lay of S.lastLayout) {
+      const it = run.items.find(i => i.uid === lay.uid);
+      if (it) { it.x = lay.x; it.y = lay.y; it.rot = lay.rot; }
+    }
+    S.lastLayout = null;
+    return true;
   }
 
   function renderBagStats() {
@@ -983,6 +1058,7 @@
           <button class="btn" id="d-lock">${o.locked ? '잠금 해제' : '잠금'}</button>
         </div>
         ${shopComboHTML(o.id)}
+        ${compareHTML(o.id)}
         <div class="detail-hint">구매하면 가방의 빈 자리에 바로 놓입니다.</div>`;
     } else if (sel.src === 'storage') {
       const it = run.storage[sel.index];
@@ -991,7 +1067,8 @@
         <div class="detail-actions">
           <button class="btn primary" id="d-place">배치하기</button>
           <button class="btn danger" id="d-sell">판매 ◈${Math.max(1, Math.floor(ITEMS[it.id].price / 2))}</button>
-        </div>`;
+        </div>
+        ${compareHTML(it.id)}`;
     } else if (sel.src === 'grid') {
       const it = run.items.find(i => i.uid === sel.uid);
       if (!it) { S.sel = null; closeDetail(); return; }
@@ -1032,6 +1109,40 @@
     if (!now.length) return '';
     const rows = now.map(r => `${ITEMS[r.a === id ? r.b : r.a].name} → <b style="color:#ffe6a8">${ITEMS[r.into].name}</b>`).join('<br>');
     return `<div class="detail-craft now">지금 바로 합성 가능 · ${rows}</div>`;
+  }
+
+  function compareHTML(id) {
+    const run = S.run;
+    if (!run) return '';
+    const d = ITEMS[id];
+    const cur = bagParts(run);
+    const rots = d.shape ? [0, 1, 2, 3] : (d.w !== d.h ? [0, 1] : [0]);
+    const tmp = { uid: '__cmp', id, x: 0, y: 0, rot: 0 };
+    let best = null, tries = 0;
+    for (const rot of rots) {
+      for (const [x, y] of G.placements(run.items, id, rot, run.level)) {
+        if (tries++ > 28) break;
+        tmp.x = x; tmp.y = y; tmp.rot = rot;
+        run.items.push(tmp);
+        const p = bagParts(run);
+        run.items.pop();
+        const sc = p.dps * 2 + Math.min(p.block, 55) * 0.34 + p.hp * 0.045 + p.stars * 1.7;
+        if (!best || sc > best.sc) best = { sc, p };
+      }
+    }
+    if (!best) return `<div class="compare bad">지금 가방에는 자리가 없습니다</div>`;
+    const dd = best.p.dps - cur.dps;
+    const db = PF.battle.mitigation(best.p.block, 0) * 100 - PF.battle.mitigation(cur.block, 0) * 100;
+    const ds = best.p.stars - cur.stars;
+    const dh = best.p.hp - cur.hp;
+    const bits = [];
+    if (Math.abs(dd) >= 0.05) bits.push(`피해 ${dd > 0 ? '+' : ''}${dd.toFixed(1)}/초`);
+    if (Math.abs(db) >= 0.5) bits.push(`방어 ${db > 0 ? '+' : ''}${Math.round(db)}%`);
+    if (ds) bits.push(`시너지 ${ds > 0 ? '+' : ''}${ds}`);
+    if (dh) bits.push(`체력 ${dh > 0 ? '+' : ''}${dh}`);
+    if (!bits.length) bits.push('별다른 이득 없음');
+    const good = dd > 0.05 || ds > 0 || db > 0.5;
+    return `<div class="compare ${good ? 'good' : ''}">가방 대비 · ${bits.join(' · ')}</div>`;
   }
 
   function bindDetail() {
@@ -1107,6 +1218,23 @@
         run.items.push({ uid: G.nextUid(), id: o.id, x, y, rot: sel.rot });
         discover(o.id); A.play('buy');
       }
+      // 다른 특수형의 오목 칸에 끼워 넣었는지
+      try {
+        const placed = run.items.find(i => G.cellsOf(i).some(([cx, cy]) => cx === x && cy === y));
+        if (placed) {
+          for (const other of run.items) {
+            const od = ITEMS[other.id];
+            if (!od.shape || other.uid === placed.uid) continue;
+            const inNotch = G.notchCells(od, other.rot).some(([nx, ny]) => other.x + nx === x && other.y + ny === y);
+            if (inNotch) {
+              S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+              S.meta.stats.nested = (S.meta.stats.nested || 0) + 1;
+              checkAchievements();
+              break;
+            }
+          }
+        }
+      } catch (e) {}
       S.sel = null;
       A.play('ui');
       renderShop();
@@ -1416,7 +1544,7 @@
       date: Date.now(), cls: run.cls, act: Math.min(run.act, 3), wave: run.wave, depth,
       asc: run.asc || 0, daily: !!run.daily, victory,
       forged: run.stats.forged, battles: run.stats.battles, wins: run.stats.wins,
-      relics: run.relics.length, ms: Date.now() - run.stats.start
+      relics: run.relics.length, contracts: (run.contracts || []).length, ms: Date.now() - run.stats.start
     };
     S.meta.history.unshift(entry);
     S.meta.history = S.meta.history.slice(0, 30);
@@ -1837,6 +1965,26 @@
       renderShopCards(); renderDetail(); A.play('ui');
     });
 
+    const ab = $('#btn-arrange');
+    if (ab) ab.onclick = () => {
+      const res = autoArrange();
+      if (!res) return;
+      A.play('forge');
+      if (res.moved) {
+        merchantOverride = sayOf(SAY.arrange);
+        const d = res.after;
+        toast(`가방 정리 · ${res.moved}개 이동 · 시너지 <b>${d.stars}</b> · 피해 <b>${d.dps.toFixed(1)}</b>/초`, 'gold');
+        S.sel = null;
+        renderShop();
+      } else {
+        toast('이미 잘 짜여 있습니다');
+        S.lastLayout = null;
+      }
+    };
+    const ub = $('#btn-arrange-undo');
+    if (ub) ub.onclick = () => {
+      if (undoArrange()) { A.play('ui'); toast('배치를 되돌렸습니다'); renderShop(); }
+    };
     const sa = $('#btn-store-all');
     if (sa) sa.onclick = () => {
       const run = S.run;
@@ -1970,7 +2118,11 @@
     { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 3) },
     { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 5) },
     { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', test: m => (m.history || []).some(e => e.daily && e.victory) },
-    { id: 'all_class', name: '네 손버릇', desc: '4클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= 4 }
+    { id: 'all_class', name: '네 손버릇', desc: '4클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= 4 },
+    { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', test: m => bestDepthOf(m) >= 5 },
+    { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', test: m => (m.stats.arranged || 0) >= 1 },
+    { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', test: m => (m.stats.nested || 0) >= 1 },
+    { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', test: m => (m.history || []).some(e => e.victory && (e.contracts || 0) >= 3) }
   ];
   function checkAchievements() {
     S.meta.ach = S.meta.ach || {};
