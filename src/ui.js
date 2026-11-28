@@ -1016,7 +1016,8 @@
         <div class="thumb"><img alt="${d.name}" src="${PF.asset(o.id)}" draggable="false">
           <span class="tagline" style="background:${TAG_COLORS[d.tag] || '#8d949c'}"></span>
           ${o.sale ? '<span class="badge">세일</span>' : ''}
-          ${rec ? `<span class="fgbadge" title="${partner}와(과) 합성 가능">⚒</span>` : ''}</div>
+          ${rec ? `<span class="fgbadge" title="${partner}와(과) 합성 가능">⚒</span>` : ''}
+          ${cardDeltaChip(o.id)}</div>
         <div class="nm">${d.name}</div>
         <div class="st">${statline(d)}</div>
         <div class="pr num">◈ ${o.price}</div>`;
@@ -1321,17 +1322,19 @@
     return `<div class="detail-craft now">지금 바로 합성 가능 · ${rows}</div>`;
   }
 
-  function compareHTML(id) {
+  /* 아이템을 가방에 넣었을 때의 변화량 (가장 좋은 자리 기준) */
+  function compareInfo(id, limit) {
     const run = S.run;
-    if (!run) return '';
+    if (!run) return null;
     const d = ITEMS[id];
     const cur = bagParts(run);
     const rots = d.shape ? [0, 1, 2, 3] : (d.w !== d.h ? [0, 1] : [0]);
     const tmp = { uid: '__cmp', id, x: 0, y: 0, rot: 0 };
+    const cap = limit || 28;
     let best = null, tries = 0;
     for (const rot of rots) {
       for (const [x, y] of G.placements(run.items, id, rot, run.level)) {
-        if (tries++ > 28) break;
+        if (tries++ > cap) break;
         tmp.x = x; tmp.y = y; tmp.rot = rot;
         run.items.push(tmp);
         const p = bagParts(run);
@@ -1339,8 +1342,9 @@
         const sc = p.dps * 2 + Math.min(p.block, 55) * 0.34 + p.hp * 0.045 + p.stars * 1.7;
         if (!best || sc > best.sc) best = { sc, p };
       }
+      if (tries > cap) break;
     }
-    if (!best) return `<div class="compare bad">지금 가방에는 자리가 없습니다</div>`;
+    if (!best) return { room: false, bits: [], good: false };
     const dd = best.p.dps - cur.dps;
     const db = PF.battle.mitigation(best.p.block, 0) * 100 - PF.battle.mitigation(cur.block, 0) * 100;
     const ds = best.p.stars - cur.stars;
@@ -1350,9 +1354,26 @@
     if (Math.abs(db) >= 0.5) bits.push(`방어 ${db > 0 ? '+' : ''}${Math.round(db)}%`);
     if (ds) bits.push(`시너지 ${ds > 0 ? '+' : ''}${ds}`);
     if (dh) bits.push(`체력 ${dh > 0 ? '+' : ''}${dh}`);
-    if (!bits.length) bits.push('별다른 이득 없음');
-    const good = dd > 0.05 || ds > 0 || db > 0.5;
-    return `<div class="compare ${good ? 'good' : ''}">가방 대비 · ${bits.join(' · ')}</div>`;
+    return { room: true, bits, good: dd > 0.05 || ds > 0 || db > 0.5, dd, ds, db, dh, score: best.sc };
+  }
+
+  function compareHTML(id) {
+    const c = compareInfo(id);
+    if (!c) return '';
+    if (!c.room) return `<div class="compare bad">지금 가방에는 자리가 없습니다</div>`;
+    const bits = c.bits.length ? c.bits : ['별다른 이득 없음'];
+    return `<div class="compare ${c.good ? 'good' : ''}">가방 대비 · ${bits.join(' · ')}</div>`;
+  }
+
+  /* 상점 카드 위의 한 줄 손익 배지 */
+  function cardDeltaChip(id) {
+    const c = compareInfo(id, 12);
+    if (!c || !c.room) return '';
+    if (c.dd > 0.05) return `<span class="delta up">▲${c.dd.toFixed(1)}</span>`;
+    if (c.ds > 0) return `<span class="delta up">★+${c.ds}</span>`;
+    if (c.db > 0.5) return `<span class="delta up">▲방어${Math.round(c.db)}%</span>`;
+    if (c.dd < -0.1) return `<span class="delta down">▼${Math.abs(c.dd).toFixed(1)}</span>`;
+    return '';
   }
 
   function bindDetail() {

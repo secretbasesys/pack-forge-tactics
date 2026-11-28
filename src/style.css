@@ -1007,3 +1007,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   border:1px solid rgba(201,162,39,.45);border-radius:4px;padding:2px 5px;font-size:11px;font-family:inherit}
 .anomaly-bar.trial .tb-note{flex:0 0 auto;font-size:9.5px;color:#8d8272;white-space:nowrap}
 @media (max-width:400px){ .anomaly-bar.trial .tb-note{display:none} }
+
+/* 상점 카드 손익 배지 (v4.2) */
+.shop-card .delta{position:absolute;right:3px;bottom:3px;z-index:2;font-size:9px;line-height:1.5;
+  padding:0 4px;border-radius:3px;background:rgba(12,9,6,.82);border:1px solid rgba(169,217,139,.5);color:#b6e39a}
+.shop-card .delta.down{border-color:rgba(224,138,124,.45);color:#e0a89e}
