@@ -55,7 +55,7 @@
     toastN++;
     setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, 2000);
     setTimeout(() => { d.remove(); toastN--; }, 2350);
-    while (box.children.length > 3) box.firstChild.remove();
+    while (box.children.length > 2) box.firstChild.remove();
   }
 
   /* ── 화면 전환 ────────────────────────────── */
@@ -159,7 +159,7 @@
   function pickOne(run, exclude) {
     const p = (run.act - 1) * 4 + run.wave;
     const w = rarityWeights(p);
-    const pool = SOLD_BASE.filter(id => !exclude.includes(id));
+    const pool = SOLD_BASE.filter(id => !exclude.includes(id) && (!ITEMS[id].abyss || run.act > 3));
     let total = 0;
     const arr = pool.map(id => {
       const wt = w[ITEMS[id].rarity] || 0;
@@ -880,6 +880,7 @@
     if (placed) run.items.push({ uid, id: o.recipe.into, x: placed.x, y: placed.y, rot: placed.rot });
     else run.storage.push({ uid, id: o.recipe.into, rot: 0 });
     run.stats.forged++;
+    if (run.relics.includes('corrupt_anvil')) run.forgeAtk = (run.forgeAtk || 0) + 1;
     S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
     S.meta.stats.forged = (S.meta.stats.forged || 0) + 1;
     checkAchievements();
@@ -1351,7 +1352,7 @@
     A.play('coin');
     if (wave.type === 'boss') {
       if (run.act >= 3) {
-        const pool = RELICS.filter(r => !run.relics.includes(r.id));
+        const pool = relicPool(run);
         let got = null;
         if (pool.length) { got = pool[Math.floor(Math.random() * pool.length)]; run.relics.push(got.id); }
         showAbyssOffer(gold, heal, got);
@@ -1367,9 +1368,13 @@
     renderShop();
   }
 
+  function relicPool(run) {
+    return RELICS.filter(r => !run.relics.includes(r.id) && (!r.abyss || run.act >= 3));
+  }
+
   function showReward(gold) {
     const run = S.run;
-    const pool = RELICS.filter(r => !run.relics.includes(r.id));
+    const pool = relicPool(run);
     const pick = [];
     while (pick.length < 3 && pool.length) {
       const i = Math.floor(Math.random() * pool.length);

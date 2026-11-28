@@ -462,14 +462,14 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .end-actions .btn{flex:1}
 
 /* ── 토스트 · 모달 ──────────────────────────────── */
-#toasts{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;
+#toasts{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;
   gap:6px;align-items:center;pointer-events:none;width:calc(100% - 24px);max-width:420px}
-.toast{padding:7px 12px;border-radius:5px;font-size:12px;color:var(--ivory);background:rgba(30,21,14,.96);
+.toast{padding:5px 11px;border-radius:5px;font-size:11.5px;color:var(--ivory);background:rgba(30,21,14,.96);
   border:1px solid rgba(201,162,39,.5);box-shadow:0 6px 20px rgba(0,0,0,.6);animation:toastIn .22s ease both;
   text-align:center;max-width:100%}
 .toast.gold{border-color:rgba(240,210,122,.9);color:#ffe6a8;box-shadow:0 0 18px rgba(255,180,60,.35),0 6px 20px #000}
 .toast.warn{border-color:rgba(214,57,74,.7);color:#f3c9c4}
-@keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
 .modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:18px;
   background:rgba(6,4,2,.78);backdrop-filter:blur(3px)}
 .modal.show{display:flex}
@@ -807,3 +807,6 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   .tb-round .act{font-size:9.5px}
   .tb-round .wave{font-size:10.5px}
 }
+
+/* 전투 화면 토스트는 결과 가림 방지를 위해 더 위로 */
+.battle-screen.active ~ #toasts{top:52px}

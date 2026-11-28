@@ -193,7 +193,7 @@
   function starMul(tag) {
     let m = 1;
     if (relicCtx && relicCtx.hasSigil && tag === 'rune') m *= 2;
-    if (relicCtx && relicCtx.cls === 'runesmith' && (tag === 'rune' || tag === 'gem')) m *= 1.5;
+    if (relicCtx && relicCtx.cls === 'runesmith' && (tag === 'rune' || tag === 'gem')) m *= 1.6;
     return m;
   }
   function setRelicCtx(ctx) { relicCtx = ctx; }

@@ -339,6 +339,11 @@
         const a = anchor(ev.side === 'p', 0.45);
         if (fxOn) burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
+      } else if (ev.type === 'counter') {
+        floatText(ev.side === 'p', '반격 ' + ev.amount, 'crit');
+        const a = anchor(ev.side === 'p', 0.5);
+        if (fxOn) { slash(ev.side === 'p', '#f7d488'); burst(a.x, a.y, '#ffd88a', 10, 120, 20); }
+        last = `그림자가 흘리며 <b>${ev.amount}</b> 반격`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
         const a = anchor(ev.side === 'p', 0.5);

@@ -410,6 +410,25 @@
       flavor: '날카로움의 끝.'
     },
 
+    /* ── 심연 전용 (v2.4) ── */
+    abyss_shard: {
+      name: '심연 파편', tag: 'gem', rarity: 'legendary', price: 7, w: 1, h: 1, abyss: true,
+      stats: { mana: 2, arc: 3 },
+      stars: [
+        { dir: 'W', tag: 'weapon', to: 'other', effect: { bleed: 2 }, label: '그 무기에 출혈 2' },
+        { dir: 'E', tag: 'rune', to: 'self', effect: { arc: 2 }, label: '번개 +2' }
+      ],
+      desc: '심연에서만 나오는 보석. 마나 2와 번개 +3, 왼쪽 무기에 출혈을 묻힌다. 심연 층에서만 상점에 나온다.',
+      flavor: '빛이 반대로 흐른다.'
+    },
+    ash_grail: {
+      name: '재의 성배', tag: 'potion', rarity: 'legendary', price: 9, w: 1, h: 1, abyss: true,
+      stats: { heal: 32, cd: 6, mana: 2 },
+      stars: [{ dir: 'N', tag: 'food', to: 'self', effect: { heal: 10 }, label: '회복량 +10' }],
+      desc: '6초마다 다시 차오르는 잿빛 술. 회복 32와 마나 2. 심연 층에서만 상점에 나온다.',
+      flavor: '마시면 재맛이 난다.'
+    },
+
     /* ── 합성: 2단계 (신화) ── */
     abyss_blade: {
       name: '심연의 대검', tag: 'weapon', rarity: 'mythic', price: 40, w: 2, h: 2,
@@ -448,7 +467,9 @@
     { a: 'alchemy_flask', b: 'herb', into: 'holy_relic' },
     { a: 'hook_axe', b: 'rune_blood', into: 'saw_axe' },
     { a: 'tower_shield', b: 'rune_blood', into: 'keep_shield' },
-    { a: 'staff', b: 'topaz', into: 'fork_staff' }
+    { a: 'staff', b: 'topaz', into: 'fork_staff' },
+    { a: 'rune_blood', b: 'abyss_shard', into: 'abyss_blade' },
+    { a: 'alchemy_flask', b: 'abyss_shard', into: 'ash_grail' }
   ];
 
   /* ── 클래스 ── */
@@ -471,18 +492,18 @@
     },
     runesmith: {
       name: '폭풍 룬술사', art: 'runesmith', tagline: '룬이 하늘을 부른다',
-      hp: 118, gold: 13,
-      desc: '룬·보석 시너지 +50%, 2.5초마다 번개가 적을 때린다. 마나 2당 번개 +1.',
+      hp: 124, gold: 13,
+      desc: '룬·보석 시너지 +60%, 2.2초마다 번개가 적을 때린다(기본 10). 마나 2당 번개 +1.',
       passive: 'runesmith',
-      passiveText: '룬·보석 시너지 +50% · 2.5초마다 번개 · 마나 2당 번개 +1',
+      passiveText: '룬·보석 시너지 +60% · 2.2초마다 번개 · 마나 2당 번개 +1',
       start: ['storm_staff', 'rune_storm', 'thunder_core']
     },
     assassin: {
       name: '그림자 암살자', art: 'assassin', tagline: '끝은 한 번이면 된다',
-      hp: 90, gold: 14,
-      desc: '치명타 시 출혈 2 부여, 18% 확률로 피한다. 전투 시작 3초간 공격속도 +40%.',
+      hp: 104, gold: 14,
+      desc: '치명타 피해 2.3배, 치명타 시 출혈 3. 20% 확률로 피하며 회피할 때마다 5 반격. 전투 시작 4초간 공격속도 +40%.',
       passive: 'assassin',
-      passiveText: '치명타 시 출혈 2 · 개전 3초 공속 +40% · 회피 18%',
+      passiveText: '치명타 피해 2.3배·출혈 3 · 회피 20% + 반격 5 · 개전 4초 공속 +40%',
       start: ['dagger', 'potion_green', 'topaz']
     }
   };
@@ -499,7 +520,9 @@
     { id: 'whet', art: 'relic_whet', name: '갈림의 기억', desc: '무기 공격력 +4', effect: { dmg: 4 } },
     { id: 'storm', art: 'relic_storm', name: '폭풍의 심장', desc: '번개 피해 +50% · 4초마다 벼락', effect: { zapBoost: 1.5, zapEvery: 4 } },
     { id: 'hourglass', art: 'relic_hourglass', name: '멈춘 모래시계', desc: '전투 시작 시 적 2초 기절', effect: { stunStart: 2 } },
-    { id: 'crucible', art: 'relic_crucible', name: '연금 도가니', desc: '물약 효과 +40% · 물약 사용 시 마나 +1', effect: { potionMul: 1.4, potionMana: 1 } }
+    { id: 'crucible', art: 'relic_crucible', name: '연금 도가니', desc: '물약 효과 +40% · 물약 사용 시 마나 +1', effect: { potionMul: 1.4, potionMana: 1 } },
+    { id: 'abyss_heart', art: 'relic_abyss_heart', name: '심연의 심장', desc: '심연 층당 무기 공격력 +2', effect: { abyssDmg: 2 }, abyss: true },
+    { id: 'corrupt_anvil', art: 'relic_corrupt_anvil', name: '타락한 모루', desc: '합성할 때마다 모든 무기 공격력 +1 (누적)', effect: { forgeAtk: 1 }, abyss: true }
   ];
 
   /* ── 적 ── */

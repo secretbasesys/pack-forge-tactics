@@ -9,7 +9,7 @@
 
   function relicSet(run) {
     const set = new Set(run.relics || []);
-    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0 };
+    const e = { cdMul: 1, gold: 0, maxHp: 0, potionMul: 1, runeMul: 1, forgeHp: 0, freeReroll: 0, dmg: 0, zapBoost: 1, zapEvery: 0, stunStart: 0, potionMana: 0, abyssDmg: 0, forgeAtk: 0 };
     for (const id of run.relics || []) {
       const r = RELICS.find(x => x.id === id);
       if (!r) continue;
@@ -26,6 +26,8 @@
       if (ef.zapEvery) e.zapEvery = Math.min(e.zapEvery || 99, ef.zapEvery);
       if (ef.stunStart) e.stunStart += ef.stunStart;
       if (ef.potionMana) e.potionMana += ef.potionMana;
+      if (ef.abyssDmg) e.abyssDmg += ef.abyssDmg;
+      if (ef.forgeAtk) e.forgeAtk += ef.forgeAtk;
     }
     return e;
   }
@@ -36,6 +38,9 @@
     const rel = relicSet(run);
     const cls = CLASSES[run.cls];
     const ct = PF.contractsOf(run);
+    const depthNow = Math.max(0, (run.act || 1) - 3);
+    const abyssDmg = rel.abyssDmg ? rel.abyssDmg * depthNow : 0;
+    const forgeAtk = rel.forgeAtk ? (run.forgeAtk || 0) : 0;
     const items = [];
     let maxHp = cls.hp + rel.maxHp;
     let block = 0, regen = 0, stRegen = 9, manaStart = 0, crit = 0;
@@ -56,7 +61,7 @@
 
       const rt = {
         uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id,
-        dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk : 0),
+        dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk + abyssDmg + forgeAtk : 0),
         cd: s.cd, st: s.st, once: s.once, magic: s.magic,
         crit: (s.crit || 0) + (b.crit || 0) + crit * 0,
         poison: (s.poison || 0) + (b.poison || 0),
@@ -130,12 +135,14 @@
       side.manaBurstBase = 5;
       side.manaBurstMul = 1.6;
     } else if (run.cls === 'assassin') {
-      side.critBleed = 2;
-      side.openingSpeed = 3;
-      side.dodge = 0.18;
+      side.critBleed = 3;
+      side.openingSpeed = 4;
+      side.dodge = 0.20;
+      side.critMul = 2.3;
+      side.counter = 5;
     } else if (run.cls === 'runesmith') {
-      side.zapEvery = 2.5;
-      side.zapBase = 8;
+      side.zapEvery = 2.2;
+      side.zapBase = 10;
       side.zapManaMul = 0.5;
     }
   }
@@ -220,6 +227,13 @@
       opts = opts || {};
       if (target.dodge && Math.random() < target.dodge) {
         this.emit({ type: 'dodge', side: target.isPlayer ? 'p' : 'e' });
+        // 암살자: 흘려보내며 반격한다
+        if (target.counter && !opts.noCounter) {
+          const foe = target.isPlayer ? this.e : this.p;
+          this.emit({ type: 'counter', side: foe.isPlayer ? 'p' : 'e', amount: target.counter });
+          this.hurt(foe, target.counter, { kind: 'phys', pierce: 0.2, noCounter: true });
+          target.counterDealt = (target.counterDealt || 0) + target.counter;
+        }
         return 0;
       }
       const mit = mitigation(target.blockRating || target.block, opts.pierce);
@@ -399,7 +413,7 @@
         }
         if (side.clsDmgBonus) dmg += side.clsDmgBonus();
         let crit = Math.random() < (it.crit + (side.isPlayer ? 0.02 : 0));
-        if (crit) dmg *= 2;
+        if (crit) dmg *= (side.critMul || 2);
         const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;
         this.emit({
           type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name,
