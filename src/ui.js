@@ -15,7 +15,7 @@
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, daily: null },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null },
     asc: 0, daily: false,
     drag: null
   };
@@ -1585,9 +1585,18 @@
     $$('.speed-btn').forEach(b => {
       b.onclick = () => {
         PF.battleView.setSpeed(+b.dataset.sp);
+        S.meta.speed = +b.dataset.sp;
+        saveMeta();
         $$('.speed-btn').forEach(x => x.classList.toggle('on', x === b));
         A.play('ui');
       };
+    });
+    const pb = $('#btn-pause');
+    if (pb) pb.onclick = () => { PF.battleView.pause(); A.play('ui'); };
+    const pov = $('#bt-pause');
+    if (pov) pov.onclick = () => PF.battleView.resume();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { try { PF.battleView.pause(); } catch (e) {} }
     });
     $('#cx-tab-items').onclick = () => renderCodex('items');
     $('#cx-tab-recipes').onclick = () => renderCodex('recipes');

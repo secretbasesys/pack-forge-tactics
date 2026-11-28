@@ -62,7 +62,7 @@
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
         heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul : 1) + (b.heal || 0),
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
-        uses: s.once ? 1 : Infinity, timer: 0, ready: false
+        uses: s.once ? 1 : Infinity, timer: 0, ready: false, dealt: 0
       };
       if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
@@ -250,7 +250,8 @@
           const foe = s === p ? e : p;
           const dmg = Math.max(1, Math.round((s.zapBase + s.mana * (s.zapManaMul || 0)) * (s.zapBoost || 1)));
           this.emit({ type: 'zap', side: foe.isPlayer ? 'p' : 'e', amount: dmg });
-          this.hurt(foe, dmg, { kind: 'magic', pierce: 0.4, source: null });
+          const zd = this.hurt(foe, dmg, { kind: 'magic', pierce: 0.4, source: null });
+          s.zapDealt = (s.zapDealt || 0) + zd;
           if (this.over) return;
           if (s.cls === 'runesmith') foe.speedMul = Math.max(0.72, (foe.speedMul || 1) * 0.95);
         }
@@ -321,7 +322,8 @@
         if (it.arc) {
           const extra = Math.max(1, Math.round(it.arc * (side.zapBoost || 1)));
           this.emit({ type: 'zap', side: foe.isPlayer ? 'p' : 'e', amount: extra });
-          this.hurt(foe, extra, { kind: 'magic', pierce: 0.35, source: it });
+          const ad = this.hurt(foe, extra, { kind: 'magic', pierce: 0.35, source: it });
+          side.zapDealt = (side.zapDealt || 0) + ad;
           if (this.over) return;
         }
         if (it.poison) addStatus(foe, 'poison', it.poison);

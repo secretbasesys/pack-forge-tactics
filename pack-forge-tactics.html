@@ -690,6 +690,35 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .item.poly.forge-ready{animation:polyGlow 1.5s ease-in-out infinite}
 @keyframes polyGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,190,90,.5))}50%{filter:drop-shadow(0 0 9px rgba(255,200,110,.95))}}
 
+/* ── 전투 연출: 보스 인트로 · 일시정지 · 피해 기여 ── */
+.bt-intro{position:absolute;inset:0;z-index:11;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;background:radial-gradient(62% 52% at 50% 45%,rgba(24,10,5,.95),rgba(4,2,1,.98));text-align:center;padding:16px}
+.bt-intro.show{display:flex;animation:fadeIn .25s ease both}
+.intro-art img{width:min(46vw,190px);height:min(46vw,190px);object-fit:cover;object-position:50% 22%;border-radius:8px;
+  border:1px solid rgba(201,162,39,.55);box-shadow:0 12px 34px rgba(0,0,0,.75),0 0 30px rgba(255,120,40,.18)}
+.intro-eyebrow{font-size:9.5px;letter-spacing:.42em;color:#d0574a;margin-top:2px}
+.bt-intro h2{font-size:clamp(20px,6vw,27px);letter-spacing:.1em;color:var(--brass-l);text-shadow:0 4px 18px rgba(255,140,50,.35)}
+.bt-intro p{font-size:11.5px;color:var(--muted);margin:0 0 4px;max-width:300px;line-height:1.45}
+.bt-intro .btn{margin-top:2px}
+.bt-pause{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;
+  background:rgba(6,4,2,.55);backdrop-filter:blur(2px)}
+.bt-pause.show{display:flex;animation:fadeIn .18s ease both}
+.pause-box{display:flex;flex-direction:column;gap:5px;align-items:center;padding:16px 28px;border-radius:8px;
+  border:1px solid rgba(201,162,39,.45);background:rgba(22,14,9,.92);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.pause-box b{font-family:var(--serif);font-size:17px;color:var(--brass-l);letter-spacing:.22em}
+.pause-box span{font-size:10.5px;color:var(--dim)}
+.bt-result{overflow-y:auto;overscroll-behavior:contain}
+.dmg-box{width:100%;max-width:310px;margin:1px 0 7px;display:flex;flex-direction:column;gap:3px}
+.dmg-head{font-size:9.5px;letter-spacing:.16em;color:var(--brass);text-align:left;margin-bottom:1px}
+.dmg-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted)}
+.dmg-row img{width:18px;height:18px;border-radius:3px;object-fit:cover;border:1px solid rgba(201,162,39,.3);flex:0 0 auto}
+.dmg-row .zap-ico{width:18px;flex:0 0 auto;text-align:center;font-size:12px;color:#a9dcff}
+.dmg-row .n{width:78px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ivory)}
+.dmg-row .bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.dmg-row .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#c07d15,#f0c75a)}
+.dmg-row .bar i.magic{background:linear-gradient(90deg,#5b6bd6,#a9dcff)}
+.dmg-row b{width:38px;flex:0 0 auto;text-align:right;color:var(--ivory)}
+
 </style>
 </head>
 <body>
@@ -718,7 +747,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <button class="btn ghost" data-act="records">기록</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v1.5.0</p>
+      <p class="title-record" style="opacity:.55">v1.6.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -819,6 +848,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <button class="speed-btn on" data-sp="1">1×</button>
         <button class="speed-btn" data-sp="2">2×</button>
         <button class="speed-btn" data-sp="4">4×</button>
+        <button class="icon-btn" id="btn-pause" title="일시정지" style="width:32px;height:30px">❚❚</button>
         <button class="icon-btn fx-btn" id="btn-shake" title="화면 흔들림">흔들</button>
         <button class="icon-btn" id="btn-bt-sound" style="width:30px;height:30px;margin-left:4px">♪</button>
       </div>
@@ -846,6 +876,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
           <div class="f-sub"></div>
         </div>
       </div>
+      <div class="bt-pause" id="bt-pause"><div class="pause-box"><b>일시정지</b><span>화면을 누르면 계속됩니다</span></div></div>
+      <div class="bt-intro" id="bt-intro"></div>
       <div class="bt-result" id="bt-result"></div>
     </div>
     <div class="bt-slots">
@@ -1847,7 +1879,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
         heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul : 1) + (b.heal || 0),
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
-        uses: s.once ? 1 : Infinity, timer: 0, ready: false
+        uses: s.once ? 1 : Infinity, timer: 0, ready: false, dealt: 0
       };
       if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
@@ -2035,7 +2067,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
           const foe = s === p ? e : p;
           const dmg = Math.max(1, Math.round((s.zapBase + s.mana * (s.zapManaMul || 0)) * (s.zapBoost || 1)));
           this.emit({ type: 'zap', side: foe.isPlayer ? 'p' : 'e', amount: dmg });
-          this.hurt(foe, dmg, { kind: 'magic', pierce: 0.4, source: null });
+          const zd = this.hurt(foe, dmg, { kind: 'magic', pierce: 0.4, source: null });
+          s.zapDealt = (s.zapDealt || 0) + zd;
           if (this.over) return;
           if (s.cls === 'runesmith') foe.speedMul = Math.max(0.72, (foe.speedMul || 1) * 0.95);
         }
@@ -2106,7 +2139,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         if (it.arc) {
           const extra = Math.max(1, Math.round(it.arc * (side.zapBoost || 1)));
           this.emit({ type: 'zap', side: foe.isPlayer ? 'p' : 'e', amount: extra });
-          this.hurt(foe, extra, { kind: 'magic', pierce: 0.35, source: it });
+          const ad = this.hurt(foe, extra, { kind: 'magic', pierce: 0.35, source: it });
+          side.zapDealt = (side.zapDealt || 0) + ad;
           if (this.over) return;
         }
         if (it.poison) addStatus(foe, 'poison', it.poison);
@@ -2152,6 +2186,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   const A = PF.audio;
 
   let raf = 0, running = false, battle = null, speed = 1, onEndCb = null;
+  let paused = false, introTimer = 0;
   let pSide = null, eSide = null, lastTs = 0, acc = 0, chipMapP = {}, chipMapE = {};
   let ended = false;
 
@@ -2512,6 +2547,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
   function finish() {
     running = false;
+    paused = false;
     cancelAnimationFrame(raf);
     paintSide($('#fp'), pSide);
     paintSide($('#fe'), eSide);
@@ -2525,13 +2561,25 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     requestAnimationFrame(tail);
     const win = battle.winner === 'p';
     const res = $('#bt-result');
+    const list = pSide.items.filter(i => i.dealt > 0).sort((a, b) => b.dealt - a.dealt).slice(0, 3);
+    const tops = list.length ? list : [];
+    const maxDeal = Math.max(1, ...tops.map(i => i.dealt), pSide.zapDealt || 0);
+    const rows = tops.map(i => `<div class="dmg-row"><img src="${PF.asset(i.art)}" alt="">
+        <span class="n">${i.name}</span><span class="bar"><i style="width:${Math.round(i.dealt / maxDeal * 100)}%"></i></span>
+        <b class="num">${Math.round(i.dealt)}</b></div>`).join('');
+    const zapRow = (pSide.zapDealt || 0) > 0
+      ? `<div class="dmg-row"><span class="zap-ico">⚡</span><span class="n">번개</span>
+          <span class="bar"><i class="magic" style="width:${Math.round(pSide.zapDealt / maxDeal * 100)}%"></i></span>
+          <b class="num">${Math.round(pSide.zapDealt)}</b></div>` : '';
     res.innerHTML = `
       <h2>${win ? '승리' : '패배'}</h2>
       <p>${win ? (eSide.boss ? '모루가 다시 뜨거워진다' : '적이 쓰러졌다') : '가방이 바닥에 떨어졌다'}</p>
       <div class="stats">
         <div><b class="num">${battle.t.toFixed(1)}초</b>전투 시간</div>
         <div><b class="num">${Math.max(0, Math.round(pSide.hp))}</b>남은 체력</div>
+        <div><b class="num">${Math.round(pSide.taken)}</b>받은 피해</div>
       </div>
+      ${(rows || zapRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}</div>` : ''}
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');
@@ -2546,11 +2594,14 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   PF.battleView = {
     start(run, enemyDef, act, wave, onEnd) {
       ended = false;
-      speed = 1;
+      paused = false;
+      const sp = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.speed) || 1;
+      speed = sp;
       shakeLv = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.shake != null) ? PF.ui.S.meta.shake : 1;
       shakeMag = 0;
       if (stage()) stage().style.transform = '';
-      document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', b.dataset.sp === '1'));
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', +b.dataset.sp === sp));
+      const pov = $('#bt-pause'); if (pov) pov.classList.remove('show');
       pSide = PF.battle.buildPlayer(run);
       pSide.hp = Math.min(pSide.maxHp, run.hp);
       eSide = PF.battle.buildEnemy(enemyDef, act, wave, (run && run.asc) || 0);
@@ -2571,9 +2622,46 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       fxInit();
       fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.bolts.length = 0; fx.made = 0; fx.zaps = 0;
       if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
+
+      // 보스·정예 등장 연출
+      const intro = $('#bt-intro');
+      clearTimeout(introTimer);
+      if (intro) intro.classList.remove('show');
+      const big = enemyDef.boss || enemyDef.elite;
+      if (intro && big) {
+        intro.innerHTML = `<div class="intro-art"><img src="${PF.asset(enemyDef.art)}" alt=""></div>
+          <div class="intro-eyebrow">${enemyDef.boss ? 'BOSS' : 'ELITE'}</div>
+          <h2>${enemyDef.name}</h2><p>${enemyDef.desc || ''}</p>
+          <button class="btn primary small" id="btn-intro-go">싸운다</button>`;
+        intro.classList.add('show');
+        running = false;
+        const go = () => {
+          if (!intro.classList.contains('show')) return;
+          intro.classList.remove('show');
+          running = true; lastTs = 0; acc = 0;
+          raf = requestAnimationFrame(loop);
+        };
+        intro.onclick = go;
+        introTimer = setTimeout(go, enemyDef.boss ? 1700 : 1200);
+        return;
+      }
       raf = requestAnimationFrame(loop);
     },
     setSpeed(s) { speed = s; },
+    pause() {
+      if (!running || paused) return false;
+      paused = true; running = false;
+      cancelAnimationFrame(raf);
+      const ov = $('#bt-pause'); if (ov) ov.classList.add('show');
+      return true;
+    },
+    resume() {
+      if (!paused) return;
+      paused = false; running = true; lastTs = 0;
+      const ov = $('#bt-pause'); if (ov) ov.classList.remove('show');
+      raf = requestAnimationFrame(loop);
+    },
+    isPaused() { return paused; },
     setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
     shakeLevel() { return shakeLv; },
     fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length + fx.bolts.length; },
@@ -2604,7 +2692,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, daily: null },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null },
     asc: 0, daily: false,
     drag: null
   };
@@ -4174,9 +4262,18 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     $$('.speed-btn').forEach(b => {
       b.onclick = () => {
         PF.battleView.setSpeed(+b.dataset.sp);
+        S.meta.speed = +b.dataset.sp;
+        saveMeta();
         $$('.speed-btn').forEach(x => x.classList.toggle('on', x === b));
         A.play('ui');
       };
+    });
+    const pb = $('#btn-pause');
+    if (pb) pb.onclick = () => { PF.battleView.pause(); A.play('ui'); };
+    const pov = $('#bt-pause');
+    if (pov) pov.onclick = () => PF.battleView.resume();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { try { PF.battleView.pause(); } catch (e) {} }
     });
     $('#cx-tab-items').onclick = () => renderCodex('items');
     $('#cx-tab-recipes').onclick = () => renderCodex('recipes');

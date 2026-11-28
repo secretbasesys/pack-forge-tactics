@@ -5,6 +5,7 @@
   const A = PF.audio;
 
   let raf = 0, running = false, battle = null, speed = 1, onEndCb = null;
+  let paused = false, introTimer = 0;
   let pSide = null, eSide = null, lastTs = 0, acc = 0, chipMapP = {}, chipMapE = {};
   let ended = false;
 
@@ -365,6 +366,7 @@
 
   function finish() {
     running = false;
+    paused = false;
     cancelAnimationFrame(raf);
     paintSide($('#fp'), pSide);
     paintSide($('#fe'), eSide);
@@ -378,13 +380,25 @@
     requestAnimationFrame(tail);
     const win = battle.winner === 'p';
     const res = $('#bt-result');
+    const list = pSide.items.filter(i => i.dealt > 0).sort((a, b) => b.dealt - a.dealt).slice(0, 3);
+    const tops = list.length ? list : [];
+    const maxDeal = Math.max(1, ...tops.map(i => i.dealt), pSide.zapDealt || 0);
+    const rows = tops.map(i => `<div class="dmg-row"><img src="${PF.asset(i.art)}" alt="">
+        <span class="n">${i.name}</span><span class="bar"><i style="width:${Math.round(i.dealt / maxDeal * 100)}%"></i></span>
+        <b class="num">${Math.round(i.dealt)}</b></div>`).join('');
+    const zapRow = (pSide.zapDealt || 0) > 0
+      ? `<div class="dmg-row"><span class="zap-ico">⚡</span><span class="n">번개</span>
+          <span class="bar"><i class="magic" style="width:${Math.round(pSide.zapDealt / maxDeal * 100)}%"></i></span>
+          <b class="num">${Math.round(pSide.zapDealt)}</b></div>` : '';
     res.innerHTML = `
       <h2>${win ? '승리' : '패배'}</h2>
       <p>${win ? (eSide.boss ? '모루가 다시 뜨거워진다' : '적이 쓰러졌다') : '가방이 바닥에 떨어졌다'}</p>
       <div class="stats">
         <div><b class="num">${battle.t.toFixed(1)}초</b>전투 시간</div>
         <div><b class="num">${Math.max(0, Math.round(pSide.hp))}</b>남은 체력</div>
+        <div><b class="num">${Math.round(pSide.taken)}</b>받은 피해</div>
       </div>
+      ${(rows || zapRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}</div>` : ''}
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');
@@ -399,11 +413,14 @@
   PF.battleView = {
     start(run, enemyDef, act, wave, onEnd) {
       ended = false;
-      speed = 1;
+      paused = false;
+      const sp = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.speed) || 1;
+      speed = sp;
       shakeLv = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.shake != null) ? PF.ui.S.meta.shake : 1;
       shakeMag = 0;
       if (stage()) stage().style.transform = '';
-      document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', b.dataset.sp === '1'));
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', +b.dataset.sp === sp));
+      const pov = $('#bt-pause'); if (pov) pov.classList.remove('show');
       pSide = PF.battle.buildPlayer(run);
       pSide.hp = Math.min(pSide.maxHp, run.hp);
       eSide = PF.battle.buildEnemy(enemyDef, act, wave, (run && run.asc) || 0);
@@ -424,9 +441,46 @@
       fxInit();
       fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.bolts.length = 0; fx.made = 0; fx.zaps = 0;
       if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
+
+      // 보스·정예 등장 연출
+      const intro = $('#bt-intro');
+      clearTimeout(introTimer);
+      if (intro) intro.classList.remove('show');
+      const big = enemyDef.boss || enemyDef.elite;
+      if (intro && big) {
+        intro.innerHTML = `<div class="intro-art"><img src="${PF.asset(enemyDef.art)}" alt=""></div>
+          <div class="intro-eyebrow">${enemyDef.boss ? 'BOSS' : 'ELITE'}</div>
+          <h2>${enemyDef.name}</h2><p>${enemyDef.desc || ''}</p>
+          <button class="btn primary small" id="btn-intro-go">싸운다</button>`;
+        intro.classList.add('show');
+        running = false;
+        const go = () => {
+          if (!intro.classList.contains('show')) return;
+          intro.classList.remove('show');
+          running = true; lastTs = 0; acc = 0;
+          raf = requestAnimationFrame(loop);
+        };
+        intro.onclick = go;
+        introTimer = setTimeout(go, enemyDef.boss ? 1700 : 1200);
+        return;
+      }
       raf = requestAnimationFrame(loop);
     },
     setSpeed(s) { speed = s; },
+    pause() {
+      if (!running || paused) return false;
+      paused = true; running = false;
+      cancelAnimationFrame(raf);
+      const ov = $('#bt-pause'); if (ov) ov.classList.add('show');
+      return true;
+    },
+    resume() {
+      if (!paused) return;
+      paused = false; running = true; lastTs = 0;
+      const ov = $('#bt-pause'); if (ov) ov.classList.remove('show');
+      raf = requestAnimationFrame(loop);
+    },
+    isPaused() { return paused; },
     setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
     shakeLevel() { return shakeLv; },
     fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length + fx.bolts.length; },
