@@ -759,6 +759,27 @@
       </div>`;
     const ec = $('#enemy-codex');
     if (ec) ec.onclick = () => { A.play('ui'); enemyFilter = 'all'; renderCodex('enemies'); show('codex'); };
+    // 하단 바의 상대 미니 칩 (모바일에서 전투 전에 바로 확인)
+    const mini = $('#enemy-mini');
+    if (mini) {
+      mini.style.display = 'flex';
+      mini.innerHTML = `<img src="${PF.asset(d.art)}" alt=""><span><b>${d.name}</b><i>♥${hp} · ⚔${dmg}${wave.type !== 'normal' ? ' · ' + type : ''}</i></span>`;
+      mini.onclick = () => {
+        A.play('ui');
+        const tr = [d.poison ? `중독 ${d.poison}` : '', d.burn ? `화상 ${d.burn}` : '', d.bleed ? `출혈 ${d.bleed}` : '', es.armor ? `방어도 ${es.armor}` : '', d.dodge ? `회피 ${Math.round(d.dodge * 100)}%` : '', d.enrage ? '격노' : ''].filter(Boolean);
+        modal(`<h3>${d.name}</h3>
+          <div class="brief-modal">
+            <img src="${PF.asset(d.art)}" alt="">
+            <div><p class="bm-desc">${d.desc}</p>
+              <div class="enemy-stats"><span>체력 <b class="num">${hp}</b></span><span>공격 <b class="num">${dmg}</b></span><span>주기 <b class="num">${d.cd}초</b></span></div>
+              <div class="enemy-traits">${tr.map(t => `<span class="trait">${t}</span>`).join('') || '<span class="trait">특성 없음</span>'}<span class="trait boss">${type}</span></div>
+            </div>
+          </div>
+          <div class="brief"><div class="brief-head"><span>예상 처치</span><b>${brief.time >= 90 ? '측정 불가' : brief.time.toFixed(1) + '초'}</b><span class="brief-dps">내 화력 ${brief.dps.toFixed(1)}/초</span></div>
+            ${brief.lines.map(l => `<p class="brief-line">${l}</p>`).join('')}</div>
+          <div class="btn-row"><button class="btn primary" data-close>닫기</button></div>`);
+      };
+    }
   }
 
   function bagParts(run) {

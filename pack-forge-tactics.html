@@ -300,6 +300,17 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .bottom-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px 8px;
   border-top:1px solid rgba(201,162,39,.22);background:linear-gradient(180deg,rgba(24,17,11,.94),rgba(12,8,5,.98));
   box-shadow:0 -3px 14px rgba(0,0,0,.5);z-index:3}
+.enemy-mini{flex:0 0 auto;display:none;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-radius:6px;
+  border:1px solid rgba(201,162,39,.28);background:rgba(0,0,0,.28);cursor:pointer;max-width:46vw}
+.enemy-mini img{width:28px;height:28px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.35);flex:0 0 auto}
+.enemy-mini span{display:flex;flex-direction:column;min-width:0;text-align:left}
+.enemy-mini b{font-size:10.5px;color:var(--ivory);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enemy-mini i{font-style:normal;font-size:9.5px;color:#c8b592;font-variant-numeric:tabular-nums;white-space:nowrap}
+.brief-modal{display:flex;gap:10px;margin:6px 0 8px}
+.brief-modal img{width:84px;height:84px;border-radius:6px;object-fit:cover;border:1px solid rgba(201,162,39,.35);flex:0 0 auto}
+.brief-modal > div{flex:1 1 auto;min-width:0}
+.bm-desc{margin:0 0 6px;font-size:11px;color:var(--muted);line-height:1.4}
+@media (max-width:380px){ .enemy-mini{max-width:40vw} .enemy-mini i{font-size:9px} }
 .run-hint{flex:1;min-width:0;font-size:11px;color:var(--muted);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .run-hint b{color:var(--brass-l);font-weight:600}
 
@@ -1105,7 +1116,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v4.8.0</p>
+      <p class="title-record" style="opacity:.55">v4.9.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -1206,6 +1217,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     </div>
 
     <footer class="bottom-bar">
+      <button class="enemy-mini" id="enemy-mini" type="button" title="다음 상대 상세"></button>
       <div class="run-hint" id="run-hint"></div>
       <button class="btn primary big" id="btn-fight" style="flex:0 0 auto;min-width:132px">전투 시작</button>
     </footer>
@@ -4516,6 +4528,27 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       </div>`;
     const ec = $('#enemy-codex');
     if (ec) ec.onclick = () => { A.play('ui'); enemyFilter = 'all'; renderCodex('enemies'); show('codex'); };
+    // 하단 바의 상대 미니 칩 (모바일에서 전투 전에 바로 확인)
+    const mini = $('#enemy-mini');
+    if (mini) {
+      mini.style.display = 'flex';
+      mini.innerHTML = `<img src="${PF.asset(d.art)}" alt=""><span><b>${d.name}</b><i>♥${hp} · ⚔${dmg}${wave.type !== 'normal' ? ' · ' + type : ''}</i></span>`;
+      mini.onclick = () => {
+        A.play('ui');
+        const tr = [d.poison ? `중독 ${d.poison}` : '', d.burn ? `화상 ${d.burn}` : '', d.bleed ? `출혈 ${d.bleed}` : '', es.armor ? `방어도 ${es.armor}` : '', d.dodge ? `회피 ${Math.round(d.dodge * 100)}%` : '', d.enrage ? '격노' : ''].filter(Boolean);
+        modal(`<h3>${d.name}</h3>
+          <div class="brief-modal">
+            <img src="${PF.asset(d.art)}" alt="">
+            <div><p class="bm-desc">${d.desc}</p>
+              <div class="enemy-stats"><span>체력 <b class="num">${hp}</b></span><span>공격 <b class="num">${dmg}</b></span><span>주기 <b class="num">${d.cd}초</b></span></div>
+              <div class="enemy-traits">${tr.map(t => `<span class="trait">${t}</span>`).join('') || '<span class="trait">특성 없음</span>'}<span class="trait boss">${type}</span></div>
+            </div>
+          </div>
+          <div class="brief"><div class="brief-head"><span>예상 처치</span><b>${brief.time >= 90 ? '측정 불가' : brief.time.toFixed(1) + '초'}</b><span class="brief-dps">내 화력 ${brief.dps.toFixed(1)}/초</span></div>
+            ${brief.lines.map(l => `<p class="brief-line">${l}</p>`).join('')}</div>
+          <div class="btn-row"><button class="btn primary" data-close>닫기</button></div>`);
+      };
+    }
   }
 
   function bagParts(run) {
