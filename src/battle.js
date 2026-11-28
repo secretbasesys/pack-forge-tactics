@@ -52,8 +52,9 @@
       const d = ITEMS[it.id];
       const b = syn.bonus[it.uid] || {};
       const s = G.baseStats(it.id);
-      maxHp += (s.maxHp || 0) + (b.maxHp || 0);
-      block += (s.block || 0) + (b.block || 0);
+      const up = G.upBonus(it.id, it.up || 0);
+      maxHp += (s.maxHp || 0) + (b.maxHp || 0) + (up.maxHp || 0);
+      block += (s.block || 0) + (b.block || 0) + (up.block || 0);
       regen += (s.regen || 0) + (b.regen || 0);
       manaStart += (s.mana || 0) + (b.mana || 0);
       crit += (s.crit || 0) + (b.crit || 0);
@@ -64,7 +65,8 @@
 
       const rt = {
         uid: it.uid, id: it.id, name: d.name, tag: d.tag, art: it.id, rot: it.rot || 0,
-        dmg: (s.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk + abyssDmg + forgeAtk : 0),
+        up: it.up || 0,
+        dmg: (s.dmg || 0) + (up.dmg || 0) + (b.dmg || 0) + (d.stats && d.stats.dmg ? rel.dmg : 0) + (s.dmg ? ct.atk + abyssDmg + forgeAtk : 0),
         cd: s.cd, st: s.st, once: s.once, magic: s.magic,
         crit: (s.crit || 0) + (b.crit || 0) + crit * 0,
         poison: (s.poison || 0) + (b.poison || 0),
@@ -73,7 +75,7 @@
         arc: (s.arc || 0) + (b.arc || 0),
         pierce: (s.pierce || 0) + (b.pierce || 0), lifesteal: (s.lifesteal || 0) + (b.lifesteal || 0),
         slow: b.slow || 0, thorns: (s.thorns || 0) + (b.thorns || 0),
-        heal: (s.heal || 0) * (d.tag === 'potion' ? rel.potionMul * ct.potion : 1) + (b.heal || 0),
+        heal: ((s.heal || 0) + (up.heal || 0)) * (d.tag === 'potion' ? rel.potionMul * ct.potion : 1) + (b.heal || 0),
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
         uses: s.once ? 1 : Infinity, maxUses: s.once ? 1 : Infinity, rech: 0, rechTime: 0, timer: 0, ready: false, dealt: 0
       };

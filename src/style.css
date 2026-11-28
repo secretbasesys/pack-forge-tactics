@@ -935,3 +935,21 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   .end-actions #btn-end-seed{flex:1 0 100%;order:-1}
   .end-seed-note{font-size:10.5px;line-height:1.5}
 }
+
+/* ── 모루 강화 (v3.0) ── */
+.item .up-badge{position:absolute;right:2px;top:2px;z-index:3;font-size:9px;line-height:1.35;
+  padding:0 3px;border-radius:3px;background:linear-gradient(180deg,#f0d27a,#c9922b);color:#1b1206;font-weight:700;
+  box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.item.poly .up-badge{right:4px;top:4px}
+.up-row{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:6px 8px;border:1px solid rgba(201,162,39,.22);
+  border-radius:5px;background:rgba(255,214,120,.05)}
+.up-lv{flex:1;min-width:0;font-size:11px;color:var(--muted)}
+.up-lv b{color:#ffe6a8}
+.up-lv i{font-style:normal;font-size:10px;color:#a9c98b}
+.up-btn{min-height:28px;padding:0 10px;font-size:11px;white-space:nowrap}
+.up-btn.short{opacity:.5}
+.up-max{font-size:10.5px;color:#f0d27a;border:1px solid rgba(240,210,122,.4);border-radius:3px;padding:1px 5px}
+
+/* 상점 화면 토스트는 하단 바로 위로 (가방 헤더·버튼을 가리지 않게) v3.0 */
+.shop-screen.active ~ #toasts{top:auto;bottom:78px}
+@media (max-height:700px){ .shop-screen.active ~ #toasts{bottom:72px} }

@@ -92,7 +92,7 @@
   /* ── 런 상태 ──────────────────────────────── */
   function maxHpOf(run) {
     let hp = CLASSES[run.cls].hp + (run.bonusHp || 0);
-    for (const it of run.items) hp += (ITEMS[it.id].stats.maxHp || 0);
+    for (const it of run.items) hp += (ITEMS[it.id].stats.maxHp || 0) + (G.upBonus(it.id, it.up || 0).maxHp || 0);
     for (const r of run.relics) {
       const rel = RELICS.find(x => x.id === r);
       if (rel && rel.effect.maxHp) hp += rel.effect.maxHp;
@@ -292,6 +292,11 @@
     reroll: [
       '새로 꺼내 왔네. 마음에 들었으면 좋겠군.',
       '한 번 더 뒤져 보게.'
+    ],
+    upgrade: [
+      '모루에 한 번 더 올려 보게. 쇠가 조금 더 버틸 걸세.',
+      '좋아, 두드려 주지. 같은 물건도 벼리기에 따라 달라지네.',
+      '＋ 한 단계는 작아 보여도 전투가 길어지면 크게 벌어지지.'
     ],
     hurt: [
       '피가 마르고 있군. 이대로 보스를 만나면 뼈도 못 추릴 걸세.',
@@ -557,9 +562,10 @@
     let dps = 0, block = 0, hp = 0;
     for (const it of run.items) {
       const b = syn.bonus[it.uid] || {}, st = G.baseStats(it.id);
-      block += (st.block || 0) + (b.block || 0);
-      hp += (st.maxHp || 0) + (b.maxHp || 0);
-      if (st.dmg > 0 && st.cd > 0 && !st.once) dps += (st.dmg + (b.dmg || 0)) / (st.cd / (1 + (b.speed || 0)));
+      const up = G.upBonus(it.id, it.up || 0);
+      block += (st.block || 0) + (b.block || 0) + (up.block || 0);
+      hp += (st.maxHp || 0) + (b.maxHp || 0) + (up.maxHp || 0);
+      if (st.dmg > 0 && st.cd > 0 && !st.once) dps += (st.dmg + (up.dmg || 0) + (b.dmg || 0)) / (st.cd / (1 + (b.speed || 0)));
       if (st.once && st.dmg) dps += st.dmg * 0.22;
       if (st.arc || b.arc) dps += ((st.arc || 0) + (b.arc || 0)) * 0.8;
       if (st.heal) dps += 0;
@@ -757,7 +763,8 @@
       el.style.width = (w * S.cell - 4) + 'px';
       el.style.height = (h * S.cell - 4) + 'px';
       el.style.setProperty('--tag', TAG_COLORS[d.tag] || '#8d949c');
-      el.innerHTML = `<img alt="${d.name}" src="${PF.asset(it.id)}" draggable="false"><span class="tagbar"></span>`;
+      el.innerHTML = `<img alt="${d.name}" src="${PF.asset(it.id)}" draggable="false"><span class="tagbar"></span>` +
+        ((it.up || 0) > 0 ? `<span class="up-badge">＋${it.up}</span>` : '');
       if (d.shape) {
         el.classList.add('poly');
         el.style.clipPath = 'polygon(' + G.polyPoints(d, it.rot) + ')';
@@ -1155,7 +1162,19 @@
           </div>
           <div class="detail-hint">금빛으로 빛나는 칸을 누르세요.</div>`;
       } else {
-        html = itemInfoHTML(it.id, { on: syn.starOn[it.uid] }) + `
+        const up = it.up || 0;
+        const ucost = G.upgradeCost(it.id, up);
+        const ub = G.upBonus(it.id, up);
+        const unext = G.upBonus(it.id, Math.min(G.UP_MAX, up + 1));
+        const gainTxt = ['dmg', 'block', 'heal', 'maxHp'].filter(k => (unext[k] || 0) > (ub[k] || 0))
+          .map(k => ({ dmg: '공격 +', block: '방어 +', heal: '회복 +', maxHp: '체력 +' })[k] + (unext[k] - (ub[k] || 0))).join(' · ');
+        const upRow = `<div class="up-row">
+          <span class="up-lv">모루 강화 <b>${up} / ${G.UP_MAX}</b>${gainTxt ? ` <i>다음 ${gainTxt}</i>` : ''}</span>
+          ${up < G.UP_MAX
+            ? `<button class="btn small up-btn${run.gold < ucost ? ' short' : ''}" id="d-up">강화 ◈${ucost}</button>`
+            : '<span class="up-max">최대</span>'}
+        </div>`;
+        html = itemInfoHTML(it.id, { on: syn.starOn[it.uid] }) + upRow + `
           <div class="detail-actions">
             <button class="btn primary" id="d-move">위치 이동</button>
             <button class="btn" id="d-store">보관함</button>
@@ -1228,6 +1247,7 @@
     on('d-lock', () => { const o = run.shop[sel.index]; o.locked = !o.locked; renderShop(); });
     on('d-place', () => { sel.mode = 'place'; sel.uid = null; sel.rot = run.storage[sel.index].rot || 0; renderGrid(); renderDetail(); });
     on('d-move', () => { sel.mode = 'place'; sel.rot = run.items.find(i => i.uid === sel.uid).rot; renderGrid(); renderDetail(); });
+    on('d-up', () => upgradeItem(sel.uid));
     on('d-rot', () => { sel.rot = G.nextRot(ITEMS[sel.id], sel.rot); renderGrid(); renderDetail(); });
     on('d-cancel', () => { sel.mode = 'info'; renderGrid(); renderDetail(); });
     on('d-store', () => {
@@ -1247,6 +1267,28 @@
       merchantOverride = sayOf(SAY.sell);
       renderShop();
     });
+  }
+
+  function upgradeItem(uid) {
+    const run = S.run;
+    const it = run.items.find(i => i.uid === uid);
+    if (!it) return;
+    const up = it.up || 0;
+    if (up >= G.UP_MAX) return;
+    const cost = G.upgradeCost(it.id, up);
+    if (run.gold < cost) { A.play('error'); toast('골드가 부족하다', 'warn'); return; }
+    run.gold -= cost;
+    it.up = up + 1;
+    run.stats.upgrades = (run.stats.upgrades || 0) + 1;
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.upgrades = (S.meta.stats.upgrades || 0) + 1;
+    S.meta.stats.maxUp = Math.max(S.meta.stats.maxUp || 0, it.up);
+    S.meta.upTotal = (S.meta.upTotal || 0) + 1;
+    checkAchievements();
+    A.play('forge');
+    merchantOverride = sayOf(SAY.upgrade);
+    toast(`<b>${ITEMS[it.id].name}</b> ＋${it.up} 강화`, 'gold');
+    renderShop();
   }
 
   function buyShop(i) {
@@ -1338,9 +1380,10 @@
     if (tipHideTimer) clearTimeout(tipHideTimer);
     tipHideTimer = setTimeout(hideTip, ms || 1200);
   }
-  function tipHTML(id, hint) {
+  function tipHTML(id, hint, up) {
     const d = ITEMS[id];
     const st = d.stats || {};
+    const ub = G.upBonus(id, up || 0);
     const bits = [];
     if (st.dmg) bits.push('공격 <b>' + st.dmg + '</b>');
     if (st.cd) bits.push('쿨 <b>' + st.cd + '초</b>');
@@ -1356,6 +1399,11 @@
     if (st.arc) bits.push('번개 <b>+' + st.arc + '</b>');
     if (st.barrier) bits.push('마나당 방어 <b>+' + st.barrier + '</b>');
     if (st.barrierPotion) bits.push('물약 방어 <b>+' + st.barrierPotion + '</b>');
+    if (up) bits.push('강화 <b>＋' + up + '</b>');
+    if (ub.dmg) bits.push('강화 공격 <b>+' + ub.dmg + '</b>');
+    if (ub.block) bits.push('강화 방어 <b>+' + ub.block + '</b>');
+    if (ub.heal) bits.push('강화 회복 <b>+' + ub.heal + '</b>');
+    if (ub.maxHp) bits.push('강화 체력 <b>+' + ub.maxHp + '</b>');
     const stars = (d.stars || []).map(x => '★ ' + DIR_KO[x.dir] + ' ' + (TAGS[x.tag] || '아무') + ' → ' + x.label).join('<br>');
     return `<div class="t-nm"><img src="${PF.asset(id)}" alt="">${d.name}</div>
       <div class="t-tag">${TAGS[d.tag]} · ${d.shape ? '특수형 ' + d.shape.join('').split('').filter(c => c !== '.').length + '칸' : d.w + '×' + d.h} · ${RARITY[d.rarity].name}</div>
@@ -1363,11 +1411,11 @@
       ${stars ? '<div class="t-star">' + stars + '</div>' : ''}
       <div class="t-hint">${hint || '탭하여 배치 · 길게 누르면 이 정보'}</div>`;
   }
-  function showTip(el, id, hint) {
+  function showTip(el, id, hint, up) {
     hideTip();
     const d = document.createElement('div');
     d.className = 'item-tip';
-    d.innerHTML = tipHTML(id, hint);
+    d.innerHTML = tipHTML(id, hint, up);
     document.body.appendChild(d);
     const r = el.getBoundingClientRect();
     const tw = d.offsetWidth, th = d.offsetHeight;
@@ -1482,7 +1530,7 @@
       if (!it) return;
       startDrag(e, { src: 'grid', uid, id: it.id, rot: it.rot }, el);
       hideTip();
-      tipTimer = setTimeout(() => { if (!drag.active) showTip(el, it.id); }, 460);
+      tipTimer = setTimeout(() => { if (!drag.active) showTip(el, it.id, null, it.up); }, 460);
     });
     $('#storage').addEventListener('pointerdown', e => {
       const slot = e.target.closest('.slot.filled');
@@ -1501,7 +1549,7 @@
       const from = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.item') : null;
       if (from === el) return;
       const it = S.run && S.run.items.find(i => i.uid === el.dataset.uid);
-      if (it) showTip(el, it.id);
+      if (it) showTip(el, it.id, null, it.up);
     });
     $('#grid').addEventListener('pointerout', e => {
       if (e.pointerType !== 'mouse') return;
@@ -1622,7 +1670,7 @@
       date: Date.now(), cls: run.cls, act: Math.min(run.act, 3), wave: run.wave, depth,
       asc: run.asc || 0, daily: !!run.daily, victory,
       forged: run.stats.forged, battles: run.stats.battles, wins: run.stats.wins,
-      relics: run.relics.length, contracts: (run.contracts || []).length,
+      relics: run.relics.length, contracts: (run.contracts || []).length, upgrades: run.stats.upgrades || 0,
       quests: (run.quests || []).filter(q => q.done).length, ms: Date.now() - run.stats.start,
       seed: run.seed || 0
     };
@@ -1656,7 +1704,7 @@
     const where = depth > 0 ? `심연 ${depth}층` : PF.actOf(run.act).name.split(' · ')[0];
     $('#end-stats').innerHTML = `
       <div class="end-stat"><span>도달</span><b>${where} ${run.wave}웨이브</b></div>
-      <div class="end-stat"><span>합성</span><b>${run.stats.forged}회</b></div>
+      <div class="end-stat"><span>합성</span><b>${run.stats.forged}회${(run.stats.upgrades || 0) ? ' · 강화 ' + run.stats.upgrades : ''}</b></div>
       <div class="end-stat"><span>전투</span><b>${run.stats.wins}승 / ${run.stats.battles}전</b></div>
       <div class="end-stat"><span>유물</span><b>${run.relics.length}개 · ${mins}분</b></div>`;
     const scoreOf = e => (e.depth || 0) * 100 + Math.min(e.act, 3) * 10 + e.wave;
@@ -1930,6 +1978,7 @@
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
       <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물, 그리고 <b>층 전리품</b>이 기다립니다(금고·6칸 상점·유물·최대 체력·아이템·심연 파편이 6층 주기로 돌아갑니다).</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
+      <div class="help-sec"><b>모루 강화</b><p>가방 아이템을 눌러 상세를 열면 [강화]가 있습니다. 골드를 내고 아이템을 ＋1~＋3까지 벼릴 수 있고, 무기는 공격력 15%·방어구는 방어도 2·체력 4·물약은 회복 12%가 단계마다 붙습니다. 합성하면 강화 단계는 초기화됩니다.</p></div>
       <div class="help-sec"><b>자동 배치 · 비교</b><p>[자동 배치]는 모든 회전과 자리를 훑어 시너지·피해가 가장 높은 배치로 정리합니다. [↺]로 한 번 되돌릴 수 있고, 상점 상세에는 지금 가방에 넣었을 때의 변화량이 표시됩니다.</p></div>
       <div class="help-sec"><b>목표와 계약</b><p>여정마다 목표 3개가 주어지고 달성하면 골드를 받습니다. 심연에 내려갈 때는 축복과 저주가 함께 붙는 <b>계약</b>을 하나 고르고, 층마다 <b>변칙</b>이 판을 바꿉니다.</p></div>
       <div class="btn-row"><button class="btn primary" data-close>알겠습니다</button></div>`);
@@ -2347,7 +2396,9 @@
     { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', test: m => (m.stats.arranged || 0) >= 1 },
     { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', test: m => (m.stats.nested || 0) >= 1 },
     { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', test: m => (m.history || []).some(e => e.victory && (e.contracts || 0) >= 3) },
-    { id: 'quest_all', name: '목표 달성', desc: '한 여정에서 목표 3개를 모두 달성', icon: '◎', test: m => (m.history || []).some(e => (e.quests || 0) >= 3) }
+    { id: 'quest_all', name: '목표 달성', desc: '한 여정에서 목표 3개를 모두 달성', icon: '◎', test: m => (m.history || []).some(e => (e.quests || 0) >= 3) },
+    { id: 'up3', name: '벼림의 극치', desc: '한 아이템을 ＋3까지 강화', icon: '✷', test: m => (m.stats.maxUp || 0) >= 3 },
+    { id: 'up10', name: '모루의 손', desc: '아이템 강화 누적 10회', icon: '✷', test: m => (m.upTotal || 0) >= 10 }
   ];
   function checkAchievements() {
     S.meta.ach = S.meta.ach || {};

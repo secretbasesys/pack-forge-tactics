@@ -240,9 +240,28 @@
     };
   }
 
+  /* ── 모루 강화 (v3.0) ── */
+  const UP_MAX = 3;
+  function upgradeCost(id, up) {
+    const d = ITEMS[id];
+    return Math.max(4, Math.round((d.price || 3) * 0.6) + (up || 0) * 4);
+  }
+  function upBonus(id, up) {
+    const s = (ITEMS[id] && ITEMS[id].stats) || {};
+    const u = Math.max(0, Math.min(UP_MAX, up || 0));
+    const out = { dmg: 0, block: 0, heal: 0, maxHp: 0 };
+    if (!u) return out;
+    if (s.dmg) out.dmg = Math.max(1, Math.round(s.dmg * 0.15 * u));
+    if (s.block) out.block = 2 * u;
+    if (s.heal) out.heal = Math.round(s.heal * 0.12 * u);
+    if (s.maxHp) out.maxHp = 4 * u;
+    return out;
+  }
+
   global.PF.grid = {
     W, H, UNLOCKS, UNLOCK_COST, nextUid, dims, cellsOf, occMap, unlockedDims,
     canPlace, placements, autoPlace, synergy, forgeOptions, baseStats, setRelicCtx,
-    shapeCells, polyPoints, polyRaw, notchCells, nextRot, normRot
+    shapeCells, polyPoints, polyRaw, notchCells, nextRot, normRot,
+    UP_MAX, upgradeCost, upBonus
   };
 })(window);
