@@ -820,3 +820,19 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .compare.bad{color:#e08a7c}
 
 .pip.combo{color:#ffc98a;border-color:rgba(255,170,80,.45)}
+
+/* ── 런 목표 ── */
+.quest-panel{display:none;padding:0 0 4px}
+.quest-panel.show{display:block}
+.quest-panel .panel-head{padding:7px 10px 5px}
+.quest{display:grid;grid-template-columns:14px 1fr auto auto;gap:6px;align-items:center;
+  padding:4px 10px;font-size:11px;color:var(--muted);border-top:1px solid rgba(201,162,39,.07)}
+.quest .qm{color:#7d6e5c;font-size:10px;text-align:center}
+.quest .qn{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.quest .qn i{font-style:normal;font-size:9.5px;color:#7d6e5c}
+.quest .qp{font-size:10px;color:#b8a488}
+.quest .qr{font-size:10px;color:#f0d27a}
+.quest.done{color:#8a7a5f}
+.quest.done .qn{text-decoration:line-through;opacity:.7}
+.quest.done .qm{color:#a9d98b}
+.quest.done .qp{color:#6b6248}

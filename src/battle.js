@@ -392,6 +392,7 @@
       if (it.st > 0) side.st -= it.st * (side.stMul || 1);
 
       if (it.heal > 0) {
+        side.potionsUsed = (side.potionsUsed || 0) + 1;
         const amt = it.heal * (side.potionBoost || 1);
         this.heal(side, amt);
         const manaGain = (side.potionMana || 0) + ((side.relics && side.relics.potionMana) || 0);

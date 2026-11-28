@@ -128,6 +128,7 @@
       stats: { battles: 0, wins: 0, goldSpent: 0, forged: 0, dmg: 0, start: Date.now() },
       enemySeed: Math.floor(Math.random() * 1e6)
     };
+    initQuests(run);
     for (const id of cls.start) {
       const uid = G.nextUid();
       const ap = G.autoPlace(run.items, id, run.level);
@@ -142,6 +143,49 @@
   function rnd(run) {
     run.rng = (Math.imul(run.rng || 1, 1664525) + 1013904223) >>> 0;
     return run.rng / 4294967296;
+  }
+
+  /* ── 런 목표(퀘스트) ─────────────────────────── */
+  const QUESTS = [
+    { id: 'forge3', name: '모루 단련', desc: '아이템 3회 합성', reward: 8, prog: run => [Math.min(3, run.stats.forged), 3] },
+    { id: 'win5', name: '연승', desc: '전투 5승', reward: 8, prog: run => [Math.min(5, run.stats.wins), 5] },
+    { id: 'syn6', name: '시너지 장인', desc: '★ 시너지 6개 활성', reward: 9, prog: run => {
+        const syn = G.synergy(run.items);
+        const n = Object.values(syn.starOn).reduce((a, o) => a + Object.keys(o).length, 0);
+        return [Math.min(6, n), 6];
+      } },
+    { id: 'pot5', name: '약병 수집가', desc: '물약 5회 사용', reward: 7, prog: run => [Math.min(5, (run.qlog && run.qlog.potions) || 0), 5] },
+    { id: 'sell2', name: '장사꾼', desc: '아이템 2회 판매', reward: 6, prog: run => [Math.min(2, (run.qlog && run.qlog.sells) || 0), 2] },
+    { id: 'sale2', name: '세일 사냥', desc: '세일 아이템 2개 구매', reward: 7, prog: run => [Math.min(2, (run.qlog && run.qlog.saleBuys) || 0), 2] },
+    { id: 'expand2', name: '큰 가방', desc: '배낭 2회 확장', reward: 8, prog: run => [Math.min(2, run.level), 2] },
+    { id: 'gold40', name: '주머니가 무겁다', desc: '보유 골드 40', reward: 9, prog: run => [Math.min(40, run.gold), 40] },
+    { id: 'poly2', name: '공간 퍼즐', desc: '특수형 아이템 2개 배치', reward: 8, prog: run => [Math.min(2, run.items.filter(i => ITEMS[i.id].shape).length), 2] },
+    { id: 'abyss', name: '심연의 문', desc: '심연으로 내려가기', reward: 10, prog: run => [run.act > 3 ? 1 : 0, 1] }
+  ];
+
+  function initQuests(run) {
+    const pool = QUESTS.slice();
+    run.quests = [];
+    while (run.quests.length < 3 && pool.length) {
+      run.quests.push({ id: pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id, done: false });
+    }
+    run.qlog = { potions: 0, sells: 0, saleBuys: 0 };
+  }
+
+  function checkQuests(run) {
+    if (!run || !run.quests) return;
+    for (const q of run.quests) {
+      if (q.done) continue;
+      const def = QUESTS.find(x => x.id === q.id);
+      if (!def) continue;
+      const [cur, need] = def.prog(run);
+      if (cur >= need) {
+        q.done = true;
+        run.gold += def.reward;
+        A.play('coin');
+        toast(`목표 달성 · <b>${def.name}</b> ◈+${def.reward}`, 'gold');
+      }
+    }
   }
 
   /* ── 상점 생성 ────────────────────────────── */
@@ -445,6 +489,8 @@
     renderBagStats();
     renderStorage();
     renderShopCards();
+    checkQuests(run);
+    renderQuests();
     renderRecipes();
     renderEnemyPanel();
     renderTips();
@@ -610,6 +656,24 @@
     '도감의 <b>시너지</b> 탭에서 모든 ★ 조건을 표로 볼 수 있습니다.',
     '가방에서 합성 가능한 두 아이템은 금빛 선으로 이어집니다. 오른쪽 아래 <b>합성</b> 단추로 한 번에 합치세요.'
   ];
+
+  function renderQuests() {
+    const box = $('#quest-panel');
+    const run = S.run;
+    if (!box || !run || !run.quests) return;
+    box.classList.add('show');
+    const rows = run.quests.map(q => {
+      const def = QUESTS.find(x => x.id === q.id);
+      if (!def) return '';
+      const [cur, need] = def.prog(run);
+      return `<div class="quest${q.done ? ' done' : ''}">
+        <span class="qm">${q.done ? '✔' : '○'}</span>
+        <span class="qn">${def.name}<i>${def.desc}</i></span>
+        <span class="qp num">${cur}/${need}</span>
+        <span class="qr num">◈${def.reward}</span></div>`;
+    }).join('');
+    box.innerHTML = `<div class="panel-head"><h3>이번 여정의 목표</h3><span class="meta">${run.quests.filter(q => q.done).length}/3 달성</span></div>${rows}`;
+  }
 
   function renderTips() {
     const box = $('#tips-panel');
@@ -1168,6 +1232,7 @@
       if (sel.src === 'storage') run.storage.splice(sel.index, 1);
       else { const i = run.items.findIndex(x => x.uid === sel.uid); run.items.splice(i, 1); }
       run.gold += price;
+      if (run.qlog) run.qlog.sells = (run.qlog.sells || 0) + 1;
       S.sel = null; A.play('coin'); toast('◈ ' + price + ' 획득');
       merchantOverride = sayOf(SAY.sell);
       renderShop();
@@ -1182,6 +1247,7 @@
     run.gold -= o.price;
     run.stats.goldSpent += o.price;
     o.sold = true;
+    if (o.sale && run.qlog) run.qlog.saleBuys = (run.qlog.saleBuys || 0) + 1;
     const uid = G.nextUid();
     const ap = G.autoPlace(run.items, o.id, run.level);
     if (ap) { run.items.push({ uid, id: o.id, x: ap.x, y: ap.y, rot: ap.rot }); }
@@ -1215,6 +1281,7 @@
         const o = run.shop[sel.index];
         if (run.gold < o.price) { A.play('error'); toast('골드가 부족하다', 'warn'); return; }
         run.gold -= o.price; run.stats.goldSpent += o.price; o.sold = true;
+        if (o.sale && run.qlog) run.qlog.saleBuys = (run.qlog.saleBuys || 0) + 1;
         run.items.push({ uid: G.nextUid(), id: o.id, x, y, rot: sel.rot });
         discover(o.id); A.play('buy');
       }
@@ -1464,6 +1531,7 @@
 
   function onBattleEnd(win, side, wave) {
     const run = S.run;
+    if (run.qlog) run.qlog.potions = (run.qlog.potions || 0) + (side.potionsUsed || 0);
     run.hp = Math.max(1, Math.round(side.hp));
     if (!win) { endRun(false); return; }
     run.stats.wins++;
@@ -1544,7 +1612,8 @@
       date: Date.now(), cls: run.cls, act: Math.min(run.act, 3), wave: run.wave, depth,
       asc: run.asc || 0, daily: !!run.daily, victory,
       forged: run.stats.forged, battles: run.stats.battles, wins: run.stats.wins,
-      relics: run.relics.length, contracts: (run.contracts || []).length, ms: Date.now() - run.stats.start
+      relics: run.relics.length, contracts: (run.contracts || []).length,
+      quests: (run.quests || []).filter(q => q.done).length, ms: Date.now() - run.stats.start
     };
     S.meta.history.unshift(entry);
     S.meta.history = S.meta.history.slice(0, 30);
@@ -1929,6 +1998,7 @@
         else if (a === 'continue') {
           const r = loadRun();
           if (!r) { toast('이어할 기록이 없다', 'warn'); return; }
+          if (!r.quests) initQuests(r);
           S.run = r; show('shop'); renderShop();
         }
         else if (a === 'daily') { S.daily = true; S.asc = 0; renderClassSelect(); show('class'); }
@@ -2122,7 +2192,8 @@
     { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', test: m => bestDepthOf(m) >= 5 },
     { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', test: m => (m.stats.arranged || 0) >= 1 },
     { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', test: m => (m.stats.nested || 0) >= 1 },
-    { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', test: m => (m.history || []).some(e => e.victory && (e.contracts || 0) >= 3) }
+    { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', test: m => (m.history || []).some(e => e.victory && (e.contracts || 0) >= 3) },
+    { id: 'quest_all', name: '목표 달성', desc: '한 여정에서 목표 3개를 모두 달성', icon: '◎', test: m => (m.history || []).some(e => (e.quests || 0) >= 3) }
   ];
   function checkAchievements() {
     S.meta.ach = S.meta.ach || {};
@@ -2168,7 +2239,7 @@
       const mins = e.ms ? Math.max(1, Math.round(e.ms / 60000)) + '분 · ' : '';
       return `<div class="rec-item rec-detail">
         <span>${where}<br><span class="rec-meta">${CLASSES[e.cls].name}${e.asc ? ' · 승천 ' + e.asc : ''}${e.daily ? ' · 도전' : ''} · ${md}</span>
-          <br><span class="rec-meta">${mins}합성 ${e.forged || 0}회 · 전투 ${e.wins || 0}승</span></span>
+          <br><span class="rec-meta">${mins}합성 ${e.forged || 0}회 · 전투 ${e.wins || 0}승${e.quests ? ' · 목표 ' + e.quests + '/3' : ''}</span></span>
         <b style="color:${e.victory ? '#ffe6a8' : '#b8a488'}">${e.victory ? '완주' : '패배'}</b></div>`;
     }).join('') : '<div class="rec-empty">아직 기록이 없다</div>';
     modal(`<h3>기록</h3>${head}${body}
