@@ -1875,7 +1875,8 @@
 
   /* ── 도감 ─────────────────────────────────── */
   let codexTab = 'items';
-  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy']];
+  let relicFilter = 'all';
+  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy'], ['relics', '#cx-tab-relics'], ['builds', '#cx-tab-builds']];
 
   function renderCodex(tab) {
     codexTab = tab || codexTab;
@@ -1888,13 +1889,77 @@
     const box = $('#codex-scroll');
     if (codexTab === 'items') box.innerHTML = codexItemsHTML();
     else if (codexTab === 'recipes') box.innerHTML = codexRecipesHTML();
+    else if (codexTab === 'relics') box.innerHTML = codexRelicsHTML();
+    else if (codexTab === 'builds') box.innerHTML = codexBuildsHTML();
     else box.innerHTML = codexSynergyHTML();
     box.querySelectorAll('[data-cx-item]').forEach(el => {
       const id = el.dataset.cxItem;
       if (id) el.onclick = () => modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
         <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
     });
+    box.querySelectorAll('[data-relic-filter]').forEach(el => {
+      el.onclick = () => { relicFilter = el.dataset.relicFilter; A.play('ui'); renderCodex('relics'); };
+    });
+    box.querySelectorAll('[data-build-go]').forEach(el => {
+      el.onclick = () => {
+        const k = el.dataset.buildGo;
+        S.run = newRun(k, { asc: 0, daily: false });
+        S.daily = false;
+        rollShop(S.run);
+        A.play('forge');
+        show('shop');
+        renderShop();
+        maybeTutorial();
+      };
+    });
     box.scrollTop = 0;
+  }
+
+  function codexRelicsHTML() {
+    const all = RELICS;
+    const shown = all.filter(r => relicFilter === 'all' ? true : relicFilter === 'abyss' ? !!r.abyss : !r.abyss);
+    const chips = [['all', '전체'], ['normal', '일반'], ['abyss', '심연 전용']].map(([k, label]) =>
+      `<button class="btn small ${relicFilter === k ? '' : 'ghost'}" data-relic-filter="${k}">${label}</button>`).join('');
+    const rows = shown.map(r => `
+      <div class="relic-row">
+        <img src="${PF.asset(r.art)}" alt="">
+        <div class="rl-txt"><b>${r.name}</b>${r.abyss ? '<span class="rl-abyss">심연 전용</span>' : ''}
+          <span>${r.desc}</span></div>
+      </div>`).join('');
+    return `<div class="cx-head"><h3>유물</h3><span>막을 넘을 때 하나를 고릅니다</span>
+      <span class="cx-count">${shown.length} / ${all.length}</span></div>
+      <div class="cx-filters">${chips}</div>
+      <div class="relic-list">${rows || '<p class="cx-note">해당하는 유물이 없습니다.</p>'}</div>
+      <p class="cx-note">심연 전용 유물은 3막 보스를 넘긴 뒤 보상에서만 나옵니다.</p>`;
+  }
+
+  function codexBuildsHTML() {
+    const cards = Object.entries(CLASSES).map(([k, c]) => {
+      const b = PF.BUILDS[k];
+      if (!b) return '';
+      const core = b.core.map((id, i) => {
+        const has = !!S.meta.codex[id];
+        return `<div class="bc-item${has ? '' : ' locked'}" data-cx-item="${has ? id : ''}">
+          <img src="${PF.asset(id)}" alt=""><span>${has ? ITEMS[id].name : '???'}</span>${i === 0 ? '<i>시작</i>' : ''}</div>`;
+      }).join('');
+      const rel = b.relics.map(id => {
+        const r = RELICS.find(x => x.id === id);
+        return r ? `<span class="tag">${r.name}</span>` : '';
+      }).join('');
+      return `<div class="build-card">
+        <div class="bc-head">
+          <img class="bc-portrait" src="${PF.asset(c.art)}" alt="">
+          <div><b>${c.name}</b><span class="bc-title">${b.title}</span>
+            <div class="bc-tags">${b.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
+          <button class="btn small bc-go" data-build-go="${k}">시작</button>
+        </div>
+        <div class="bc-core">${core}</div>
+        <div class="bc-relics"><span>유물</span>${rel}</div>
+        <p class="bc-tip">${b.tip}</p>
+      </div>`;
+    }).join('');
+    return `<div class="cx-head"><h3>추천 빌드</h3><span>클래스별로 노릴 축이 다릅니다</span></div>
+      <div class="build-list">${cards}</div>`;
   }
 
   function codexItemsHTML() {
@@ -2149,6 +2214,8 @@
     $('#cx-tab-items').onclick = () => renderCodex('items');
     $('#cx-tab-recipes').onclick = () => renderCodex('recipes');
     $('#cx-tab-synergy').onclick = () => renderCodex('synergy');
+    $('#cx-tab-relics').onclick = () => renderCodex('relics');
+    $('#cx-tab-builds').onclick = () => renderCodex('builds');
     $('#btn-codex-close').onclick = () => show('title');
 
     window.addEventListener('resize', () => {
@@ -2271,7 +2338,7 @@
     $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
   }
 
-  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, api: { newRun, rollShop, maxHpOf, pickEnemy } };
+  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, modal, closeModal, api: { newRun, rollShop, maxHpOf, pickEnemy } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);

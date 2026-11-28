@@ -532,9 +532,9 @@
     runesmith: {
       name: '폭풍 룬술사', art: 'runesmith', tagline: '룬이 하늘을 부른다',
       hp: 124, gold: 13,
-      desc: '룬·보석 시너지 +60%, 2.2초마다 번개가 적을 때린다(기본 10). 마나 2당 번개 +1.',
+      desc: '룬·보석 시너지 +70%, 2.0초마다 번개가 적을 때린다(기본 11). 마나 2당 번개 +1.',
       passive: 'runesmith',
-      passiveText: '룬·보석 시너지 +60% · 2.2초마다 번개 · 마나 2당 번개 +1',
+      passiveText: '룬·보석 시너지 +70% · 2.0초마다 번개 · 마나 2당 번개 +1',
       start: ['storm_staff', 'rune_storm', 'thunder_core']
     },
     monk: {
@@ -706,10 +706,44 @@
   }
   function actOf(act) { return act <= ACTS.length ? ACTS[Math.max(0, act - 1)] : abyssAct(act); }
 
+  /* ── 클래스별 추천 빌드 (도감 '빌드' 탭) ── */
+  const BUILDS = {
+    knight: {
+      title: '무쇠 벽', tags: ['방패', '방어구', '무기 ★'],
+      core: ['rust_sword', 'buckler', 'chain_mail', 'tower_shield', 'keep_shield'],
+      relics: ['heart', 'whet'],
+      tip: '방패·갑옷을 먼저 깔아 방어도를 4의 배수로 맞추세요. 방어도 4당 공격력 +1이라 벽이 곧 화력입니다.'
+    },
+    alchemist: {
+      title: '비전 폭발', tags: ['물약', '룬', '마나'],
+      core: ['staff', 'alchemy_flask', 'mana_barrier', 'boiling_elixir', 'ash_grail'],
+      relics: ['notes', 'crucible'],
+      tip: '물약을 마실 때마다 폭발이 터집니다. 물약 위에 음식, 옆에 룬을 두어 회복량과 마나를 같이 올리세요.'
+    },
+    runesmith: {
+      title: '폭풍 소환', tags: ['룬', '보석', '번개'],
+      core: ['storm_staff', 'rune_storm', 'thunder_core', 'thunderstaff', 'abyss_shard'],
+      relics: ['storm', 'sigil'],
+      tip: '룬을 무기 왼쪽에 몰아 번개를 키우세요. 주기 번개는 마나가 많을수록 강해집니다(마나 2당 +1).'
+    },
+    monk: {
+      title: '연격', tags: ['무기', '공속', '스태미나'],
+      core: ['spear', 'whetstone', 'gauntlet', 'saw_axe', 'hero_longsword'],
+      relics: ['breath', 'whet'],
+      tip: '무기를 빠르게 돌려 연격을 10까지 쌓으세요. 가득 차면 강타(+18%)가 터지고 받는 피해도 줄어듭니다.'
+    },
+    assassin: {
+      title: '그림자 출혈', tags: ['출혈', '회피', '치명타'],
+      core: ['dagger', 'blood_dagger', 'poison_needle', 'shadow_cloak', 'shadow_fang'],
+      relics: ['shadow', 'hourglass'],
+      tip: '출혈을 먼저 묻으세요. 출혈 중첩이 치명타 확률을 올리고, 출혈 피해의 60%가 체력으로 돌아옵니다.'
+    }
+  };
+
   global.PF = global.PF || {};
   global.PF.asset = id => 'assets/' + id + '.webp';
   Object.assign(global.PF, {
     TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS,
-    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf
+    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf, BUILDS
   });
 })(window);

@@ -156,8 +156,8 @@
       side.comboGuard = 0.012;   // 연격 1당 받는 피해 -1.2% (최대 -12%)
       side.stMul = 0.8;          // 스태미나 소모 -20%
     } else if (run.cls === 'runesmith') {
-      side.zapEvery = 2.2;
-      side.zapBase = 10;
+      side.zapEvery = 2.0;
+      side.zapBase = 11;
       side.zapManaMul = 0.5;
     }
   }
@@ -243,8 +243,11 @@
       if (target.dodge && Math.random() < target.dodge) {
         this.emit({ type: 'dodge', side: target.isPlayer ? 'p' : 'e' });
         if (target.dodgeHeal) {
-          this.heal(target, target.dodgeHeal);
-          this.emit({ type: 'dodgeheal', side: target.isPlayer ? 'p' : 'e', amount: target.dodgeHeal });
+          const before = target.hp;
+          target.hp = Math.min(target.maxHp, target.hp + target.dodgeHeal);
+          const got = Math.round(target.hp - before);
+          target.healed += got;
+          if (got > 0) this.emit({ type: 'dodgeheal', side: target.isPlayer ? 'p' : 'e', amount: got });
         }
         // 암살자: 흘려보내며 반격한다
         if (target.counter && !opts.noCounter) {
@@ -315,9 +318,12 @@
             // 암살자: 출혈로 흘린 피를 되찾는다
             const foeS = s === p ? e : p;
             if (foeS.bleedLeech && s.statuses.bleed > 0 && foeS.hp > 0) {
-              const back = Math.max(1, Math.round(s.statuses.bleed * foeS.bleedLeech));
-              this.heal(foeS, back);
-              this.emit({ type: 'leech', side: foeS.isPlayer ? 'p' : 'e', amount: back });
+              let back = Math.max(1, Math.round(s.statuses.bleed * foeS.bleedLeech));
+              const beforeHp = foeS.hp;
+              foeS.hp = Math.min(foeS.maxHp, foeS.hp + back);
+              back = Math.round(foeS.hp - beforeHp);
+              foeS.healed += back;
+              if (back > 0) this.emit({ type: 'leech', side: foeS.isPlayer ? 'p' : 'e', amount: back });
             }
             if (tgt.hp <= 0) { this.finish(s.isPlayer ? 'e' : 'p'); return; }
           }

@@ -294,9 +294,11 @@
   }
 
   let lastSwing = '';
+  let rawEv = [];
   function handleEvents(events) {
     let last = '';
     for (const ev of events) {
+      last = '';
       if (ev.type === 'swing') {
         lastSwing = ev.name || '';
         const isP = ev.side === 'p';
@@ -399,7 +401,7 @@
     const step = 1 / 60;
     let guard = 0;
     const events = [];
-    battle.onEvent = e => events.push(e);
+    battle.onEvent = e => { events.push(e); if (rawEv.length < 900) rawEv.push({ t: battle.t, e }); };
     while (acc >= step && !battle.over && guard < 240) {
       battle.step(step);
       acc -= step;
@@ -418,6 +420,72 @@
 
     if (battle.over) { finish(); return; }
     raf = requestAnimationFrame(loop);
+  }
+
+  const TL_ICON = { crit: '✦', zap: '⚡', status: '☠', heal: '＋', dodge: '↯', potion: '◍', burst: '✹', arcane: '✶' };
+  function tlLines() {
+    const out = [];
+    let swing = { p: '', e: '' };
+    for (const { t, e } of rawEv) {
+      let txt = '', cls = '', ico = '';
+      if (e.type === 'swing') { swing[e.side] = e.name || ''; }
+      if (e.type === 'hit') {
+        const who = swing[e.side] ? `<span class="tl-n">${swing[e.side]}</span> ` : '';
+        if (e.side === 'e') { txt = `${who}적에게 <b>${e.amount}</b> 피해`; cls = 'p'; if (e.crit) { txt = `${who}<b>치명타!</b> ${e.amount} 피해`; ico = TL_ICON.crit; } }
+        else { txt = `${who}피격 <b>${e.amount}</b>`; cls = 'e'; }
+      } else if (e.type === 'status') {
+        txt = e.side === 'e' ? `적 상태이상 ${e.amount} 피해` : `상태이상 ${e.amount} 피해`;
+        cls = e.side === 'e' ? 'p' : 'e'; ico = TL_ICON.status;
+      } else if (e.type === 'zap') {
+        txt = `번개 ${e.amount} 피해`; cls = e.side === 'e' ? 'p' : 'e'; ico = TL_ICON.zap;
+      } else if (e.type === 'heal') {
+        txt = `회복 <b>+${e.amount}</b>`; cls = e.side === 'p' ? 'p' : 'e'; ico = TL_ICON.heal;
+      } else if (e.type === 'leech') {
+        txt = `출혈 흡혈 <b>+${e.amount}</b>`; cls = 'p'; ico = TL_ICON.heal;
+      } else if (e.type === 'dodgeheal') {
+        txt = `회피하며 회복 <b>+${e.amount}</b>`; cls = 'p'; ico = TL_ICON.dodge;
+      } else if (e.type === 'dodge') {
+        txt = e.side === 'p' ? '공격을 회피했다' : '적이 흘려보냈다'; cls = e.side === 'p' ? 'p' : 'e'; ico = TL_ICON.dodge;
+      } else if (e.type === 'counter') {
+        txt = `반격 <b>${e.amount}</b>`; cls = 'p'; ico = TL_ICON.crit;
+      } else if (e.type === 'potion') {
+        txt = `물약 사용`; cls = 'p'; ico = TL_ICON.potion;
+      } else if (e.type === 'burst') {
+        txt = `물약 폭발 <b>${e.amount}</b>`; cls = 'p'; ico = TL_ICON.burst;
+      } else if (e.type === 'arcane') {
+        txt = `비전 폭발 <b>${e.amount}</b>`; cls = 'p'; ico = TL_ICON.arcane;
+      } else if (e.type === 'barrier') {
+        txt = `방어도 +${e.amount}`; cls = 'p'; ico = '▣';
+      } else if (e.type === 'recharge') {
+        txt = `${e.name} 재충전`; cls = 'p'; ico = TL_ICON.potion;
+      } else if (e.type === 'stun') {
+        txt = e.side === 'p' ? '기절했다' : '적이 기절했다'; cls = e.side === 'p' ? 'e' : 'p'; ico = '✸';
+      } else if (e.type === 'enrage') {
+        txt = e.side === 'e' ? '적이 격노했다' : '격노'; cls = 'e'; ico = '▲';
+      } else if (e.type === 'end') {
+        txt = e.winner === 'p' ? '<b>승리</b>' : '<b>패배</b>'; cls = 'end';
+      }
+      if (txt) out.push({ t, txt, cls, ico });
+    }
+    return out;
+  }
+
+  function openTimeline() {
+    const lines = tlLines();
+    const p = pSide;
+    const crits = rawEv.filter(x => x.e.type === 'hit' && x.e.crit && x.e.side === 'e').length;
+    const dodges = rawEv.filter(x => x.e.type === 'dodge' && x.e.side === 'p').length;
+    const dealt = Math.round(p.items.reduce((n, i) => n + (i.dealt || 0), 0) + (p.zapDealt || 0) + (p.arcaneDealt || 0) + (p.burstDealt || 0));
+    const rows = lines.map(l => `<div class="tl-row ${l.cls}"><span class="tl-t">${l.t.toFixed(1)}s</span>
+        <span class="tl-ico">${l.ico || ''}</span><span class="tl-x">${l.txt}</span></div>`).join('');
+    PF.ui.modal(`<h3>전투 기록</h3>
+      <div class="tl-sum">
+        <span>${battle.winner === 'p' ? '승리' : '패배'} · ${battle.t.toFixed(1)}초</span>
+        <span>치명타 <b>${crits}</b></span><span>회피 <b>${dodges}</b></span>
+        <span>가한 피해 <b>${dealt}</b></span><span>받은 피해 <b>${Math.round(p.taken)}</b></span>
+      </div>
+      <div class="tl-box">${rows || '<p class="cx-note">기록이 없습니다.</p>'}</div>
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
   }
 
   function finish() {
@@ -475,9 +543,12 @@
       </div>
       ${(rows || zapRow || arcRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}${arcRow}</div>` : ''}
       ${synHTML}
+      <button class="btn ghost tl-open" id="btn-bt-log">전투 기록 ${tlLines().length}줄</button>
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');
+    const tlBtn = $('#btn-bt-log');
+    if (tlBtn) tlBtn.onclick = () => openTimeline();
     $('#btn-bt-cont').onclick = () => {
       res.classList.remove('show');
       const cb = onEndCb;
@@ -490,6 +561,9 @@
     start(run, enemyDef, act, wave, onEnd) {
       ended = false;
       paused = false;
+      rawEv = [];
+      logLines = [];
+      lastSwing = '';
       const sp = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.speed) || 1;
       speed = sp;
       shakeLv = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.shake != null) ? PF.ui.S.meta.shake : 1;

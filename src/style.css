@@ -844,3 +844,67 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .syn-sum .ss{font-size:9.5px;padding:2px 6px;border-radius:10px;color:#ffe6a8;
   background:rgba(255,170,60,.10);border:1px solid rgba(240,210,122,.32)}
 .syn-sum .ss.more{color:#b8a488;background:transparent}
+
+/* ── 도감: 유물·추천 빌드 (v2.10) ── */
+.cx-filters{display:flex;gap:5px;flex-wrap:wrap}
+.cx-filters .btn{min-height:26px;padding:0 9px;font-size:11px}
+.relic-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.relic-row{display:flex;gap:7px;align-items:flex-start;padding:6px;border:1px solid rgba(201,162,39,.2);
+  border-radius:5px;background:rgba(0,0,0,.24)}
+.relic-row img{width:44px;height:44px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.3)}
+.rl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rl-txt b{font-size:11.5px;color:var(--brass-l);font-weight:600;line-height:1.2}
+.rl-txt span{font-size:10px;color:var(--muted);line-height:1.3}
+.rl-abyss{display:inline-block;width:fit-content;font-size:9px;color:#c39bff;border:1px solid rgba(160,120,255,.4);
+  border-radius:3px;padding:0 3px;margin:1px 0 1px}
+.build-list{display:flex;flex-direction:column;gap:9px}
+.build-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(201,162,39,.22);
+  border-radius:6px;background:rgba(0,0,0,.24)}
+.bc-head{display:flex;gap:8px;align-items:center}
+.bc-portrait{width:46px;height:46px;border-radius:5px;object-fit:cover;border:1px solid rgba(201,162,39,.35)}
+.bc-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bc-head b{font-size:13px;color:var(--brass-l);font-weight:600}
+.bc-title{font-size:10.5px;color:var(--ember);letter-spacing:.04em}
+.bc-tags{display:flex;gap:3px;flex-wrap:wrap;margin-top:1px}
+.bc-tags .tag{font-size:9px;padding:0 4px}
+.bc-go{min-height:28px;padding:0 10px;font-size:11px}
+.bc-core{display:flex;gap:4px;flex-wrap:wrap}
+.bc-item{position:relative;display:flex;flex-direction:column;align-items:center;width:46px}
+.bc-item img{width:38px;height:38px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.28)}
+.bc-item span{font-size:8.5px;color:var(--muted);text-align:center;line-height:1.1;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.bc-item i{position:absolute;top:-3px;left:-2px;font-style:normal;font-size:8px;padding:0 2px;
+  border-radius:3px;background:rgba(201,162,39,.85);color:#1a1208;line-height:1.3}
+.bc-item.locked img{filter:grayscale(1) brightness(.45);border-style:dashed}
+.bc-item.locked span{color:#544a3d}
+.bc-relics{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.bc-relics>span{font-size:9.5px;color:var(--dim);letter-spacing:.06em}
+.bc-relics .tag{font-size:9px;padding:0 4px}
+.bc-tip{font-size:10.5px;color:var(--muted);line-height:1.45;margin:0}
+@media (max-width:420px){
+  .relic-list{grid-template-columns:1fr}
+  .codex-head h2{display:none}
+  .codex-tabs{gap:3px;margin-left:0;flex:1;justify-content:flex-end}
+  .codex-tabs .btn{min-height:28px;padding:0 6px;font-size:11px}
+}
+
+/* ── 전투 기록 타임라인 (v2.11) ── */
+.tl-open{display:block;margin:6px auto 8px;min-height:30px;font-size:11.5px;padding:0 12px}
+.tl-sum{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px;color:var(--muted);
+  padding:6px 8px;border:1px solid rgba(201,162,39,.18);border-radius:5px;background:rgba(0,0,0,.25)}
+.tl-sum b{color:var(--brass-l)}
+.tl-box{max-height:44vh;overflow-y:auto;margin:8px 0 4px;border:1px solid rgba(201,162,39,.16);
+  border-radius:5px;background:rgba(0,0,0,.3);padding:4px 8px}
+.tl-row{display:flex;gap:7px;align-items:baseline;font-size:11px;padding:2.5px 0;line-height:1.35;
+  border-bottom:1px dashed rgba(201,162,39,.1)}
+.tl-row:last-child{border-bottom:0}
+.tl-t{font-family:ui-monospace,monospace;font-size:10px;color:#6b6152;min-width:36px;text-align:right}
+.tl-ico{width:12px;text-align:center;font-size:10px;color:var(--dim)}
+.tl-x{flex:1;min-width:0;color:#c6bda9}
+.tl-x b{color:#ffe6a8}
+.tl-row.p .tl-x{color:#d8cdb4}
+.tl-row.e .tl-x{color:#c98d84}
+.tl-row.dim .tl-x{color:#7d7263}
+.tl-row.dim{opacity:.8}
+.tl-row.end .tl-x{color:#ffd88a;letter-spacing:.06em}
+.tl-n{color:#9a8f7c;font-size:10px}

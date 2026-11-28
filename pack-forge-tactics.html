@@ -855,6 +855,70 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   background:rgba(255,170,60,.10);border:1px solid rgba(240,210,122,.32)}
 .syn-sum .ss.more{color:#b8a488;background:transparent}
 
+/* ── 도감: 유물·추천 빌드 (v2.10) ── */
+.cx-filters{display:flex;gap:5px;flex-wrap:wrap}
+.cx-filters .btn{min-height:26px;padding:0 9px;font-size:11px}
+.relic-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.relic-row{display:flex;gap:7px;align-items:flex-start;padding:6px;border:1px solid rgba(201,162,39,.2);
+  border-radius:5px;background:rgba(0,0,0,.24)}
+.relic-row img{width:44px;height:44px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.3)}
+.rl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rl-txt b{font-size:11.5px;color:var(--brass-l);font-weight:600;line-height:1.2}
+.rl-txt span{font-size:10px;color:var(--muted);line-height:1.3}
+.rl-abyss{display:inline-block;width:fit-content;font-size:9px;color:#c39bff;border:1px solid rgba(160,120,255,.4);
+  border-radius:3px;padding:0 3px;margin:1px 0 1px}
+.build-list{display:flex;flex-direction:column;gap:9px}
+.build-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(201,162,39,.22);
+  border-radius:6px;background:rgba(0,0,0,.24)}
+.bc-head{display:flex;gap:8px;align-items:center}
+.bc-portrait{width:46px;height:46px;border-radius:5px;object-fit:cover;border:1px solid rgba(201,162,39,.35)}
+.bc-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bc-head b{font-size:13px;color:var(--brass-l);font-weight:600}
+.bc-title{font-size:10.5px;color:var(--ember);letter-spacing:.04em}
+.bc-tags{display:flex;gap:3px;flex-wrap:wrap;margin-top:1px}
+.bc-tags .tag{font-size:9px;padding:0 4px}
+.bc-go{min-height:28px;padding:0 10px;font-size:11px}
+.bc-core{display:flex;gap:4px;flex-wrap:wrap}
+.bc-item{position:relative;display:flex;flex-direction:column;align-items:center;width:46px}
+.bc-item img{width:38px;height:38px;border-radius:4px;object-fit:cover;border:1px solid rgba(201,162,39,.28)}
+.bc-item span{font-size:8.5px;color:var(--muted);text-align:center;line-height:1.1;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.bc-item i{position:absolute;top:-3px;left:-2px;font-style:normal;font-size:8px;padding:0 2px;
+  border-radius:3px;background:rgba(201,162,39,.85);color:#1a1208;line-height:1.3}
+.bc-item.locked img{filter:grayscale(1) brightness(.45);border-style:dashed}
+.bc-item.locked span{color:#544a3d}
+.bc-relics{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.bc-relics>span{font-size:9.5px;color:var(--dim);letter-spacing:.06em}
+.bc-relics .tag{font-size:9px;padding:0 4px}
+.bc-tip{font-size:10.5px;color:var(--muted);line-height:1.45;margin:0}
+@media (max-width:420px){
+  .relic-list{grid-template-columns:1fr}
+  .codex-head h2{display:none}
+  .codex-tabs{gap:3px;margin-left:0;flex:1;justify-content:flex-end}
+  .codex-tabs .btn{min-height:28px;padding:0 6px;font-size:11px}
+}
+
+/* ── 전투 기록 타임라인 (v2.11) ── */
+.tl-open{display:block;margin:6px auto 8px;min-height:30px;font-size:11.5px;padding:0 12px}
+.tl-sum{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px;color:var(--muted);
+  padding:6px 8px;border:1px solid rgba(201,162,39,.18);border-radius:5px;background:rgba(0,0,0,.25)}
+.tl-sum b{color:var(--brass-l)}
+.tl-box{max-height:44vh;overflow-y:auto;margin:8px 0 4px;border:1px solid rgba(201,162,39,.16);
+  border-radius:5px;background:rgba(0,0,0,.3);padding:4px 8px}
+.tl-row{display:flex;gap:7px;align-items:baseline;font-size:11px;padding:2.5px 0;line-height:1.35;
+  border-bottom:1px dashed rgba(201,162,39,.1)}
+.tl-row:last-child{border-bottom:0}
+.tl-t{font-family:ui-monospace,monospace;font-size:10px;color:#6b6152;min-width:36px;text-align:right}
+.tl-ico{width:12px;text-align:center;font-size:10px;color:var(--dim)}
+.tl-x{flex:1;min-width:0;color:#c6bda9}
+.tl-x b{color:#ffe6a8}
+.tl-row.p .tl-x{color:#d8cdb4}
+.tl-row.e .tl-x{color:#c98d84}
+.tl-row.dim .tl-x{color:#7d7263}
+.tl-row.dim{opacity:.8}
+.tl-row.end .tl-x{color:#ffd88a;letter-spacing:.06em}
+.tl-n{color:#9a8f7c;font-size:10px}
+
 </style>
 </head>
 <body>
@@ -885,7 +949,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v2.9.0</p>
+      <p class="title-record" style="opacity:.55">v2.11.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -1055,7 +1119,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
         <button class="btn small on" data-cx="items" id="cx-tab-items">아이템</button>
         <button class="btn small ghost" data-cx="recipes" id="cx-tab-recipes">합성</button>
         <button class="btn small ghost" data-cx="synergy" id="cx-tab-synergy">시너지</button>
-        <button class="btn small ghost" id="btn-codex-close">닫기</button>
+        <button class="btn small ghost" data-cx="relics" id="cx-tab-relics">유물</button>
+        <button class="btn small ghost" data-cx="builds" id="cx-tab-builds">빌드</button>
+        <button class="btn small ghost" id="btn-codex-close">✕</button>
       </div>
     </div>
     <div class="codex-scroll" id="codex-scroll"></div>
@@ -1622,9 +1688,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     runesmith: {
       name: '폭풍 룬술사', art: 'runesmith', tagline: '룬이 하늘을 부른다',
       hp: 124, gold: 13,
-      desc: '룬·보석 시너지 +60%, 2.2초마다 번개가 적을 때린다(기본 10). 마나 2당 번개 +1.',
+      desc: '룬·보석 시너지 +70%, 2.0초마다 번개가 적을 때린다(기본 11). 마나 2당 번개 +1.',
       passive: 'runesmith',
-      passiveText: '룬·보석 시너지 +60% · 2.2초마다 번개 · 마나 2당 번개 +1',
+      passiveText: '룬·보석 시너지 +70% · 2.0초마다 번개 · 마나 2당 번개 +1',
       start: ['storm_staff', 'rune_storm', 'thunder_core']
     },
     monk: {
@@ -1796,11 +1862,45 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   }
   function actOf(act) { return act <= ACTS.length ? ACTS[Math.max(0, act - 1)] : abyssAct(act); }
 
+  /* ── 클래스별 추천 빌드 (도감 '빌드' 탭) ── */
+  const BUILDS = {
+    knight: {
+      title: '무쇠 벽', tags: ['방패', '방어구', '무기 ★'],
+      core: ['rust_sword', 'buckler', 'chain_mail', 'tower_shield', 'keep_shield'],
+      relics: ['heart', 'whet'],
+      tip: '방패·갑옷을 먼저 깔아 방어도를 4의 배수로 맞추세요. 방어도 4당 공격력 +1이라 벽이 곧 화력입니다.'
+    },
+    alchemist: {
+      title: '비전 폭발', tags: ['물약', '룬', '마나'],
+      core: ['staff', 'alchemy_flask', 'mana_barrier', 'boiling_elixir', 'ash_grail'],
+      relics: ['notes', 'crucible'],
+      tip: '물약을 마실 때마다 폭발이 터집니다. 물약 위에 음식, 옆에 룬을 두어 회복량과 마나를 같이 올리세요.'
+    },
+    runesmith: {
+      title: '폭풍 소환', tags: ['룬', '보석', '번개'],
+      core: ['storm_staff', 'rune_storm', 'thunder_core', 'thunderstaff', 'abyss_shard'],
+      relics: ['storm', 'sigil'],
+      tip: '룬을 무기 왼쪽에 몰아 번개를 키우세요. 주기 번개는 마나가 많을수록 강해집니다(마나 2당 +1).'
+    },
+    monk: {
+      title: '연격', tags: ['무기', '공속', '스태미나'],
+      core: ['spear', 'whetstone', 'gauntlet', 'saw_axe', 'hero_longsword'],
+      relics: ['breath', 'whet'],
+      tip: '무기를 빠르게 돌려 연격을 10까지 쌓으세요. 가득 차면 강타(+18%)가 터지고 받는 피해도 줄어듭니다.'
+    },
+    assassin: {
+      title: '그림자 출혈', tags: ['출혈', '회피', '치명타'],
+      core: ['dagger', 'blood_dagger', 'poison_needle', 'shadow_cloak', 'shadow_fang'],
+      relics: ['shadow', 'hourglass'],
+      tip: '출혈을 먼저 묻으세요. 출혈 중첩이 치명타 확률을 올리고, 출혈 피해의 60%가 체력으로 돌아옵니다.'
+    }
+  };
+
   global.PF = global.PF || {};
   global.PF.asset = id => 'assets/' + id + '.webp';
   Object.assign(global.PF, {
     TAGS, TAG_COLORS, RARITY, DIRS, DIR_KO, DELTA, ITEMS, RECIPES, CLASSES, RELICS, ENEMIES, ACTS,
-    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf
+    ABYSS, actOf, abyssAct, seededRand, hash32, ANOMALIES, anomalyOf, CONTRACTS, contractsOf, BUILDS
   });
 })(window);
 
@@ -2002,7 +2102,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   function starMul(tag) {
     let m = 1;
     if (relicCtx && relicCtx.hasSigil && tag === 'rune') m *= 2;
-    if (relicCtx && relicCtx.cls === 'runesmith' && (tag === 'rune' || tag === 'gem')) m *= 1.6;
+    if (relicCtx && relicCtx.cls === 'runesmith' && (tag === 'rune' || tag === 'gem')) m *= 1.7;
     return m;
   }
   function setRelicCtx(ctx) { relicCtx = ctx; }
@@ -2324,8 +2424,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       side.comboGuard = 0.012;   // 연격 1당 받는 피해 -1.2% (최대 -12%)
       side.stMul = 0.8;          // 스태미나 소모 -20%
     } else if (run.cls === 'runesmith') {
-      side.zapEvery = 2.2;
-      side.zapBase = 10;
+      side.zapEvery = 2.0;
+      side.zapBase = 11;
       side.zapManaMul = 0.5;
     }
   }
@@ -2411,8 +2511,11 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       if (target.dodge && Math.random() < target.dodge) {
         this.emit({ type: 'dodge', side: target.isPlayer ? 'p' : 'e' });
         if (target.dodgeHeal) {
-          this.heal(target, target.dodgeHeal);
-          this.emit({ type: 'dodgeheal', side: target.isPlayer ? 'p' : 'e', amount: target.dodgeHeal });
+          const before = target.hp;
+          target.hp = Math.min(target.maxHp, target.hp + target.dodgeHeal);
+          const got = Math.round(target.hp - before);
+          target.healed += got;
+          if (got > 0) this.emit({ type: 'dodgeheal', side: target.isPlayer ? 'p' : 'e', amount: got });
         }
         // 암살자: 흘려보내며 반격한다
         if (target.counter && !opts.noCounter) {
@@ -2483,9 +2586,12 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
             // 암살자: 출혈로 흘린 피를 되찾는다
             const foeS = s === p ? e : p;
             if (foeS.bleedLeech && s.statuses.bleed > 0 && foeS.hp > 0) {
-              const back = Math.max(1, Math.round(s.statuses.bleed * foeS.bleedLeech));
-              this.heal(foeS, back);
-              this.emit({ type: 'leech', side: foeS.isPlayer ? 'p' : 'e', amount: back });
+              let back = Math.max(1, Math.round(s.statuses.bleed * foeS.bleedLeech));
+              const beforeHp = foeS.hp;
+              foeS.hp = Math.min(foeS.maxHp, foeS.hp + back);
+              back = Math.round(foeS.hp - beforeHp);
+              foeS.healed += back;
+              if (back > 0) this.emit({ type: 'leech', side: foeS.isPlayer ? 'p' : 'e', amount: back });
             }
             if (tgt.hp <= 0) { this.finish(s.isPlayer ? 'e' : 'p'); return; }
           }
@@ -2961,9 +3067,11 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
   }
 
   let lastSwing = '';
+  let rawEv = [];
   function handleEvents(events) {
     let last = '';
     for (const ev of events) {
+      last = '';
       if (ev.type === 'swing') {
         lastSwing = ev.name || '';
         const isP = ev.side === 'p';
@@ -3066,7 +3174,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     const step = 1 / 60;
     let guard = 0;
     const events = [];
-    battle.onEvent = e => events.push(e);
+    battle.onEvent = e => { events.push(e); if (rawEv.length < 900) rawEv.push({ t: battle.t, e }); };
     while (acc >= step && !battle.over && guard < 240) {
       battle.step(step);
       acc -= step;
@@ -3085,6 +3193,72 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 
     if (battle.over) { finish(); return; }
     raf = requestAnimationFrame(loop);
+  }
+
+  const TL_ICON = { crit: '✦', zap: '⚡', status: '☠', heal: '＋', dodge: '↯', potion: '◍', burst: '✹', arcane: '✶' };
+  function tlLines() {
+    const out = [];
+    let swing = { p: '', e: '' };
+    for (const { t, e } of rawEv) {
+      let txt = '', cls = '', ico = '';
+      if (e.type === 'swing') { swing[e.side] = e.name || ''; }
+      if (e.type === 'hit') {
+        const who = swing[e.side] ? `<span class="tl-n">${swing[e.side]}</span> ` : '';
+        if (e.side === 'e') { txt = `${who}적에게 <b>${e.amount}</b> 피해`; cls = 'p'; if (e.crit) { txt = `${who}<b>치명타!</b> ${e.amount} 피해`; ico = TL_ICON.crit; } }
+        else { txt = `${who}피격 <b>${e.amount}</b>`; cls = 'e'; }
+      } else if (e.type === 'status') {
+        txt = e.side === 'e' ? `적 상태이상 ${e.amount} 피해` : `상태이상 ${e.amount} 피해`;
+        cls = e.side === 'e' ? 'p' : 'e'; ico = TL_ICON.status;
+      } else if (e.type === 'zap') {
+        txt = `번개 ${e.amount} 피해`; cls = e.side === 'e' ? 'p' : 'e'; ico = TL_ICON.zap;
+      } else if (e.type === 'heal') {
+        txt = `회복 <b>+${e.amount}</b>`; cls = e.side === 'p' ? 'p' : 'e'; ico = TL_ICON.heal;
+      } else if (e.type === 'leech') {
+        txt = `출혈 흡혈 <b>+${e.amount}</b>`; cls = 'p'; ico = TL_ICON.heal;
+      } else if (e.type === 'dodgeheal') {
+        txt = `회피하며 회복 <b>+${e.amount}</b>`; cls = 'p'; ico = TL_ICON.dodge;
+      } else if (e.type === 'dodge') {
+        txt = e.side === 'p' ? '공격을 회피했다' : '적이 흘려보냈다'; cls = e.side === 'p' ? 'p' : 'e'; ico = TL_ICON.dodge;
+      } else if (e.type === 'counter') {
+        txt = `반격 <b>${e.amount}</b>`; cls = 'p'; ico = TL_ICON.crit;
+      } else if (e.type === 'potion') {
+        txt = `물약 사용`; cls = 'p'; ico = TL_ICON.potion;
+      } else if (e.type === 'burst') {
+        txt = `물약 폭발 <b>${e.amount}</b>`; cls = 'p'; ico = TL_ICON.burst;
+      } else if (e.type === 'arcane') {
+        txt = `비전 폭발 <b>${e.amount}</b>`; cls = 'p'; ico = TL_ICON.arcane;
+      } else if (e.type === 'barrier') {
+        txt = `방어도 +${e.amount}`; cls = 'p'; ico = '▣';
+      } else if (e.type === 'recharge') {
+        txt = `${e.name} 재충전`; cls = 'p'; ico = TL_ICON.potion;
+      } else if (e.type === 'stun') {
+        txt = e.side === 'p' ? '기절했다' : '적이 기절했다'; cls = e.side === 'p' ? 'e' : 'p'; ico = '✸';
+      } else if (e.type === 'enrage') {
+        txt = e.side === 'e' ? '적이 격노했다' : '격노'; cls = 'e'; ico = '▲';
+      } else if (e.type === 'end') {
+        txt = e.winner === 'p' ? '<b>승리</b>' : '<b>패배</b>'; cls = 'end';
+      }
+      if (txt) out.push({ t, txt, cls, ico });
+    }
+    return out;
+  }
+
+  function openTimeline() {
+    const lines = tlLines();
+    const p = pSide;
+    const crits = rawEv.filter(x => x.e.type === 'hit' && x.e.crit && x.e.side === 'e').length;
+    const dodges = rawEv.filter(x => x.e.type === 'dodge' && x.e.side === 'p').length;
+    const dealt = Math.round(p.items.reduce((n, i) => n + (i.dealt || 0), 0) + (p.zapDealt || 0) + (p.arcaneDealt || 0) + (p.burstDealt || 0));
+    const rows = lines.map(l => `<div class="tl-row ${l.cls}"><span class="tl-t">${l.t.toFixed(1)}s</span>
+        <span class="tl-ico">${l.ico || ''}</span><span class="tl-x">${l.txt}</span></div>`).join('');
+    PF.ui.modal(`<h3>전투 기록</h3>
+      <div class="tl-sum">
+        <span>${battle.winner === 'p' ? '승리' : '패배'} · ${battle.t.toFixed(1)}초</span>
+        <span>치명타 <b>${crits}</b></span><span>회피 <b>${dodges}</b></span>
+        <span>가한 피해 <b>${dealt}</b></span><span>받은 피해 <b>${Math.round(p.taken)}</b></span>
+      </div>
+      <div class="tl-box">${rows || '<p class="cx-note">기록이 없습니다.</p>'}</div>
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
   }
 
   function finish() {
@@ -3142,9 +3316,12 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
       </div>
       ${(rows || zapRow || arcRow) ? `<div class="dmg-box"><div class="dmg-head">피해 기여</div>${rows}${zapRow}${arcRow}</div>` : ''}
       ${synHTML}
+      <button class="btn ghost tl-open" id="btn-bt-log">전투 기록 ${tlLines().length}줄</button>
       <button class="btn primary big" id="btn-bt-cont">계속</button>`;
     res.classList.add('show');
     A.play(win ? 'win' : 'lose');
+    const tlBtn = $('#btn-bt-log');
+    if (tlBtn) tlBtn.onclick = () => openTimeline();
     $('#btn-bt-cont').onclick = () => {
       res.classList.remove('show');
       const cb = onEndCb;
@@ -3157,6 +3334,9 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     start(run, enemyDef, act, wave, onEnd) {
       ended = false;
       paused = false;
+      rawEv = [];
+      logLines = [];
+      lastSwing = '';
       const sp = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.speed) || 1;
       speed = sp;
       shakeLv = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.shake != null) ? PF.ui.S.meta.shake : 1;
@@ -5116,7 +5296,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 
   /* ── 도감 ─────────────────────────────────── */
   let codexTab = 'items';
-  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy']];
+  let relicFilter = 'all';
+  const CX_TABS = [['items', '#cx-tab-items'], ['recipes', '#cx-tab-recipes'], ['synergy', '#cx-tab-synergy'], ['relics', '#cx-tab-relics'], ['builds', '#cx-tab-builds']];
 
   function renderCodex(tab) {
     codexTab = tab || codexTab;
@@ -5129,13 +5310,77 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     const box = $('#codex-scroll');
     if (codexTab === 'items') box.innerHTML = codexItemsHTML();
     else if (codexTab === 'recipes') box.innerHTML = codexRecipesHTML();
+    else if (codexTab === 'relics') box.innerHTML = codexRelicsHTML();
+    else if (codexTab === 'builds') box.innerHTML = codexBuildsHTML();
     else box.innerHTML = codexSynergyHTML();
     box.querySelectorAll('[data-cx-item]').forEach(el => {
       const id = el.dataset.cxItem;
       if (id) el.onclick = () => modal(`<h3>${ITEMS[id].name}</h3>${itemInfoHTML(id)}
         <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
     });
+    box.querySelectorAll('[data-relic-filter]').forEach(el => {
+      el.onclick = () => { relicFilter = el.dataset.relicFilter; A.play('ui'); renderCodex('relics'); };
+    });
+    box.querySelectorAll('[data-build-go]').forEach(el => {
+      el.onclick = () => {
+        const k = el.dataset.buildGo;
+        S.run = newRun(k, { asc: 0, daily: false });
+        S.daily = false;
+        rollShop(S.run);
+        A.play('forge');
+        show('shop');
+        renderShop();
+        maybeTutorial();
+      };
+    });
     box.scrollTop = 0;
+  }
+
+  function codexRelicsHTML() {
+    const all = RELICS;
+    const shown = all.filter(r => relicFilter === 'all' ? true : relicFilter === 'abyss' ? !!r.abyss : !r.abyss);
+    const chips = [['all', '전체'], ['normal', '일반'], ['abyss', '심연 전용']].map(([k, label]) =>
+      `<button class="btn small ${relicFilter === k ? '' : 'ghost'}" data-relic-filter="${k}">${label}</button>`).join('');
+    const rows = shown.map(r => `
+      <div class="relic-row">
+        <img src="${PF.asset(r.art)}" alt="">
+        <div class="rl-txt"><b>${r.name}</b>${r.abyss ? '<span class="rl-abyss">심연 전용</span>' : ''}
+          <span>${r.desc}</span></div>
+      </div>`).join('');
+    return `<div class="cx-head"><h3>유물</h3><span>막을 넘을 때 하나를 고릅니다</span>
+      <span class="cx-count">${shown.length} / ${all.length}</span></div>
+      <div class="cx-filters">${chips}</div>
+      <div class="relic-list">${rows || '<p class="cx-note">해당하는 유물이 없습니다.</p>'}</div>
+      <p class="cx-note">심연 전용 유물은 3막 보스를 넘긴 뒤 보상에서만 나옵니다.</p>`;
+  }
+
+  function codexBuildsHTML() {
+    const cards = Object.entries(CLASSES).map(([k, c]) => {
+      const b = PF.BUILDS[k];
+      if (!b) return '';
+      const core = b.core.map((id, i) => {
+        const has = !!S.meta.codex[id];
+        return `<div class="bc-item${has ? '' : ' locked'}" data-cx-item="${has ? id : ''}">
+          <img src="${PF.asset(id)}" alt=""><span>${has ? ITEMS[id].name : '???'}</span>${i === 0 ? '<i>시작</i>' : ''}</div>`;
+      }).join('');
+      const rel = b.relics.map(id => {
+        const r = RELICS.find(x => x.id === id);
+        return r ? `<span class="tag">${r.name}</span>` : '';
+      }).join('');
+      return `<div class="build-card">
+        <div class="bc-head">
+          <img class="bc-portrait" src="${PF.asset(c.art)}" alt="">
+          <div><b>${c.name}</b><span class="bc-title">${b.title}</span>
+            <div class="bc-tags">${b.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
+          <button class="btn small bc-go" data-build-go="${k}">시작</button>
+        </div>
+        <div class="bc-core">${core}</div>
+        <div class="bc-relics"><span>유물</span>${rel}</div>
+        <p class="bc-tip">${b.tip}</p>
+      </div>`;
+    }).join('');
+    return `<div class="cx-head"><h3>추천 빌드</h3><span>클래스별로 노릴 축이 다릅니다</span></div>
+      <div class="build-list">${cards}</div>`;
   }
 
   function codexItemsHTML() {
@@ -5390,6 +5635,8 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     $('#cx-tab-items').onclick = () => renderCodex('items');
     $('#cx-tab-recipes').onclick = () => renderCodex('recipes');
     $('#cx-tab-synergy').onclick = () => renderCodex('synergy');
+    $('#cx-tab-relics').onclick = () => renderCodex('relics');
+    $('#cx-tab-builds').onclick = () => renderCodex('builds');
     $('#btn-codex-close').onclick = () => show('title');
 
     window.addEventListener('resize', () => {
@@ -5512,7 +5759,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
     $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
   }
 
-  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, api: { newRun, rollShop, maxHpOf, pickEnemy } };
+  PF.ui = { S, show, toast, init, renderShop, startBattle, tip: showTip, hideTip, modal, closeModal, api: { newRun, rollShop, maxHpOf, pickEnemy } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);
