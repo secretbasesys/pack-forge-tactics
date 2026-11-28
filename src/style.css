@@ -971,3 +971,17 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
 .bm-cell.filled{background:var(--c);opacity:.55;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
 .bm-cell.hint{background:rgba(255,214,120,.55);box-shadow:inset 0 0 0 2px #ffe6a8,0 0 8px rgba(255,190,80,.65)}
 .mini-gain{font-size:10px;color:#c8b78d;margin-left:auto;font-weight:400}
+
+/* 업적 진행도 · 기록 클래스 요약 (v3.2) */
+.ach-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:3px;overflow:hidden;width:100%}
+.ach-bar i{display:block;height:100%;background:linear-gradient(90deg,#a97f2c,#f0d27a);border-radius:2px}
+.ach.got .ach-bar i{background:linear-gradient(90deg,#c9a227,#ffe6a8)}
+.ach-mark{min-width:34px;text-align:right;font-size:10.5px;color:var(--dim);line-height:1.25}
+.ach-date{font-style:normal;font-size:8.5px;color:#7d6e5c}
+.rec-cls{display:flex;flex-direction:column;gap:4px;margin:8px 0 4px;padding:7px 8px;border:1px solid rgba(201,162,39,.18);
+  border-radius:5px;background:rgba(0,0,0,.22)}
+.rc-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);position:relative;padding-bottom:4px}
+.rc-row img{width:20px;height:20px;border-radius:3px;object-fit:cover;border:1px solid rgba(201,162,39,.3)}
+.rc-row b{font-size:11px;color:var(--brass-l);font-weight:600;white-space:nowrap}
+.rc-row span{margin-left:auto;white-space:nowrap}
+.rc-row i{position:absolute;left:26px;bottom:0;height:2px;background:linear-gradient(90deg,#a97f2c,#f0d27a);border-radius:2px;max-width:calc(100% - 26px)}

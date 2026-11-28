@@ -2434,36 +2434,39 @@
   /* ── 업적 ─────────────────────────────────── */
   const bestDepthOf = m => (m.history || []).reduce((n, e) => Math.max(n, e.depth || 0), 0);
   const ACHS = [
-    { id: 'first_forge', name: '첫 벼림', desc: '아이템을 처음 합성했다', icon: '⚒', test: m => (m.stats.forged || 0) >= 1 },
-    { id: 'forge10', name: '모루 단골', desc: '합성 10회', icon: '⚒', test: m => (m.stats.forged || 0) >= 10 },
-    { id: 'first_win', name: '첫 승리', desc: '전투에서 처음 이겼다', icon: '⚔', test: m => (m.stats.wins || 0) >= 1 },
-    { id: 'win10', name: '백전노장', desc: '전투 10승', icon: '⚔', test: m => (m.stats.wins || 0) >= 10 },
-    { id: 'run_win', name: '완주', desc: '재의 왕을 쓰러뜨렸다', icon: '♛', test: m => (m.stats.victories || 0) >= 1 },
-    { id: 'codex20', name: '수집가', desc: '아이템 20종 발견', icon: '▣', test: m => Object.keys(m.codex).length >= 20 },
-    { id: 'codex_all', name: '박물관', desc: '모든 아이템 발견', icon: '▣', test: m => Object.keys(m.codex).length >= Object.keys(ITEMS).length },
-    { id: 'recipes_all', name: '연금의 정점', desc: '모든 합성 발견', icon: '⚗', test: m => Object.keys(m.recipes).length >= RECIPES.length },
-    { id: 'abyss3', name: '심연의 발', desc: '심연 3층 도달', icon: '▼', test: m => bestDepthOf(m) >= 3 },
-    { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 3) },
-    { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 5) },
-    { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', test: m => (m.history || []).some(e => e.daily && e.victory) },
-    { id: 'all_class', name: '다섯 손버릇', desc: '5클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= Object.keys(CLASSES).length },
-    { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', test: m => bestDepthOf(m) >= 5 },
-    { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', test: m => (m.stats.arranged || 0) >= 1 },
-    { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', test: m => (m.stats.nested || 0) >= 1 },
-    { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', test: m => (m.history || []).some(e => e.victory && (e.contracts || 0) >= 3) },
-    { id: 'quest_all', name: '목표 달성', desc: '한 여정에서 목표 3개를 모두 달성', icon: '◎', test: m => (m.history || []).some(e => (e.quests || 0) >= 3) },
-    { id: 'up3', name: '벼림의 극치', desc: '한 아이템을 ＋3까지 강화', icon: '✷', test: m => (m.stats.maxUp || 0) >= 3 },
-    { id: 'up10', name: '모루의 손', desc: '아이템 강화 누적 10회', icon: '✷', test: m => (m.upTotal || 0) >= 10 }
+    { id: 'first_forge', name: '첫 벼림', desc: '아이템을 처음 합성했다', icon: '⚒', cur: m => m.stats.forged || 0, max: 1 },
+    { id: 'forge10', name: '모루 단골', desc: '합성 10회', icon: '⚒', cur: m => m.stats.forged || 0, max: 10 },
+    { id: 'first_win', name: '첫 승리', desc: '전투에서 처음 이겼다', icon: '⚔', cur: m => m.stats.wins || 0, max: 1 },
+    { id: 'win10', name: '백전노장', desc: '전투 10승', icon: '⚔', cur: m => m.stats.wins || 0, max: 10 },
+    { id: 'run_win', name: '완주', desc: '재의 왕을 쓰러뜨렸다', icon: '♛', cur: m => m.stats.victories || 0, max: 1 },
+    { id: 'codex20', name: '수집가', desc: '아이템 20종 발견', icon: '▣', cur: m => Object.keys(m.codex).length, max: 20 },
+    { id: 'codex_all', name: '박물관', desc: '모든 아이템 발견', icon: '▣', cur: m => Object.keys(m.codex).length, max: Object.keys(ITEMS).length },
+    { id: 'recipes_all', name: '연금의 정점', desc: '모든 합성 발견', icon: '⚗', cur: m => Object.keys(m.recipes).length, max: RECIPES.length },
+    { id: 'abyss3', name: '심연의 발', desc: '심연 3층 도달', icon: '▼', cur: m => bestDepthOf(m), max: 3 },
+    { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 3 },
+    { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0), max: 5 },
+    { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', cur: m => (m.history || []).some(e => e.daily && e.victory) ? 1 : 0, max: 1 },
+    { id: 'all_class', name: '다섯 손버릇', desc: '5클래스 모두 완주', icon: '❖', cur: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size, max: Object.keys(CLASSES).length },
+    { id: 'abyss5', name: '심연의 나침반', desc: '심연 5층 도달', icon: '▼', cur: m => bestDepthOf(m), max: 5 },
+    { id: 'arrange', name: '정리의 달인', desc: '자동 배치로 가방을 정리했다', icon: '✧', cur: m => m.stats.arranged || 0, max: 1 },
+    { id: 'nest', name: '끼워 넣기', desc: '특수형의 오목 칸에 아이템을 끼웠다', icon: '◱', cur: m => m.stats.nested || 0, max: 1 },
+    { id: 'contract3', name: '계약자', desc: '심연의 계약 3개를 맺고 완주', icon: '✖', cur: m => (m.history || []).filter(e => e.victory).reduce((n, e) => Math.max(n, e.contracts || 0), 0), max: 3 },
+    { id: 'quest_all', name: '목표 달성', desc: '한 여정에서 목표 3개를 모두 달성', icon: '◎', cur: m => (m.history || []).reduce((n, e) => Math.max(n, e.quests || 0), 0), max: 3 },
+    { id: 'up3', name: '벼림의 극치', desc: '한 아이템을 ＋3까지 강화', icon: '✷', cur: m => m.stats.maxUp || 0, max: 3 },
+    { id: 'up10', name: '모루의 손', desc: '아이템 강화 누적 10회', icon: '✷', cur: m => m.upTotal || 0, max: 10 }
   ];
+  function achValue(a, m) {
+    let v = 0;
+    try { v = a.cur(m) || 0; } catch (e) {}
+    return Math.max(0, Math.min(a.max, v));
+  }
   function checkAchievements() {
     S.meta.ach = S.meta.ach || {};
     S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
     const newly = [];
     for (const a of ACHS) {
       if (S.meta.ach[a.id]) continue;
-      let ok = false;
-      try { ok = a.test(S.meta); } catch (e) {}
-      if (ok) { S.meta.ach[a.id] = Date.now(); newly.push(a); }
+      if (achValue(a, S.meta) >= a.max) { S.meta.ach[a.id] = Date.now(); newly.push(a); }
     }
     if (newly.length) {
       saveMeta();
@@ -2472,16 +2475,31 @@
     }
     return newly;
   }
+  let achFilter = 'all';
   function showAchievements() {
     const got = S.meta.ach || {};
     const n = ACHS.filter(a => got[a.id]).length;
-    const rows = ACHS.map(a => `<div class="ach ${got[a.id] ? 'got' : ''}">
-      <span class="ach-ico">${a.icon}</span>
-      <div class="ach-txt"><b>${a.name}</b><span>${a.desc}</span></div>
-      <span class="ach-mark">${got[a.id] ? '✔' : '—'}</span></div>`).join('');
+    const list = ACHS.filter(a => achFilter === 'all' ? true : achFilter === 'got' ? !!got[a.id] : !got[a.id]);
+    const rows = list.map(a => {
+      const v = achValue(a, S.meta), done = !!got[a.id];
+      const pct = Math.round(v / a.max * 100);
+      const date = done ? new Date(got[a.id]) : null;
+      const dtxt = date ? `${date.getMonth() + 1}/${date.getDate()} 달성` : '';
+      return `<div class="ach ${done ? 'got' : ''}">
+        <span class="ach-ico">${a.icon}</span>
+        <div class="ach-txt"><b>${a.name}</b><span>${a.desc}</span>
+          <div class="ach-bar"><i style="width:${pct}%"></i></div></div>
+        <span class="ach-mark">${done ? '✔<br><i class="ach-date">' + dtxt + '</i>' : `${v}/${a.max}`}</span></div>`;
+    }).join('');
+    const chips = [['all', '전체'], ['got', '달성'], ['todo', '미달성']].map(([k, l]) =>
+      `<button class="btn small ${achFilter === k ? '' : 'ghost'}" data-ach-filter="${k}">${l}</button>`).join('');
     modal(`<h3>업적 <span class="ach-count">${n} / ${ACHS.length}</span></h3>
-      <div class="ach-list">${rows}</div>
+      <div class="cx-filters">${chips}</div>
+      <div class="ach-list">${rows || '<div class="rec-empty">해당하는 업적이 없다</div>'}</div>
       <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+    document.querySelectorAll('[data-ach-filter]').forEach(el => {
+      el.onclick = () => { achFilter = el.dataset.achFilter; A.play('ui'); closeModal(); showAchievements(); };
+    });
   }
 
   function showRecords() {
@@ -2489,8 +2507,23 @@
     const wins = h.filter(e => e.victory).length;
     const bestDepth = h.length ? Math.max(0, ...h.map(e => e.depth || 0)) : 0;
     const bestAsc = h.filter(e => e.victory).reduce((n, e) => Math.max(n, e.asc || 0), 0);
+    const rate = h.length ? Math.round(wins / h.length * 100) : 0;
+    let byCls = '';
+    if (h.length) {
+      const rows = Object.keys(CLASSES).map(k => {
+        const rs = h.filter(e => e.cls === k);
+        const w = rs.filter(e => e.victory).length;
+        const dep = rs.reduce((n, e) => Math.max(n, e.depth || 0), 0);
+        return { k, n: rs.length, w, dep };
+      }).filter(r => r.n > 0);
+      byCls = `<div class="rec-cls">${rows.map(r => `<div class="rc-row">
+        <img src="${PF.asset(CLASSES[r.k].art)}" alt="">
+        <b>${CLASSES[r.k].name}</b>
+        <span>${r.n}런 · 완주 ${r.w}${r.dep ? ' · 심연 ' + r.dep + '층' : ''}</span>
+        <i style="width:${Math.round(r.w / r.n * 100)}%"></i></div>`).join('')}</div>`;
+    }
     const head = h.length
-      ? `<div class="rec-sum">총 <b>${h.length}</b>런 · 완주 <b>${wins}</b> · 최고 승천 <b>${bestAsc}</b> · 최고 심연 <b>${bestDepth}층</b></div>`
+      ? `<div class="rec-sum">총 <b>${h.length}</b>런 · 완주 <b>${wins}</b>(${rate}%) · 최고 승천 <b>${bestAsc}</b> · 최고 심연 <b>${bestDepth}층</b></div>${byCls}`
       : '';
     const body = h.length ? h.map(e => {
       const d = new Date(e.date);
