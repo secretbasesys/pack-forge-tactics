@@ -47,15 +47,55 @@
     heal: () => { tone(520, 0.18, 'sine', 0.06, 780); },
     status: () => tone(220, 0.12, 'triangle', 0.04, 160),
     forge: () => { noise(0.3, 0.14, 500); tone(180, 0.3, 'sawtooth', 0.07, 520); setTimeout(() => tone(720, 0.25, 'sine', 0.06, 1180), 120); },
+    zap: () => { noise(0.09, 0.12, 2600); tone(1400, 0.1, 'square', 0.05, 420); },
+    whoosh: () => noise(0.09, 0.05, 1400),
+    boss: () => { tone(62, 0.9, 'sawtooth', 0.07, 44); noise(0.5, 0.07, 220); },
     win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 90)); },
     lose: () => { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'sine', 0.06), i * 140)); },
     error: () => tone(160, 0.12, 'square', 0.05, 120)
   };
 
+  /* ── 배경 앰비언트 ─────────────────────────────── */
+  const amb = { kind: null, timer: null, step: 0 };
+  function stopAmbient() {
+    if (amb.timer) clearInterval(amb.timer);
+    amb.timer = null; amb.kind = null;
+  }
+  function startAmbient(kind) {
+    if (!enabled || !kind) { stopAmbient(); return; }
+    if (amb.kind === kind && amb.timer) return;
+    stopAmbient();
+    amb.kind = kind; amb.step = 0;
+    const battle = kind === 'battle';
+    const tick = () => {
+      if (!enabled || amb.kind !== kind) return;
+      amb.step++;
+      if (battle) {
+        tone(55, 1.9, 'sine', 0.020);
+        tone(82.4, 1.5, 'triangle', 0.010);
+        if (amb.step % 3 === 0) noise(0.18, 0.012, 320);
+        if (Math.random() < 0.4) tone(1180 + Math.random() * 500, 0.05, 'triangle', 0.006);
+      } else {
+        tone(49, 2.6, 'sine', 0.016);
+        tone(73.4, 2.2, 'sine', 0.008);
+        if (amb.step % 2 === 0) { noise(0.06, 0.016, 2100); tone(1650, 0.07, 'triangle', 0.008, 1380); }
+        if (Math.random() < 0.3) noise(0.22, 0.010, 500);
+      }
+    };
+    amb.timer = setInterval(tick, battle ? 2600 : 3400);
+    tick();
+  }
+
   PF.audio = {
     play(name) { try { (SFX[name] || SFX.ui)(); } catch (e) {} },
     unlock() { ac(); },
-    setEnabled(v) { enabled = !!v; },
-    isEnabled() { return enabled; }
+    setEnabled(v) {
+      enabled = !!v;
+      if (!enabled) stopAmbient();
+      else if (amb.kind == null) { /* 다음 화면 전환에서 재생 */ }
+    },
+    isEnabled() { return enabled; },
+    ambient(kind) { try { startAmbient(kind); } catch (e) {} },
+    stopAmbient
   };
 })(window);

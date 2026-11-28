@@ -11,6 +11,151 @@
   const $ = s => document.querySelector(s);
   const stage = () => $('#bt-stage');
 
+  /* ── VFX 캔버스 ─────────────────────────────────── */
+  const fx = { cv: null, ctx: null, w: 0, h: 0, dpr: 1, parts: [], arcs: [], projs: [], rings: [], made: 0 };
+  let shakeLv = 1, shakeMag = 0;
+
+  function fxInit() {
+    fx.cv = $('#bt-fx');
+    if (!fx.cv) return;
+    fx.ctx = fx.cv.getContext('2d');
+    fxResize();
+  }
+  function fxResize() {
+    if (!fx.cv || !fx.ctx) return;
+    const r = stage().getBoundingClientRect();
+    fx.dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.w = Math.max(1, r.width); fx.h = Math.max(1, r.height);
+    fx.cv.width = Math.round(fx.w * fx.dpr);
+    fx.cv.height = Math.round(fx.h * fx.dpr);
+    fx.ctx.setTransform(fx.dpr, 0, 0, fx.dpr, 0, 0);
+  }
+  window.addEventListener('resize', () => { if (running) setTimeout(fxResize, 60); });
+
+  function anchor(isP, fy) {
+    const el = isP ? $('#fp') : $('#fe');
+    if (!el) return { x: fx.w / 2, y: fx.h / 2 };
+    const pr = el.querySelector('.portrait').getBoundingClientRect();
+    const sr = stage().getBoundingClientRect();
+    return {
+      x: pr.left - sr.left + pr.width * 0.5,
+      y: pr.top - sr.top + pr.height * (fy == null ? 0.52 : fy)
+    };
+  }
+
+  function burst(x, y, color, n, spd, up) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (spd || 120) * (0.35 + Math.random() * 0.9);
+      fx.parts.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 0),
+        life: 0.28 + Math.random() * 0.4, t: 0,
+        size: 1.5 + Math.random() * 3.2, color
+      });
+    }
+    fx.made += n;
+    if (fx.parts.length > 320) fx.parts.splice(0, fx.parts.length - 320);
+  }
+
+  function slash(isP, color) {
+    const a = anchor(isP, 0.5);
+    fx.arcs.push({
+      x: a.x, y: a.y, r: Math.min(fx.w, fx.h) * (0.11 + Math.random() * 0.05),
+      rot: isP ? -0.5 + Math.random() * 0.3 : Math.PI - 0.5 + Math.random() * 0.3,
+      sweep: 1.5 + Math.random() * 0.5, t: 0, dur: 0.24, color, w: 9
+    });
+    fx.made++;
+  }
+
+  function ring(x, y, color, r) {
+    fx.rings.push({ x, y, r: r || 14, t: 0, dur: 0.36, color });
+    fx.made++;
+  }
+
+  function proj(isP, color) {
+    const a = anchor(isP, 0.52), b = anchor(!isP, 0.52);
+    fx.projs.push({
+      isP, x: a.x, y: a.y, tx: b.x, ty: b.y, t: 0, dur: 0.17, color,
+      px: a.x, py: a.y
+    });
+    fx.made++;
+  }
+
+  function drawFx(dt) {
+    const c = fx.ctx;
+    if (!c) return;
+    c.clearRect(0, 0, fx.w, fx.h);
+    c.globalCompositeOperation = 'lighter';
+
+    for (let i = fx.arcs.length - 1; i >= 0; i--) {
+      const a = fx.arcs[i];
+      a.t += dt;
+      const k = a.t / a.dur;
+      if (k >= 1) { fx.arcs.splice(i, 1); continue; }
+      const al = Math.sin(Math.min(1, k) * Math.PI);
+      c.save();
+      c.translate(a.x, a.y); c.rotate(a.rot);
+      c.globalAlpha = al * 0.55;
+      c.strokeStyle = a.color; c.lineWidth = a.w;
+      c.beginPath(); c.arc(0, 0, a.r, -a.sweep / 2, a.sweep / 2); c.stroke();
+      c.globalAlpha = al * 0.95;
+      c.strokeStyle = '#fff4d6'; c.lineWidth = Math.max(1, a.w * 0.3);
+      c.beginPath(); c.arc(0, 0, a.r, -a.sweep / 2, a.sweep / 2); c.stroke();
+      c.restore();
+    }
+
+    for (let i = fx.projs.length - 1; i >= 0; i--) {
+      const p = fx.projs[i];
+      p.t += dt;
+      const k = Math.min(1, p.t / p.dur);
+      if (k >= 1) { fx.projs.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - k, 2.2);
+      const x = p.x + (p.tx - p.x) * e, y = p.y + (p.ty - p.y) * e;
+      c.globalAlpha = 0.85;
+      c.strokeStyle = p.color; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p.px, p.py); c.lineTo(x, y); c.stroke();
+      c.globalAlpha = 1;
+      c.fillStyle = '#fff6de';
+      c.beginPath(); c.arc(x, y, 2.6, 0, Math.PI * 2); c.fill();
+      p.px = x; p.py = y;
+    }
+
+    for (let i = fx.rings.length - 1; i >= 0; i--) {
+      const r = fx.rings[i];
+      r.t += dt;
+      const k = r.t / r.dur;
+      if (k >= 1) { fx.rings.splice(i, 1); continue; }
+      c.globalAlpha = (1 - k) * 0.8;
+      c.strokeStyle = r.color; c.lineWidth = 2.4 * (1 - k) + 0.6;
+      c.beginPath(); c.arc(r.x, r.y, r.r + k * r.r * 2.6, 0, Math.PI * 2); c.stroke();
+    }
+
+    for (let i = fx.parts.length - 1; i >= 0; i--) {
+      const p = fx.parts[i];
+      p.t += dt;
+      if (p.t >= p.life) { fx.parts.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.94; p.vy = p.vy * 0.94 + 40 * dt;
+      const k = p.t / p.life;
+      c.globalAlpha = (1 - k) * 0.9;
+      c.fillStyle = p.color;
+      c.beginPath(); c.arc(p.x, p.y, p.size * (1 - k * 0.5), 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  function applyShake(dt) {
+    const s = stage();
+    if (!s) return;
+    shakeMag = Math.max(0, shakeMag - dt * 46);
+    if (shakeLv > 0 && shakeMag > 0.35) {
+      const m = Math.min(9, shakeMag) * (shakeLv === 2 ? 1.45 : 1);
+      s.style.transform = `translate(${((Math.random() - 0.5) * m).toFixed(1)}px,${((Math.random() - 0.5) * m * 0.6).toFixed(1)}px)`;
+    } else if (s.style.transform) s.style.transform = '';
+  }
+  function kick(amount) { shakeMag = Math.min(11, shakeMag + amount); }
+
   function fighterHTML(imgSrc, side) {
     return '';
   }
@@ -100,27 +245,49 @@
   function handleEvents(events) {
     let last = '';
     for (const ev of events) {
-      if (ev.type === 'hit') {
+      if (ev.type === 'swing') {
+        const isP = ev.side === 'p';
+        if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
+        else slash(isP, '#ffb066');
+      } else if (ev.type === 'hit') {
         const isP = ev.side === 'p';
         floatText(isP, '-' + ev.amount, ev.crit ? 'crit' : '');
+        const a = anchor(isP, 0.5);
+        const col = ev.crit ? '#ffe08a' : ev.kind === 'magic' ? '#a99bff' : '#ff9d5c';
+        burst(a.x, a.y, col, ev.crit ? 30 : 16, ev.crit ? 240 : 165, 30);
+        if (ev.crit) { ring(a.x, a.y, 'rgba(255,220,140,.9)', 22); kick(6); }
+        else kick(3.2);
         shake(isP);
         A.play(ev.crit ? 'crit' : 'hit');
         last = ev.crit ? `<b>치명타!</b> ${ev.amount} 피해` : `${ev.amount} 피해`;
       } else if (ev.type === 'heal') {
         floatText(ev.side === 'p', '+' + ev.amount, 'heal');
+        const a = anchor(ev.side === 'p', 0.55);
+        burst(a.x, a.y, '#9be07a', 10, 60, 70);
         A.play('heal');
         last = `회복 <b>+${ev.amount}</b>`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
+        const a = anchor(ev.side === 'p', 0.45);
+        burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
+        const a = anchor(ev.side === 'p', 0.5);
+        ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
       } else if (ev.type === 'stun') {
         floatText(ev.side === 'p', '기절', 'status');
+        const a = anchor(ev.side === 'p', 0.35);
+        ring(a.x, a.y, 'rgba(255,214,120,.85)', 16);
+        burst(a.x, a.y, '#ffe08a', 8, 60, 50);
         last = '기절! 잠시 멈춘다';
       } else if (ev.type === 'enrage') {
         floatText(ev.side === 'p', '격노', 'status');
+        const a = anchor(ev.side === 'p', 0.5);
+        ring(a.x, a.y, 'rgba(224,82,74,.95)', 24);
+        burst(a.x, a.y, '#e0524a', 22, 170, 40);
+        kick(5);
         last = '<b>격노</b> — 공격이 거칠어졌다';
       } else if (ev.type === 'end') {
         ended = true;
@@ -146,6 +313,8 @@
       guard++;
     }
     if (events.length) handleEvents(events.slice(-14));
+    drawFx(dtReal);
+    applyShake(dtReal);
 
     // 화면 갱신
     paintSide($('#fp'), pSide);
@@ -163,6 +332,14 @@
     cancelAnimationFrame(raf);
     paintSide($('#fp'), pSide);
     paintSide($('#fe'), eSide);
+    // 남은 이펙트를 잠깐 더 그린다
+    let tailT = 0;
+    const tail = () => {
+      drawFx(1 / 60); applyShake(1 / 60);
+      tailT += 1 / 60;
+      if (tailT < 0.55) requestAnimationFrame(tail);
+    };
+    requestAnimationFrame(tail);
     const win = battle.winner === 'p';
     const res = $('#bt-result');
     res.innerHTML = `
@@ -187,6 +364,9 @@
     start(run, enemyDef, act, wave, onEnd) {
       ended = false;
       speed = 1;
+      shakeLv = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.shake != null) ? PF.ui.S.meta.shake : 1;
+      shakeMag = 0;
+      if (stage()) stage().style.transform = '';
       document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', b.dataset.sp === '1'));
       pSide = PF.battle.buildPlayer(run);
       pSide.hp = Math.min(pSide.maxHp, run.hp);
@@ -205,9 +385,16 @@
 
       running = true; lastTs = 0; acc = 0;
       cancelAnimationFrame(raf);
+      fxInit();
+      fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.made = 0;
+      if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
       raf = requestAnimationFrame(loop);
     },
     setSpeed(s) { speed = s; },
+    setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
+    shakeLevel() { return shakeLv; },
+    fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length; },
+    fxTotal() { return fx.made; },
     stop() { running = false; cancelAnimationFrame(raf); },
     playerSide() { return pSide; }
   };

@@ -34,7 +34,7 @@
         <button class="btn ghost" data-act="records">기록</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v1.0</p>
+      <p class="title-record" style="opacity:.55">v1.1.0</p>
       <p class="title-record" id="title-record"></p>
     </div>
   </section>
@@ -98,8 +98,14 @@
 
       <div class="right-col">
         <div class="panel shop-panel">
-          <div class="panel-head">
-            <h2>모루 상점</h2>
+          <div class="panel-head shop-head">
+            <div class="merchant">
+              <img class="merchant-face" id="merchant-face" alt="모루 상인 브란">
+              <div class="merchant-txt">
+                <h2>모루 상점<span class="merchant-name"> · 브란</span></h2>
+                <p id="merchant-line">어서 오게. 쇠는 아직 뜨거우니 천천히 골라 보게.</p>
+              </div>
+            </div>
             <button class="btn small" id="btn-reroll" style="margin-left:auto">리롤 1골드</button>
           </div>
           <div class="shop-cards" id="shop-cards"></div>
@@ -126,11 +132,13 @@
         <button class="speed-btn on" data-sp="1">1×</button>
         <button class="speed-btn" data-sp="2">2×</button>
         <button class="speed-btn" data-sp="4">4×</button>
+        <button class="icon-btn fx-btn" id="btn-shake" title="화면 흔들림">흔들</button>
         <button class="icon-btn" id="btn-bt-sound" style="width:30px;height:30px;margin-left:4px">♪</button>
       </div>
     </div>
     <div class="bt-stage" id="bt-stage">
       <div class="bt-bg"></div>
+      <canvas id="bt-fx" aria-hidden="true"></canvas>
       <div class="fighter player" id="fp">
         <div class="portrait"><img alt=""></div>
         <div class="plate">

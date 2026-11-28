@@ -536,6 +536,39 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   *{animation-duration:.001s !important;transition-duration:.001s !important}
 }
 
+/* ── 모루 상인 ───────────────────────────────────── */
+.shop-head{gap:8px;align-items:center}
+.shop-head .btn{flex:0 0 auto;white-space:nowrap;min-width:72px}
+.merchant{display:flex;gap:7px;align-items:center;min-width:0}
+.merchant-face{flex:0 0 auto;width:35px;height:35px;border-radius:50%;object-fit:cover;object-position:50% 16%;
+  border:1px solid rgba(201,162,39,.62);box-shadow:0 0 0 1px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.55),0 0 12px rgba(255,150,50,.14);
+  background:radial-gradient(circle at 50% 35%,#3a2c1d,#120c07)}
+.merchant-txt{min-width:0;line-height:1.15}
+.merchant-txt h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.merchant-name{color:var(--muted);font-weight:500;font-size:10.5px;letter-spacing:.02em}
+#merchant-line{margin:2px 0 0;font-size:10.5px;color:var(--brass-l);opacity:.92;letter-spacing:-.01em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+#merchant-line.said{animation:merchantSay .45s ease}
+@keyframes merchantSay{from{opacity:0;transform:translateY(3px)}to{opacity:.92;transform:none}}
+@media(max-width:400px){
+  .merchant-face{width:31px;height:31px}
+  #merchant-line{font-size:10px}
+  .merchant-txt h2{font-size:12.5px;letter-spacing:.06em}
+}
+@media(min-width:900px){
+  .merchant-face{width:42px;height:42px}
+  #merchant-line{font-size:12px}
+  .merchant-name{font-size:11.5px}
+}
+
+/* ── 전투 VFX 캔버스 · 흔들림 ─────────────────────── */
+#bt-fx{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+.bt-stage{will-change:transform}
+.fx-btn{width:auto;min-width:34px;padding:0 7px;font-size:10.5px;letter-spacing:.02em;height:30px}
+.fx-btn .lv{display:inline-flex;gap:2px;margin-left:3px}
+.fx-btn .lv i{width:3px;height:9px;border-radius:1px;background:rgba(184,164,136,.35)}
+.fx-btn .lv i.on{background:var(--brass-l)}
+
 </style>
 </head>
 <body>
@@ -563,7 +596,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <button class="btn ghost" data-act="records">기록</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v1.0</p>
+      <p class="title-record" style="opacity:.55">v1.1.0</p>
       <p class="title-record" id="title-record"></p>
     </div>
   </section>
@@ -627,8 +660,14 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
       <div class="right-col">
         <div class="panel shop-panel">
-          <div class="panel-head">
-            <h2>모루 상점</h2>
+          <div class="panel-head shop-head">
+            <div class="merchant">
+              <img class="merchant-face" id="merchant-face" alt="모루 상인 브란">
+              <div class="merchant-txt">
+                <h2>모루 상점<span class="merchant-name"> · 브란</span></h2>
+                <p id="merchant-line">어서 오게. 쇠는 아직 뜨거우니 천천히 골라 보게.</p>
+              </div>
+            </div>
             <button class="btn small" id="btn-reroll" style="margin-left:auto">리롤 1골드</button>
           </div>
           <div class="shop-cards" id="shop-cards"></div>
@@ -655,11 +694,13 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <button class="speed-btn on" data-sp="1">1×</button>
         <button class="speed-btn" data-sp="2">2×</button>
         <button class="speed-btn" data-sp="4">4×</button>
+        <button class="icon-btn fx-btn" id="btn-shake" title="화면 흔들림">흔들</button>
         <button class="icon-btn" id="btn-bt-sound" style="width:30px;height:30px;margin-left:4px">♪</button>
       </div>
     </div>
     <div class="bt-stage" id="bt-stage">
       <div class="bt-bg"></div>
+      <canvas id="bt-fx" aria-hidden="true"></canvas>
       <div class="fighter player" id="fp">
         <div class="portrait"><img alt=""></div>
         <div class="plate">
@@ -1392,16 +1433,56 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     heal: () => { tone(520, 0.18, 'sine', 0.06, 780); },
     status: () => tone(220, 0.12, 'triangle', 0.04, 160),
     forge: () => { noise(0.3, 0.14, 500); tone(180, 0.3, 'sawtooth', 0.07, 520); setTimeout(() => tone(720, 0.25, 'sine', 0.06, 1180), 120); },
+    zap: () => { noise(0.09, 0.12, 2600); tone(1400, 0.1, 'square', 0.05, 420); },
+    whoosh: () => noise(0.09, 0.05, 1400),
+    boss: () => { tone(62, 0.9, 'sawtooth', 0.07, 44); noise(0.5, 0.07, 220); },
     win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 90)); },
     lose: () => { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'sine', 0.06), i * 140)); },
     error: () => tone(160, 0.12, 'square', 0.05, 120)
   };
 
+  /* ── 배경 앰비언트 ─────────────────────────────── */
+  const amb = { kind: null, timer: null, step: 0 };
+  function stopAmbient() {
+    if (amb.timer) clearInterval(amb.timer);
+    amb.timer = null; amb.kind = null;
+  }
+  function startAmbient(kind) {
+    if (!enabled || !kind) { stopAmbient(); return; }
+    if (amb.kind === kind && amb.timer) return;
+    stopAmbient();
+    amb.kind = kind; amb.step = 0;
+    const battle = kind === 'battle';
+    const tick = () => {
+      if (!enabled || amb.kind !== kind) return;
+      amb.step++;
+      if (battle) {
+        tone(55, 1.9, 'sine', 0.020);
+        tone(82.4, 1.5, 'triangle', 0.010);
+        if (amb.step % 3 === 0) noise(0.18, 0.012, 320);
+        if (Math.random() < 0.4) tone(1180 + Math.random() * 500, 0.05, 'triangle', 0.006);
+      } else {
+        tone(49, 2.6, 'sine', 0.016);
+        tone(73.4, 2.2, 'sine', 0.008);
+        if (amb.step % 2 === 0) { noise(0.06, 0.016, 2100); tone(1650, 0.07, 'triangle', 0.008, 1380); }
+        if (Math.random() < 0.3) noise(0.22, 0.010, 500);
+      }
+    };
+    amb.timer = setInterval(tick, battle ? 2600 : 3400);
+    tick();
+  }
+
   PF.audio = {
     play(name) { try { (SFX[name] || SFX.ui)(); } catch (e) {} },
     unlock() { ac(); },
-    setEnabled(v) { enabled = !!v; },
-    isEnabled() { return enabled; }
+    setEnabled(v) {
+      enabled = !!v;
+      if (!enabled) stopAmbient();
+      else if (amb.kind == null) { /* 다음 화면 전환에서 재생 */ }
+    },
+    isEnabled() { return enabled; },
+    ambient(kind) { try { startAmbient(kind); } catch (e) {} },
+    stopAmbient
   };
 })(window);
 
@@ -1678,7 +1759,11 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         if (side.clsDmgBonus) dmg += side.clsDmgBonus();
         let crit = Math.random() < (it.crit + (side.isPlayer ? 0.02 : 0));
         if (crit) dmg *= 2;
-        this.emit({ type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name });
+        const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;
+        this.emit({
+          type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name,
+          art: it.art, magic: !!it.magic, ranged: RANGED.test(it.art || '')
+        });
         this.hurt(foe, dmg, { crit, pierce: it.pierce, source: it, kind: it.magic ? 'magic' : 'phys' });
         if (this.over) return;
         if (it.poison) addStatus(foe, 'poison', it.poison);
@@ -1729,6 +1814,151 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
   const $ = s => document.querySelector(s);
   const stage = () => $('#bt-stage');
+
+  /* ── VFX 캔버스 ─────────────────────────────────── */
+  const fx = { cv: null, ctx: null, w: 0, h: 0, dpr: 1, parts: [], arcs: [], projs: [], rings: [], made: 0 };
+  let shakeLv = 1, shakeMag = 0;
+
+  function fxInit() {
+    fx.cv = $('#bt-fx');
+    if (!fx.cv) return;
+    fx.ctx = fx.cv.getContext('2d');
+    fxResize();
+  }
+  function fxResize() {
+    if (!fx.cv || !fx.ctx) return;
+    const r = stage().getBoundingClientRect();
+    fx.dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.w = Math.max(1, r.width); fx.h = Math.max(1, r.height);
+    fx.cv.width = Math.round(fx.w * fx.dpr);
+    fx.cv.height = Math.round(fx.h * fx.dpr);
+    fx.ctx.setTransform(fx.dpr, 0, 0, fx.dpr, 0, 0);
+  }
+  window.addEventListener('resize', () => { if (running) setTimeout(fxResize, 60); });
+
+  function anchor(isP, fy) {
+    const el = isP ? $('#fp') : $('#fe');
+    if (!el) return { x: fx.w / 2, y: fx.h / 2 };
+    const pr = el.querySelector('.portrait').getBoundingClientRect();
+    const sr = stage().getBoundingClientRect();
+    return {
+      x: pr.left - sr.left + pr.width * 0.5,
+      y: pr.top - sr.top + pr.height * (fy == null ? 0.52 : fy)
+    };
+  }
+
+  function burst(x, y, color, n, spd, up) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (spd || 120) * (0.35 + Math.random() * 0.9);
+      fx.parts.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 0),
+        life: 0.28 + Math.random() * 0.4, t: 0,
+        size: 1.5 + Math.random() * 3.2, color
+      });
+    }
+    fx.made += n;
+    if (fx.parts.length > 320) fx.parts.splice(0, fx.parts.length - 320);
+  }
+
+  function slash(isP, color) {
+    const a = anchor(isP, 0.5);
+    fx.arcs.push({
+      x: a.x, y: a.y, r: Math.min(fx.w, fx.h) * (0.11 + Math.random() * 0.05),
+      rot: isP ? -0.5 + Math.random() * 0.3 : Math.PI - 0.5 + Math.random() * 0.3,
+      sweep: 1.5 + Math.random() * 0.5, t: 0, dur: 0.24, color, w: 9
+    });
+    fx.made++;
+  }
+
+  function ring(x, y, color, r) {
+    fx.rings.push({ x, y, r: r || 14, t: 0, dur: 0.36, color });
+    fx.made++;
+  }
+
+  function proj(isP, color) {
+    const a = anchor(isP, 0.52), b = anchor(!isP, 0.52);
+    fx.projs.push({
+      isP, x: a.x, y: a.y, tx: b.x, ty: b.y, t: 0, dur: 0.17, color,
+      px: a.x, py: a.y
+    });
+    fx.made++;
+  }
+
+  function drawFx(dt) {
+    const c = fx.ctx;
+    if (!c) return;
+    c.clearRect(0, 0, fx.w, fx.h);
+    c.globalCompositeOperation = 'lighter';
+
+    for (let i = fx.arcs.length - 1; i >= 0; i--) {
+      const a = fx.arcs[i];
+      a.t += dt;
+      const k = a.t / a.dur;
+      if (k >= 1) { fx.arcs.splice(i, 1); continue; }
+      const al = Math.sin(Math.min(1, k) * Math.PI);
+      c.save();
+      c.translate(a.x, a.y); c.rotate(a.rot);
+      c.globalAlpha = al * 0.55;
+      c.strokeStyle = a.color; c.lineWidth = a.w;
+      c.beginPath(); c.arc(0, 0, a.r, -a.sweep / 2, a.sweep / 2); c.stroke();
+      c.globalAlpha = al * 0.95;
+      c.strokeStyle = '#fff4d6'; c.lineWidth = Math.max(1, a.w * 0.3);
+      c.beginPath(); c.arc(0, 0, a.r, -a.sweep / 2, a.sweep / 2); c.stroke();
+      c.restore();
+    }
+
+    for (let i = fx.projs.length - 1; i >= 0; i--) {
+      const p = fx.projs[i];
+      p.t += dt;
+      const k = Math.min(1, p.t / p.dur);
+      if (k >= 1) { fx.projs.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - k, 2.2);
+      const x = p.x + (p.tx - p.x) * e, y = p.y + (p.ty - p.y) * e;
+      c.globalAlpha = 0.85;
+      c.strokeStyle = p.color; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p.px, p.py); c.lineTo(x, y); c.stroke();
+      c.globalAlpha = 1;
+      c.fillStyle = '#fff6de';
+      c.beginPath(); c.arc(x, y, 2.6, 0, Math.PI * 2); c.fill();
+      p.px = x; p.py = y;
+    }
+
+    for (let i = fx.rings.length - 1; i >= 0; i--) {
+      const r = fx.rings[i];
+      r.t += dt;
+      const k = r.t / r.dur;
+      if (k >= 1) { fx.rings.splice(i, 1); continue; }
+      c.globalAlpha = (1 - k) * 0.8;
+      c.strokeStyle = r.color; c.lineWidth = 2.4 * (1 - k) + 0.6;
+      c.beginPath(); c.arc(r.x, r.y, r.r + k * r.r * 2.6, 0, Math.PI * 2); c.stroke();
+    }
+
+    for (let i = fx.parts.length - 1; i >= 0; i--) {
+      const p = fx.parts[i];
+      p.t += dt;
+      if (p.t >= p.life) { fx.parts.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.94; p.vy = p.vy * 0.94 + 40 * dt;
+      const k = p.t / p.life;
+      c.globalAlpha = (1 - k) * 0.9;
+      c.fillStyle = p.color;
+      c.beginPath(); c.arc(p.x, p.y, p.size * (1 - k * 0.5), 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  function applyShake(dt) {
+    const s = stage();
+    if (!s) return;
+    shakeMag = Math.max(0, shakeMag - dt * 46);
+    if (shakeLv > 0 && shakeMag > 0.35) {
+      const m = Math.min(9, shakeMag) * (shakeLv === 2 ? 1.45 : 1);
+      s.style.transform = `translate(${((Math.random() - 0.5) * m).toFixed(1)}px,${((Math.random() - 0.5) * m * 0.6).toFixed(1)}px)`;
+    } else if (s.style.transform) s.style.transform = '';
+  }
+  function kick(amount) { shakeMag = Math.min(11, shakeMag + amount); }
 
   function fighterHTML(imgSrc, side) {
     return '';
@@ -1819,27 +2049,49 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   function handleEvents(events) {
     let last = '';
     for (const ev of events) {
-      if (ev.type === 'hit') {
+      if (ev.type === 'swing') {
+        const isP = ev.side === 'p';
+        if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
+        else slash(isP, '#ffb066');
+      } else if (ev.type === 'hit') {
         const isP = ev.side === 'p';
         floatText(isP, '-' + ev.amount, ev.crit ? 'crit' : '');
+        const a = anchor(isP, 0.5);
+        const col = ev.crit ? '#ffe08a' : ev.kind === 'magic' ? '#a99bff' : '#ff9d5c';
+        burst(a.x, a.y, col, ev.crit ? 30 : 16, ev.crit ? 240 : 165, 30);
+        if (ev.crit) { ring(a.x, a.y, 'rgba(255,220,140,.9)', 22); kick(6); }
+        else kick(3.2);
         shake(isP);
         A.play(ev.crit ? 'crit' : 'hit');
         last = ev.crit ? `<b>치명타!</b> ${ev.amount} 피해` : `${ev.amount} 피해`;
       } else if (ev.type === 'heal') {
         floatText(ev.side === 'p', '+' + ev.amount, 'heal');
+        const a = anchor(ev.side === 'p', 0.55);
+        burst(a.x, a.y, '#9be07a', 10, 60, 70);
         A.play('heal');
         last = `회복 <b>+${ev.amount}</b>`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
+        const a = anchor(ev.side === 'p', 0.45);
+        burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
+        const a = anchor(ev.side === 'p', 0.5);
+        ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
       } else if (ev.type === 'stun') {
         floatText(ev.side === 'p', '기절', 'status');
+        const a = anchor(ev.side === 'p', 0.35);
+        ring(a.x, a.y, 'rgba(255,214,120,.85)', 16);
+        burst(a.x, a.y, '#ffe08a', 8, 60, 50);
         last = '기절! 잠시 멈춘다';
       } else if (ev.type === 'enrage') {
         floatText(ev.side === 'p', '격노', 'status');
+        const a = anchor(ev.side === 'p', 0.5);
+        ring(a.x, a.y, 'rgba(224,82,74,.95)', 24);
+        burst(a.x, a.y, '#e0524a', 22, 170, 40);
+        kick(5);
         last = '<b>격노</b> — 공격이 거칠어졌다';
       } else if (ev.type === 'end') {
         ended = true;
@@ -1865,6 +2117,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       guard++;
     }
     if (events.length) handleEvents(events.slice(-14));
+    drawFx(dtReal);
+    applyShake(dtReal);
 
     // 화면 갱신
     paintSide($('#fp'), pSide);
@@ -1882,6 +2136,14 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     cancelAnimationFrame(raf);
     paintSide($('#fp'), pSide);
     paintSide($('#fe'), eSide);
+    // 남은 이펙트를 잠깐 더 그린다
+    let tailT = 0;
+    const tail = () => {
+      drawFx(1 / 60); applyShake(1 / 60);
+      tailT += 1 / 60;
+      if (tailT < 0.55) requestAnimationFrame(tail);
+    };
+    requestAnimationFrame(tail);
     const win = battle.winner === 'p';
     const res = $('#bt-result');
     res.innerHTML = `
@@ -1906,6 +2168,9 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     start(run, enemyDef, act, wave, onEnd) {
       ended = false;
       speed = 1;
+      shakeLv = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.shake != null) ? PF.ui.S.meta.shake : 1;
+      shakeMag = 0;
+      if (stage()) stage().style.transform = '';
       document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('on', b.dataset.sp === '1'));
       pSide = PF.battle.buildPlayer(run);
       pSide.hp = Math.min(pSide.maxHp, run.hp);
@@ -1924,9 +2189,16 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
       running = true; lastTs = 0; acc = 0;
       cancelAnimationFrame(raf);
+      fxInit();
+      fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.made = 0;
+      if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
       raf = requestAnimationFrame(loop);
     },
     setSpeed(s) { speed = s; },
+    setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
+    shakeLevel() { return shakeLv; },
+    fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length; },
+    fxTotal() { return fx.made; },
     stop() { running = false; cancelAnimationFrame(raf); },
     playerSide() { return pSide; }
   };
@@ -1952,7 +2224,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1 },
     drag: null
   };
 
@@ -1998,6 +2270,9 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     S.screen = id;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + id));
     if (id !== 'shop') closeDetail();
+    if (id === 'shop') A.ambient('shop');
+    else if (id === 'battle') A.ambient('battle');
+    else A.stopAmbient();
     window.scrollTo(0, 0);
   }
 
@@ -2101,6 +2376,92 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     run.reroll = 0;
   }
 
+  /* ── 모루 상인 ──────────────────────────────── */
+  const SAY = {
+    hello: [
+      '어서 오게. 쇠는 아직 뜨거우니 천천히 골라 보게.',
+      '오늘도 모루는 식지 않았네. 무엇을 벼리겠나.',
+      '가방은 그 자체가 하나의 무기라네. 잘 채워 보게.'
+    ],
+    poor: [
+      '주머니가 가벼워 보이는군. 팔 것이 있다면 말하게.',
+      '골드가 모자라다면, 하나를 내놓는 것도 재주일세.'
+    ],
+    forge: [
+      '재료 두 개가 서로를 부르고 있네. 모루에 올려 보게.',
+      '어, 그 둘은 한 몸이 될 재료일세. 합성해 보게.'
+    ],
+    boss: [
+      '다음은 우두머리일세. 방패와 물약을 잊지 말게.',
+      '놈들의 두목이 나온다네. 체력을 넉넉히 챙기게.'
+    ],
+    sale: [
+      '값이 싼 물건이 섞여 있네. 눈여겨보게.',
+      '이런 날은 하나씩 챙기면 남는 장사일세.'
+    ],
+    storage: [
+      '보관함에 넣어 둔 것도 잊지 말게.',
+      '보관함은 효과가 없네. 꼭 가방으로 옮기게.'
+    ],
+    full: [
+      '가방이 꽉 찼군. 하나를 팔거나 합치는 게 좋겠네.',
+      '자리가 없다면, 합성이 답일세.'
+    ],
+    buy: [
+      '좋은 선택일세. 그건 내가 직접 벼린 것이라네.',
+      '잘 고르는군. 쓸모를 아는 눈이야.',
+      '그걸로 조금은 버틸 수 있을 걸세.'
+    ],
+    forgeDone: [
+      '보게, 쇠가 스스로 새 모습을 갖추었지.',
+      '훌륭한 합성이야. 모루가 기억해 둘 걸세.'
+    ],
+    expand: [
+      '배낭이 넓어졌군. 이제 더 많이 넣을 수 있겠어.',
+      '가죽을 잘 골랐네. 어깨가 가벼워질 걸세.'
+    ],
+    sell: [
+      '쓸모를 다한 물건은 미련 없이 보내게.',
+      '그 골드로 더 좋은 것을 사게나.'
+    ],
+    reroll: [
+      '새로 꺼내 왔네. 마음에 들었으면 좋겠군.',
+      '한 번 더 뒤져 보게.'
+    ]
+  };
+  let merchantOverride = null;
+  const sayOf = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  function merchantLine(run) {
+    if (!run) return SAY.hello[0];
+    if (merchantOverride) { const l = merchantOverride; merchantOverride = null; return l; }
+    if (G.forgeOptions(run.items).length) return sayOf(SAY.forge);
+    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    if (wave.type === 'boss') return sayOf(SAY.boss);
+    if (run.gold <= 1) return sayOf(SAY.poor);
+    if (run.shop.some(o => o.sale && !o.sold)) return sayOf(SAY.sale);
+    if (run.storage.length) return sayOf(SAY.storage);
+    const u = G.UNLOCKS[run.level];
+    const used = run.items.reduce((n, it) => n + G.dims(ITEMS[it.id], it.rot)[0] * G.dims(ITEMS[it.id], it.rot)[1], 0);
+    if (used >= u.w * u.h) return sayOf(SAY.full);
+    const i = (run.stats.battles + run.wave + run.act) % SAY.hello.length;
+    return SAY.hello[i];
+  }
+
+  function renderMerchant() {
+    const img = $('#merchant-face');
+    if (img && !img.getAttribute('src')) img.src = PF.asset('merchant');
+    const el = $('#merchant-line');
+    if (!el) return;
+    const line = merchantLine(S.run);
+    if (el.textContent !== line) {
+      el.textContent = line;
+      el.classList.remove('said');
+      void el.offsetWidth;
+      el.classList.add('said');
+    }
+  }
+
   /* ── 상점 화면 렌더 ───────────────────────── */
   function renderShop() {
     const run = S.run;
@@ -2150,6 +2511,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     renderForgeStrip();
     renderDetail();
     renderHint();
+    renderMerchant();
     saveRun();
   }
 
@@ -2486,6 +2848,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     discover(o.recipe.into);
     discoverRecipe(o.recipe.into);
     A.play('forge');
+    merchantOverride = sayOf(SAY.forgeDone);
     toast(`<b>${o.recipe.into === null ? '' : ITEMS[o.recipe.into].name}</b> 합성 완료`, 'gold');
     S.sel = null;
     renderShop();
@@ -2604,6 +2967,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       else { const i = run.items.findIndex(x => x.uid === sel.uid); run.items.splice(i, 1); }
       run.gold += price;
       S.sel = null; A.play('coin'); toast('◈ ' + price + ' 획득');
+      merchantOverride = sayOf(SAY.sell);
       renderShop();
     });
   }
@@ -2622,6 +2986,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     else { run.storage.push({ uid, id: o.id, rot: 0 }); toast('가방이 가득 차 보관함에 넣었습니다'); }
     discover(o.id);
     A.play('buy');
+    merchantOverride = sayOf(SAY.buy);
     S.sel = null;
     renderShop();
   }
@@ -2778,6 +3143,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     const def = ENEMIES[run.nextEnemy || pickEnemy(run)];
     S.sel = null; closeDetail();
     show('battle');
+    if (wave.type === 'boss') A.play('boss');
     run.stats.battles++;
     PF.battleView.start(run, def, run.act, run.wave, (win, side) => onBattleEnd(win, side, wave));
   }
@@ -2963,6 +3329,15 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     }
   }
 
+  function renderShakeBtn() {
+    const b = $('#btn-shake');
+    if (!b) return;
+    const v = S.meta.shake == null ? 1 : S.meta.shake;
+    b.innerHTML = '흔들<span class="lv"><i class="' + (v >= 1 ? 'on' : '') + '"></i><i class="' + (v >= 2 ? 'on' : '') + '"></i></span>';
+    b.classList.toggle('on', v > 0);
+    b.title = '화면 흔들림: ' + (v === 0 ? '끔' : v === 1 ? '약' : '강');
+  }
+
   /* ── 이벤트 바인딩 ───────────────────────── */
   function bind() {
     document.addEventListener('click', e => {
@@ -3016,6 +3391,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       run.gold -= cost; run.reroll++;
       rollShop(run, 5);
       A.play('buy');
+      merchantOverride = sayOf(SAY.reroll);
       renderShop();
     };
     $('#btn-expand').onclick = () => {
@@ -3024,20 +3400,32 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       if (cost == null || run.gold < cost) return;
       run.gold -= cost; run.level++;
       A.play('forge');
+      merchantOverride = sayOf(SAY.expand);
       toast('배낭이 넓어졌다 · ' + G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h, 'gold');
       renderShop();
     };
     $('#btn-sound').onclick = () => {
       S.meta.sound = !S.meta.sound;
       A.setEnabled(S.meta.sound);
+      if (S.meta.sound) A.ambient('shop');
       saveMeta();
       renderShop();
     };
     $('#btn-bt-sound').onclick = () => {
       S.meta.sound = !S.meta.sound;
       A.setEnabled(S.meta.sound);
+      if (S.meta.sound) A.ambient('battle');
       $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
       saveMeta();
+    };
+    const sb = $('#btn-shake');
+    if (sb) sb.onclick = () => {
+      const v = ((S.meta.shake == null ? 1 : S.meta.shake) + 1) % 3;
+      S.meta.shake = v;
+      saveMeta();
+      PF.battleView.setShake(v);
+      renderShakeBtn();
+      A.play('ui');
     };
     $$('.speed-btn').forEach(b => {
       b.onclick = () => {
@@ -3099,6 +3487,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     setupDrag();
     renderClassSelect();
     renderTitle();
+    renderShakeBtn();
     layoutCell();
     const saved = loadRun();
     if (saved) $('#btn-continue').disabled = false;

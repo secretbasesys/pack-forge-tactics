@@ -15,7 +15,7 @@
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1 },
     drag: null
   };
 
@@ -61,6 +61,9 @@
     S.screen = id;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + id));
     if (id !== 'shop') closeDetail();
+    if (id === 'shop') A.ambient('shop');
+    else if (id === 'battle') A.ambient('battle');
+    else A.stopAmbient();
     window.scrollTo(0, 0);
   }
 
@@ -164,6 +167,92 @@
     run.reroll = 0;
   }
 
+  /* ── 모루 상인 ──────────────────────────────── */
+  const SAY = {
+    hello: [
+      '어서 오게. 쇠는 아직 뜨거우니 천천히 골라 보게.',
+      '오늘도 모루는 식지 않았네. 무엇을 벼리겠나.',
+      '가방은 그 자체가 하나의 무기라네. 잘 채워 보게.'
+    ],
+    poor: [
+      '주머니가 가벼워 보이는군. 팔 것이 있다면 말하게.',
+      '골드가 모자라다면, 하나를 내놓는 것도 재주일세.'
+    ],
+    forge: [
+      '재료 두 개가 서로를 부르고 있네. 모루에 올려 보게.',
+      '어, 그 둘은 한 몸이 될 재료일세. 합성해 보게.'
+    ],
+    boss: [
+      '다음은 우두머리일세. 방패와 물약을 잊지 말게.',
+      '놈들의 두목이 나온다네. 체력을 넉넉히 챙기게.'
+    ],
+    sale: [
+      '값이 싼 물건이 섞여 있네. 눈여겨보게.',
+      '이런 날은 하나씩 챙기면 남는 장사일세.'
+    ],
+    storage: [
+      '보관함에 넣어 둔 것도 잊지 말게.',
+      '보관함은 효과가 없네. 꼭 가방으로 옮기게.'
+    ],
+    full: [
+      '가방이 꽉 찼군. 하나를 팔거나 합치는 게 좋겠네.',
+      '자리가 없다면, 합성이 답일세.'
+    ],
+    buy: [
+      '좋은 선택일세. 그건 내가 직접 벼린 것이라네.',
+      '잘 고르는군. 쓸모를 아는 눈이야.',
+      '그걸로 조금은 버틸 수 있을 걸세.'
+    ],
+    forgeDone: [
+      '보게, 쇠가 스스로 새 모습을 갖추었지.',
+      '훌륭한 합성이야. 모루가 기억해 둘 걸세.'
+    ],
+    expand: [
+      '배낭이 넓어졌군. 이제 더 많이 넣을 수 있겠어.',
+      '가죽을 잘 골랐네. 어깨가 가벼워질 걸세.'
+    ],
+    sell: [
+      '쓸모를 다한 물건은 미련 없이 보내게.',
+      '그 골드로 더 좋은 것을 사게나.'
+    ],
+    reroll: [
+      '새로 꺼내 왔네. 마음에 들었으면 좋겠군.',
+      '한 번 더 뒤져 보게.'
+    ]
+  };
+  let merchantOverride = null;
+  const sayOf = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  function merchantLine(run) {
+    if (!run) return SAY.hello[0];
+    if (merchantOverride) { const l = merchantOverride; merchantOverride = null; return l; }
+    if (G.forgeOptions(run.items).length) return sayOf(SAY.forge);
+    const wave = ACTS[run.act - 1].waves[run.wave - 1];
+    if (wave.type === 'boss') return sayOf(SAY.boss);
+    if (run.gold <= 1) return sayOf(SAY.poor);
+    if (run.shop.some(o => o.sale && !o.sold)) return sayOf(SAY.sale);
+    if (run.storage.length) return sayOf(SAY.storage);
+    const u = G.UNLOCKS[run.level];
+    const used = run.items.reduce((n, it) => n + G.dims(ITEMS[it.id], it.rot)[0] * G.dims(ITEMS[it.id], it.rot)[1], 0);
+    if (used >= u.w * u.h) return sayOf(SAY.full);
+    const i = (run.stats.battles + run.wave + run.act) % SAY.hello.length;
+    return SAY.hello[i];
+  }
+
+  function renderMerchant() {
+    const img = $('#merchant-face');
+    if (img && !img.getAttribute('src')) img.src = PF.asset('merchant');
+    const el = $('#merchant-line');
+    if (!el) return;
+    const line = merchantLine(S.run);
+    if (el.textContent !== line) {
+      el.textContent = line;
+      el.classList.remove('said');
+      void el.offsetWidth;
+      el.classList.add('said');
+    }
+  }
+
   /* ── 상점 화면 렌더 ───────────────────────── */
   function renderShop() {
     const run = S.run;
@@ -213,6 +302,7 @@
     renderForgeStrip();
     renderDetail();
     renderHint();
+    renderMerchant();
     saveRun();
   }
 
@@ -549,6 +639,7 @@
     discover(o.recipe.into);
     discoverRecipe(o.recipe.into);
     A.play('forge');
+    merchantOverride = sayOf(SAY.forgeDone);
     toast(`<b>${o.recipe.into === null ? '' : ITEMS[o.recipe.into].name}</b> 합성 완료`, 'gold');
     S.sel = null;
     renderShop();
@@ -667,6 +758,7 @@
       else { const i = run.items.findIndex(x => x.uid === sel.uid); run.items.splice(i, 1); }
       run.gold += price;
       S.sel = null; A.play('coin'); toast('◈ ' + price + ' 획득');
+      merchantOverride = sayOf(SAY.sell);
       renderShop();
     });
   }
@@ -685,6 +777,7 @@
     else { run.storage.push({ uid, id: o.id, rot: 0 }); toast('가방이 가득 차 보관함에 넣었습니다'); }
     discover(o.id);
     A.play('buy');
+    merchantOverride = sayOf(SAY.buy);
     S.sel = null;
     renderShop();
   }
@@ -841,6 +934,7 @@
     const def = ENEMIES[run.nextEnemy || pickEnemy(run)];
     S.sel = null; closeDetail();
     show('battle');
+    if (wave.type === 'boss') A.play('boss');
     run.stats.battles++;
     PF.battleView.start(run, def, run.act, run.wave, (win, side) => onBattleEnd(win, side, wave));
   }
@@ -1026,6 +1120,15 @@
     }
   }
 
+  function renderShakeBtn() {
+    const b = $('#btn-shake');
+    if (!b) return;
+    const v = S.meta.shake == null ? 1 : S.meta.shake;
+    b.innerHTML = '흔들<span class="lv"><i class="' + (v >= 1 ? 'on' : '') + '"></i><i class="' + (v >= 2 ? 'on' : '') + '"></i></span>';
+    b.classList.toggle('on', v > 0);
+    b.title = '화면 흔들림: ' + (v === 0 ? '끔' : v === 1 ? '약' : '강');
+  }
+
   /* ── 이벤트 바인딩 ───────────────────────── */
   function bind() {
     document.addEventListener('click', e => {
@@ -1079,6 +1182,7 @@
       run.gold -= cost; run.reroll++;
       rollShop(run, 5);
       A.play('buy');
+      merchantOverride = sayOf(SAY.reroll);
       renderShop();
     };
     $('#btn-expand').onclick = () => {
@@ -1087,20 +1191,32 @@
       if (cost == null || run.gold < cost) return;
       run.gold -= cost; run.level++;
       A.play('forge');
+      merchantOverride = sayOf(SAY.expand);
       toast('배낭이 넓어졌다 · ' + G.UNLOCKS[run.level].w + '×' + G.UNLOCKS[run.level].h, 'gold');
       renderShop();
     };
     $('#btn-sound').onclick = () => {
       S.meta.sound = !S.meta.sound;
       A.setEnabled(S.meta.sound);
+      if (S.meta.sound) A.ambient('shop');
       saveMeta();
       renderShop();
     };
     $('#btn-bt-sound').onclick = () => {
       S.meta.sound = !S.meta.sound;
       A.setEnabled(S.meta.sound);
+      if (S.meta.sound) A.ambient('battle');
       $('#btn-bt-sound').classList.toggle('on', S.meta.sound);
       saveMeta();
+    };
+    const sb = $('#btn-shake');
+    if (sb) sb.onclick = () => {
+      const v = ((S.meta.shake == null ? 1 : S.meta.shake) + 1) % 3;
+      S.meta.shake = v;
+      saveMeta();
+      PF.battleView.setShake(v);
+      renderShakeBtn();
+      A.play('ui');
     };
     $$('.speed-btn').forEach(b => {
       b.onclick = () => {
@@ -1162,6 +1278,7 @@
     setupDrag();
     renderClassSelect();
     renderTitle();
+    renderShakeBtn();
     layoutCell();
     const saved = loadRun();
     if (saved) $('#btn-continue').disabled = false;

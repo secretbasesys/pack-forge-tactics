@@ -268,7 +268,11 @@
         if (side.clsDmgBonus) dmg += side.clsDmgBonus();
         let crit = Math.random() < (it.crit + (side.isPlayer ? 0.02 : 0));
         if (crit) dmg *= 2;
-        this.emit({ type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name });
+        const RANGED = /^(bow|hunter_bow|staff|rune_staff|bomb)$/;
+        this.emit({
+          type: 'swing', side: side.isPlayer ? 'p' : 'e', name: it.name,
+          art: it.art, magic: !!it.magic, ranged: RANGED.test(it.art || '')
+        });
         this.hurt(foe, dmg, { crit, pierce: it.pierce, source: it, kind: it.magic ? 'magic' : 'phys' });
         if (this.over) return;
         if (it.poison) addStatus(foe, 'poison', it.poison);
