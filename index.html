@@ -32,12 +32,13 @@
         <button class="btn primary" data-act="new">새로운 여정</button>
         <button class="btn" data-act="continue" id="btn-continue">이어하기</button>
         <button class="btn" data-act="daily" id="btn-daily">오늘의 도전</button>
+        <button class="btn" data-act="trial" id="btn-trial">시련장</button>
         <button class="btn ghost" data-act="codex">도감</button>
         <button class="btn ghost" data-act="records">기록</button>
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v4.0.0</p>
+      <p class="title-record" style="opacity:.55">v4.1.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -49,6 +50,7 @@
       <h2>모험자를 고르세요</h2>
       <p>가방의 모양도, 손버릇도 모두 다릅니다</p>
     </div>
+    <div class="trial-note" id="class-trial-note" style="display:none">시련장 · 연습 모드 — 5×5 가방과 무한 골드로 아무 적과 싸워 봅니다. 기록에 남지 않습니다.</div>
     <div class="asc-bar" id="asc-bar"></div>
     <div class="class-list" id="class-list"></div>
     <div style="display:flex;justify-content:center;margin-top:14px">
@@ -122,6 +124,7 @@
             <button class="btn small" id="btn-reroll" style="margin-left:auto">리롤 1골드</button>
           </div>
           <div class="anomaly-bar" id="anomaly-bar" style="display:none"></div>
+          <div class="anomaly-bar trial" id="trial-bar" style="display:none"></div>
           <div class="anomaly-bar loot" id="loot-bar" style="display:none"></div>
           <div class="shop-cards" id="shop-cards"></div>
           <div class="forge-strip" id="forge-strip"></div>

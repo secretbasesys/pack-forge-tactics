@@ -16,7 +16,7 @@
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
     meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, fx: true, motion: false, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
-    asc: 0, daily: false,
+    asc: 0, daily: false, trial: false,
     drag: null
   };
 
@@ -125,15 +125,19 @@
     const asc = Math.max(0, Math.min(5, opts.asc || 0));
     const daily = !!opts.daily;
     const seed = opts.seed != null ? (opts.seed >>> 0) : (daily ? PF.hash32('daily:' + dailyKey()) : (Math.floor(Math.random() * 1e9) >>> 0));
+    const trial = !!opts.trial;
     const run = {
-      cls: clsKey, act: 1, wave: 1, hp: cls.hp, gold: Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
-      level: cls.startLevel || 0, items: [], storage: [], shop: [], locked: [],
+      cls: clsKey, act: trial ? 3 : 1, wave: 1, hp: cls.hp, trial,
+      trialEnemy: opts.trialEnemy || 'golem',
+      gold: trial ? 999 : Math.max(6, cls.gold + 2 - (asc >= 3 ? 4 : 0)),
+      level: trial ? 4 : (cls.startLevel || 0), items: [], storage: [], shop: [], locked: [],
       reroll: 0, relics: [], forgeDone: 0,
       asc, daily, seed, rng: seed || 1, dailyKey: daily ? dailyKey() : null,
       stats: { battles: 0, wins: 0, goldSpent: 0, forged: 0, dmg: 0, start: Date.now() },
       enemySeed: Math.floor(Math.random() * 1e6)
     };
     initQuests(run);
+    if (trial) run.quests = [];
     for (const id of cls.start) {
       const uid = G.nextUid();
       const ap = G.autoPlace(run.items, id, run.level);
@@ -464,6 +468,18 @@
       if (rw) { lootBar.style.display = ''; lootBar.innerHTML = `전리품 · <b>${rw.name}</b> — ${rw.desc}`; }
       else lootBar.style.display = 'none';
     }
+    const trialBar = $('#trial-bar');
+    if (trialBar) {
+      trialBar.style.display = run.trial ? '' : 'none';
+      if (run.trial) {
+        const cur = run.trialEnemy || 'golem';
+        trialBar.innerHTML = `<span class="tb-lbl">시련장</span>
+          <select id="trial-enemy">${Object.keys(ENEMIES).map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${ENEMIES[k].name}${ENEMIES[k].boss ? ' · 보스' : ENEMIES[k].elite ? ' · 정예' : ''}</option>`).join('')}</select>
+          <span class="tb-note">연습 · 기록 없음 · 리롤 무료</span>`;
+        const tsel = $('#trial-enemy');
+        if (tsel) tsel.onchange = () => { run.trialEnemy = tsel.value; A.play('ui'); renderShop(); };
+      }
+    }
     const anBar = $('#anomaly-bar');
     if (anBar) {
       const an = PF.actOf(run.act).anomaly;
@@ -519,6 +535,7 @@
   }
 
   function rerollCost(run) {
+    if (run.trial) return 0;
     const free = relicFx(run).freeReroll + (run.freeReroll || 0) + (CLASSES[run.cls].freeReroll || 0);
     if (run.reroll < free) return 0;
     return (run.reroll < free + 2 ? 1 : 2) + (run.asc >= 3 ? 1 : 0);
@@ -566,7 +583,7 @@
     const box = $('#enemy-panel');
     if (!box) return;
     const wave = PF.actOf(run.act).waves[run.wave - 1];
-    const id = pickEnemy(run);
+    const id = run.trial ? run.trialEnemy : pickEnemy(run);
     const d = ENEMIES[id];
     const type = wave.type === 'boss' ? '보스' : wave.type === 'elite' ? '정예' : '일반';
     const es = PF.battle.enemyStats(d, run.act, run.wave, run.asc);
@@ -581,7 +598,7 @@
     const brief = battleBrief(run, d, es);
     const tcol = brief.time < 12 ? '#a9d98b' : brief.time < 22 ? '#e8cf8f' : '#e08a7c';
     box.classList.add('show');
-    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.asc ? '승천 ' + run.asc + ' · ' : ''}${type} · ${run.wave}/4</span></div>
+    box.innerHTML = `<div class="panel-head"><h3>다음 상대</h3><span class="meta">${run.trial ? '연습 · 3막 기준' : (run.asc ? '승천 ' + run.asc + ' · ' : '') + type + ' · ' + run.wave + '/4'}</span></div>
       <div class="enemy-body">
         <img class="enemy-art" src="${PF.asset(d.art)}" alt="">
         <div>
@@ -733,7 +750,7 @@
   function renderQuests() {
     const box = $('#quest-panel');
     const run = S.run;
-    if (!box || !run || !run.quests) return;
+    if (!box || !run || !run.quests || !run.quests.length) { if (box) box.classList.remove('show'); return; }
     box.classList.add('show');
     const rows = run.quests.map(q => {
       const def = QUESTS.find(x => x.id === q.id);
@@ -1108,9 +1125,11 @@
     else run.storage.push({ uid, id: o.recipe.into, rot: 0 });
     run.stats.forged++;
     if (run.relics.includes('corrupt_anvil')) run.forgeAtk = (run.forgeAtk || 0) + 1;
-    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
-    S.meta.stats.forged = (S.meta.stats.forged || 0) + 1;
-    checkAchievements();
+    if (!run.trial) {
+      S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+      S.meta.stats.forged = (S.meta.stats.forged || 0) + 1;
+      checkAchievements();
+    }
     const rel = relicFx(run);
     const forgeHp = RELICS.find(r => r.id === 'anvil');
     if (run.relics.includes('anvil')) { run.hp += 10; }
@@ -1378,11 +1397,13 @@
     run.gold -= cost;
     it.up = up + 1;
     run.stats.upgrades = (run.stats.upgrades || 0) + 1;
-    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
-    S.meta.stats.upgrades = (S.meta.stats.upgrades || 0) + 1;
-    S.meta.stats.maxUp = Math.max(S.meta.stats.maxUp || 0, it.up);
-    S.meta.upTotal = (S.meta.upTotal || 0) + 1;
-    checkAchievements();
+    if (!run.trial) {
+      S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+      S.meta.stats.upgrades = (S.meta.stats.upgrades || 0) + 1;
+      S.meta.stats.maxUp = Math.max(S.meta.stats.maxUp || 0, it.up);
+      S.meta.upTotal = (S.meta.upTotal || 0) + 1;
+      checkAchievements();
+    }
     A.play('forge');
     merchantOverride = sayOf(SAY.upgrade);
     toast(`<b>${ITEMS[it.id].name}</b> ＋${it.up} 강화`, 'gold');
@@ -1676,8 +1697,14 @@
   function startBattle() {
     const run = S.run;
     if (!run) return;
-    const wave = PF.actOf(run.act).waves[run.wave - 1];
-    const def = ENEMIES[run.nextEnemy || pickEnemy(run)];
+    let wave, def;
+    if (run.trial) {
+      def = ENEMIES[run.trialEnemy] || ENEMIES.golem;
+      wave = { type: def.boss ? 'boss' : def.elite ? 'elite' : 'normal', enemies: [run.trialEnemy] };
+    } else {
+      wave = PF.actOf(run.act).waves[run.wave - 1];
+      def = ENEMIES[run.nextEnemy || pickEnemy(run)];
+    }
     S.sel = null; closeDetail();
     show('battle');
     if (wave.type === 'boss') A.play('boss');
@@ -1687,8 +1714,17 @@
 
   function onBattleEnd(win, side, wave) {
     const run = S.run;
-    if (run.qlog) run.qlog.potions = (run.qlog.potions || 0) + (side.potionsUsed || 0);
     run.hp = Math.max(1, Math.round(side.hp));
+    if (run.trial) {
+      run.stats.battles = (run.stats.battles || 0) + 1;
+      run.hp = maxHpOf(run);
+      rollShop(run);
+      show('shop');
+      renderShop();
+      toast(win ? '연습 전투 승리 — 가방을 고쳐 보세요' : '연습 전투 패배 — 가방을 고쳐 보세요', win ? 'gold' : 'warn');
+      return;
+    }
+    if (run.qlog) run.qlog.potions = (run.qlog.potions || 0) + (side.potionsUsed || 0);
     if (!win) { endRun(false); return; }
     run.stats.wins++;
     S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
@@ -2017,6 +2053,8 @@
 
   function renderClassSelect() {
     renderAscBar();
+    const cb = $('#class-trial-note');
+    if (cb) cb.style.display = S.trial ? '' : 'none';
     $('#class-list').innerHTML = Object.entries(CLASSES).map(([k, c]) => `
       <div class="panel class-card" data-cls="${k}">
         <img class="class-portrait" src="${PF.asset(c.art)}" alt="">
@@ -2030,8 +2068,9 @@
       </div>`).join('');
     $$('#class-list .class-card').forEach(el => {
       el.onclick = () => {
-        S.run = newRun(el.dataset.cls, { asc: S.daily ? 0 : S.asc, daily: S.daily });
+        S.run = newRun(el.dataset.cls, { asc: S.daily ? 0 : S.asc, daily: S.daily, trial: S.trial });
         S.daily = false;
+        if (S.trial) S.trial = false;
         rollShop(S.run);
         A.play('forge');
         show('shop');
@@ -2075,6 +2114,7 @@
       <div class="help-sec"><b>합성</b><p>인접한 두 재료가 레시피를 만족하면 금빛 선이 이어지고, 오른쪽 아래 <b>합성</b> 단추로 한 번에 합칩니다. 도감의 '합성' 탭에서 계보를 미리 볼 수 있습니다.</p></div>
       <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
       <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물, 그리고 <b>층 전리품</b>이 기다립니다(금고·6칸 상점·유물·최대 체력·아이템·심연 파편이 6층 주기로 돌아갑니다).</p></div>
+      <div class="help-sec"><b>시련장(연습)</b><p>타이틀의 [시련장]은 기록에 남지 않는 연습 모드입니다. 7×5 가방과 무한 골드, 무료 리롤로 아무 클래스나 골라 3막 기준의 적(보스 포함)과 싸워 보며 빌드를 시험할 수 있습니다. 상단 바에서 상대를 바꿀 수 있습니다.</p></div>
       <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
       <div class="help-sec"><b>모루 강화</b><p>가방 아이템을 눌러 상세를 열면 [강화]가 있습니다. 골드를 내고 아이템을 ＋1~＋3까지 벼릴 수 있고, 무기는 공격력 15%·방어구는 방어도 2·체력 4·물약은 회복 12%가 단계마다 붙습니다. 합성하면 강화 단계는 초기화됩니다.</p></div>
       <div class="help-sec"><b>자동 배치 · 비교</b><p>[자동 배치]는 모든 회전과 자리를 훑어 시너지·피해가 가장 높은 배치로 정리합니다. [↺]로 한 번 되돌릴 수 있고, 상점 상세에는 지금 가방에 넣었을 때의 변화량이 표시됩니다.</p></div>
@@ -2293,14 +2333,15 @@
       if (act) {
         const a = act.dataset.act;
         A.unlock(); A.play('ui');
-        if (a === 'new') { S.run = null; saveRun(); S.daily = false; renderClassSelect(); show('class'); }
+        if (a === 'new') { S.run = null; saveRun(); S.daily = false; S.trial = false; renderClassSelect(); show('class'); }
         else if (a === 'continue') {
           const r = loadRun();
           if (!r) { toast('이어할 기록이 없다', 'warn'); return; }
           if (!r.quests) initQuests(r);
           S.run = r; show('shop'); renderShop();
         }
-        else if (a === 'daily') { S.daily = true; S.asc = 0; renderClassSelect(); show('class'); }
+        else if (a === 'daily') { S.daily = true; S.trial = false; S.asc = 0; renderClassSelect(); show('class'); }
+        else if (a === 'trial') { S.daily = false; S.trial = true; S.asc = 0; renderClassSelect(); show('class'); }
         else if (a === 'codex') { renderCodex('items'); show('codex'); }
         else if (a === 'records') { showRecords(); }
         else if (a === 'ach') { showAchievements(); }
