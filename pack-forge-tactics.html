@@ -719,6 +719,20 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .dmg-row .bar i.magic{background:linear-gradient(90deg,#5b6bd6,#a9dcff)}
 .dmg-row b{width:38px;flex:0 0 auto;text-align:right;color:var(--ivory)}
 
+/* ── 업적 ─────────────────────────────────────── */
+.ach-count{font-size:11px;color:var(--muted);font-weight:500;margin-left:6px}
+.ach-list{display:flex;flex-direction:column;gap:4px;max-height:56dvh;overflow-y:auto}
+.ach{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:5px;border:1px solid rgba(201,162,39,.14);
+  background:rgba(0,0,0,.22);opacity:.55}
+.ach.got{opacity:1;border-color:rgba(240,210,122,.45);background:rgba(255,190,80,.07)}
+.ach-ico{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(201,162,39,.3);color:var(--brass);font-size:13px}
+.ach.got .ach-ico{color:#1a1206;background:linear-gradient(180deg,#e0b647,#a9821c);border-color:#f3da96}
+.ach-txt{flex:1;min-width:0;text-align:left;line-height:1.25}
+.ach-txt b{display:block;font-size:12px;color:var(--ivory)}
+.ach-txt span{font-size:10px;color:var(--dim)}
+.ach-mark{flex:0 0 auto;font-size:12px;color:var(--brass-l)}
+
 </style>
 </head>
 <body>
@@ -745,9 +759,10 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <button class="btn" data-act="daily" id="btn-daily">오늘의 도전</button>
         <button class="btn ghost" data-act="codex">도감</button>
         <button class="btn ghost" data-act="records">기록</button>
+        <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v1.6.0</p>
+      <p class="title-record" style="opacity:.55">v1.7.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -2692,7 +2707,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
     asc: 0, daily: false,
     drag: null
   };
@@ -3388,6 +3403,9 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     if (placed) run.items.push({ uid, id: o.recipe.into, x: placed.x, y: placed.y, rot: placed.rot });
     else run.storage.push({ uid, id: o.recipe.into, rot: 0 });
     run.stats.forged++;
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.forged = (S.meta.stats.forged || 0) + 1;
+    checkAchievements();
     const rel = relicFx(run);
     const forgeHp = RELICS.find(r => r.id === 'anvil');
     if (run.relics.includes('anvil')) { run.hp += 10; }
@@ -3819,6 +3837,9 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     run.hp = Math.max(1, Math.round(side.hp));
     if (!win) { endRun(false); return; }
     run.stats.wins++;
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.wins = (S.meta.stats.wins || 0) + 1;
+    checkAchievements();
     const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold;
     run.gold += gold;
     const heal = Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.2 : 0.35));
@@ -3890,6 +3911,9 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     };
     S.meta.history.unshift(entry);
     S.meta.history = S.meta.history.slice(0, 30);
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.runs = (S.meta.stats.runs || 0) + 1;
+    if (victory) S.meta.stats.victories = (S.meta.stats.victories || 0) + 1;
     if (run.daily) {
       const key = run.dailyKey || dailyKey();
       const score = (victory ? 1000 : 0) + depth * 100 + Math.min(run.act, 3) * 10 + run.wave;
@@ -3898,6 +3922,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       }
     }
     saveMeta();
+    checkAchievements();
     S.run = null;
     saveRun();
     $('#end-title').textContent = victory
@@ -4185,6 +4210,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         else if (a === 'daily') { S.daily = true; S.asc = 0; renderClassSelect(); show('class'); }
         else if (a === 'codex') { renderCodex('items'); show('codex'); }
         else if (a === 'records') { showRecords(); }
+        else if (a === 'ach') { showAchievements(); }
         else if (a === 'title') { S.run = null; renderTitle(); show('title'); }
         else if (a === 'back-title') { show('title'); }
       }
@@ -4307,6 +4333,52 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <span style="flex:1;text-align:left">${r.name}<br><span style="font-size:10.5px;color:#7d6e5c">${r.desc}</span></span></div>`;
     }).join('');
     modal(`<h3>유물</h3>${rows || '<div class="rec-empty">아직 유물이 없다</div>'}
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+  }
+
+  /* ── 업적 ─────────────────────────────────── */
+  const bestDepthOf = m => (m.history || []).reduce((n, e) => Math.max(n, e.depth || 0), 0);
+  const ACHS = [
+    { id: 'first_forge', name: '첫 벼림', desc: '아이템을 처음 합성했다', icon: '⚒', test: m => (m.stats.forged || 0) >= 1 },
+    { id: 'forge10', name: '모루 단골', desc: '합성 10회', icon: '⚒', test: m => (m.stats.forged || 0) >= 10 },
+    { id: 'first_win', name: '첫 승리', desc: '전투에서 처음 이겼다', icon: '⚔', test: m => (m.stats.wins || 0) >= 1 },
+    { id: 'win10', name: '백전노장', desc: '전투 10승', icon: '⚔', test: m => (m.stats.wins || 0) >= 10 },
+    { id: 'run_win', name: '완주', desc: '재의 왕을 쓰러뜨렸다', icon: '♛', test: m => (m.stats.victories || 0) >= 1 },
+    { id: 'codex20', name: '수집가', desc: '아이템 20종 발견', icon: '▣', test: m => Object.keys(m.codex).length >= 20 },
+    { id: 'codex_all', name: '박물관', desc: '모든 아이템 발견', icon: '▣', test: m => Object.keys(m.codex).length >= Object.keys(ITEMS).length },
+    { id: 'recipes_all', name: '연금의 정점', desc: '모든 합성 발견', icon: '⚗', test: m => Object.keys(m.recipes).length >= RECIPES.length },
+    { id: 'abyss3', name: '심연의 발', desc: '심연 3층 도달', icon: '▼', test: m => bestDepthOf(m) >= 3 },
+    { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 3) },
+    { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 5) },
+    { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', test: m => (m.history || []).some(e => e.daily && e.victory) },
+    { id: 'all_class', name: '네 손버릇', desc: '4클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= 4 }
+  ];
+  function checkAchievements() {
+    S.meta.ach = S.meta.ach || {};
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    const newly = [];
+    for (const a of ACHS) {
+      if (S.meta.ach[a.id]) continue;
+      let ok = false;
+      try { ok = a.test(S.meta); } catch (e) {}
+      if (ok) { S.meta.ach[a.id] = Date.now(); newly.push(a); }
+    }
+    if (newly.length) {
+      saveMeta();
+      A.play('forge');
+      newly.forEach((a, i) => setTimeout(() => toast('업적 달성 · <b>' + a.name + '</b>', 'gold'), i * 420));
+    }
+    return newly;
+  }
+  function showAchievements() {
+    const got = S.meta.ach || {};
+    const n = ACHS.filter(a => got[a.id]).length;
+    const rows = ACHS.map(a => `<div class="ach ${got[a.id] ? 'got' : ''}">
+      <span class="ach-ico">${a.icon}</span>
+      <div class="ach-txt"><b>${a.name}</b><span>${a.desc}</span></div>
+      <span class="ach-mark">${got[a.id] ? '✔' : '—'}</span></div>`).join('');
+    modal(`<h3>업적 <span class="ach-count">${n} / ${ACHS.length}</span></h3>
+      <div class="ach-list">${rows}</div>
       <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
   }
 

@@ -15,7 +15,7 @@
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
     asc: 0, daily: false,
     drag: null
   };
@@ -711,6 +711,9 @@
     if (placed) run.items.push({ uid, id: o.recipe.into, x: placed.x, y: placed.y, rot: placed.rot });
     else run.storage.push({ uid, id: o.recipe.into, rot: 0 });
     run.stats.forged++;
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.forged = (S.meta.stats.forged || 0) + 1;
+    checkAchievements();
     const rel = relicFx(run);
     const forgeHp = RELICS.find(r => r.id === 'anvil');
     if (run.relics.includes('anvil')) { run.hp += 10; }
@@ -1142,6 +1145,9 @@
     run.hp = Math.max(1, Math.round(side.hp));
     if (!win) { endRun(false); return; }
     run.stats.wins++;
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.wins = (S.meta.stats.wins || 0) + 1;
+    checkAchievements();
     const gold = 6 + run.wave * 2 + (wave.type === 'boss' ? 10 : wave.type === 'elite' ? 4 : 0) + relicFx(run).gold;
     run.gold += gold;
     const heal = Math.round(maxHpOf(run) * (run.asc >= 5 ? 0.2 : 0.35));
@@ -1213,6 +1219,9 @@
     };
     S.meta.history.unshift(entry);
     S.meta.history = S.meta.history.slice(0, 30);
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    S.meta.stats.runs = (S.meta.stats.runs || 0) + 1;
+    if (victory) S.meta.stats.victories = (S.meta.stats.victories || 0) + 1;
     if (run.daily) {
       const key = run.dailyKey || dailyKey();
       const score = (victory ? 1000 : 0) + depth * 100 + Math.min(run.act, 3) * 10 + run.wave;
@@ -1221,6 +1230,7 @@
       }
     }
     saveMeta();
+    checkAchievements();
     S.run = null;
     saveRun();
     $('#end-title').textContent = victory
@@ -1508,6 +1518,7 @@
         else if (a === 'daily') { S.daily = true; S.asc = 0; renderClassSelect(); show('class'); }
         else if (a === 'codex') { renderCodex('items'); show('codex'); }
         else if (a === 'records') { showRecords(); }
+        else if (a === 'ach') { showAchievements(); }
         else if (a === 'title') { S.run = null; renderTitle(); show('title'); }
         else if (a === 'back-title') { show('title'); }
       }
@@ -1630,6 +1641,52 @@
         <span style="flex:1;text-align:left">${r.name}<br><span style="font-size:10.5px;color:#7d6e5c">${r.desc}</span></span></div>`;
     }).join('');
     modal(`<h3>유물</h3>${rows || '<div class="rec-empty">아직 유물이 없다</div>'}
+      <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
+  }
+
+  /* ── 업적 ─────────────────────────────────── */
+  const bestDepthOf = m => (m.history || []).reduce((n, e) => Math.max(n, e.depth || 0), 0);
+  const ACHS = [
+    { id: 'first_forge', name: '첫 벼림', desc: '아이템을 처음 합성했다', icon: '⚒', test: m => (m.stats.forged || 0) >= 1 },
+    { id: 'forge10', name: '모루 단골', desc: '합성 10회', icon: '⚒', test: m => (m.stats.forged || 0) >= 10 },
+    { id: 'first_win', name: '첫 승리', desc: '전투에서 처음 이겼다', icon: '⚔', test: m => (m.stats.wins || 0) >= 1 },
+    { id: 'win10', name: '백전노장', desc: '전투 10승', icon: '⚔', test: m => (m.stats.wins || 0) >= 10 },
+    { id: 'run_win', name: '완주', desc: '재의 왕을 쓰러뜨렸다', icon: '♛', test: m => (m.stats.victories || 0) >= 1 },
+    { id: 'codex20', name: '수집가', desc: '아이템 20종 발견', icon: '▣', test: m => Object.keys(m.codex).length >= 20 },
+    { id: 'codex_all', name: '박물관', desc: '모든 아이템 발견', icon: '▣', test: m => Object.keys(m.codex).length >= Object.keys(ITEMS).length },
+    { id: 'recipes_all', name: '연금의 정점', desc: '모든 합성 발견', icon: '⚗', test: m => Object.keys(m.recipes).length >= RECIPES.length },
+    { id: 'abyss3', name: '심연의 발', desc: '심연 3층 도달', icon: '▼', test: m => bestDepthOf(m) >= 3 },
+    { id: 'asc3', name: '승천자', desc: '승천 3에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 3) },
+    { id: 'asc5', name: '재의 군주', desc: '승천 5에서 완주', icon: '✦', test: m => (m.history || []).some(e => e.victory && (e.asc || 0) >= 5) },
+    { id: 'daily_win', name: '오늘의 강자', desc: '오늘의 도전 완주', icon: '☀', test: m => (m.history || []).some(e => e.daily && e.victory) },
+    { id: 'all_class', name: '네 손버릇', desc: '4클래스 모두 완주', icon: '❖', test: m => new Set((m.history || []).filter(e => e.victory).map(e => e.cls)).size >= 4 }
+  ];
+  function checkAchievements() {
+    S.meta.ach = S.meta.ach || {};
+    S.meta.stats = S.meta.stats || { forged: 0, wins: 0, victories: 0, runs: 0 };
+    const newly = [];
+    for (const a of ACHS) {
+      if (S.meta.ach[a.id]) continue;
+      let ok = false;
+      try { ok = a.test(S.meta); } catch (e) {}
+      if (ok) { S.meta.ach[a.id] = Date.now(); newly.push(a); }
+    }
+    if (newly.length) {
+      saveMeta();
+      A.play('forge');
+      newly.forEach((a, i) => setTimeout(() => toast('업적 달성 · <b>' + a.name + '</b>', 'gold'), i * 420));
+    }
+    return newly;
+  }
+  function showAchievements() {
+    const got = S.meta.ach || {};
+    const n = ACHS.filter(a => got[a.id]).length;
+    const rows = ACHS.map(a => `<div class="ach ${got[a.id] ? 'got' : ''}">
+      <span class="ach-ico">${a.icon}</span>
+      <div class="ach-txt"><b>${a.name}</b><span>${a.desc}</span></div>
+      <span class="ach-mark">${got[a.id] ? '✔' : '—'}</span></div>`).join('');
+    modal(`<h3>업적 <span class="ach-count">${n} / ${ACHS.length}</span></h3>
+      <div class="ach-list">${rows}</div>
       <div class="btn-row"><button class="btn" data-close>닫기</button></div>`);
   }
 
