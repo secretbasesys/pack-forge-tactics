@@ -733,6 +733,41 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 .ach-txt span{font-size:10px;color:var(--dim)}
 .ach-mark{flex:0 0 auto;font-size:12px;color:var(--brass-l)}
 
+/* ── 설정 · 도움말 · 접근성 ───────────────────── */
+.title-gear{position:absolute;top:12px;right:12px;z-index:5;font-size:15px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;
+  border-bottom:1px solid rgba(201,162,39,.12);font-size:12.5px;color:var(--muted)}
+.set-row.col{flex-direction:column;align-items:stretch;gap:6px}
+.set-switch{min-width:56px;height:28px;border-radius:14px;border:1px solid rgba(201,162,39,.35);
+  color:var(--muted);font-size:11.5px;padding:0 12px;background:rgba(0,0,0,.3)}
+.set-switch.on{background:linear-gradient(180deg,#e0b647,#a9821c);color:#1a1206;border-color:#f3da96;font-weight:700}
+.seg{display:flex;gap:4px}
+.seg-btn{flex:1;height:30px;border-radius:4px;border:1px solid rgba(201,162,39,.28);background:rgba(0,0,0,.3);
+  color:var(--muted);font-size:11.5px}
+.seg-btn.on{background:linear-gradient(180deg,#e0b647,#a9821c);color:#1a1206;border-color:#f3da96;font-weight:700}
+.help-sec{padding:7px 0;border-bottom:1px solid rgba(201,162,39,.1)}
+.help-sec b{font-size:12.5px;color:var(--brass-l)}
+.help-sec p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.55}
+.help-sec p b{font-size:11.5px;color:#ffe6a8}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
+  animation-duration:.001s !important;transition-duration:.05s !important}
+@media(max-height:700px){
+  .class-card{grid-template-columns:64px 1fr;padding:7px}
+  .class-portrait{width:64px;height:76px}
+  .class-info h3{font-size:14px}
+  .class-info .tagline{margin-bottom:2px}
+  .class-info .passive{font-size:10.5px;line-height:1.3}
+  .class-stats{margin-top:3px;font-size:10px}
+  .class-list{gap:7px}
+}
+
+@media(min-width:900px){
+  .class-list{grid-template-columns:repeat(4,1fr);gap:10px;max-width:1100px}
+  .class-card{min-height:0;padding:10px}
+  .class-portrait{width:100%;height:150px}
+  .class-info h3{font-size:16px;margin-top:6px}
+}
+
 </style>
 </head>
 <body>
@@ -742,6 +777,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   <section class="screen title-screen active" id="scr-title">
     <div class="title-bg"></div>
     <div class="title-vignette"></div>
+    <button class="icon-btn title-gear" id="btn-settings" title="설정" aria-label="설정">⚙</button>
     <div class="title-inner">
       <svg class="crest" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <circle cx="32" cy="32" r="29" opacity=".5"/>
@@ -762,7 +798,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         <button class="btn ghost" data-act="ach">업적</button>
       </div>
       <p class="title-foot">가방 하나로 모루의 시련을 통과하라</p>
-      <p class="title-record" style="opacity:.55">v1.7.0</p>
+      <p class="title-record" style="opacity:.55">v1.8.0</p>
       <p class="title-record" id="title-record"></p>
       <p class="title-daily" id="title-daily"></p>
     </div>
@@ -792,6 +828,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       <div class="tb-chip"><span id="tb-bag" class="num">4×4</span></div>
       <button class="tb-chip relic-chip" id="tb-relics" style="display:none">◆ 유물 <b class="num">0</b></button>
       <button class="icon-btn" id="btn-sound" title="소리">♪</button>
+      <button class="icon-btn" id="btn-settings-shop" title="설정" aria-label="설정" style="width:30px;height:30px">⚙</button>
       <div class="tb-round">
         <div class="act" id="tb-act">제1막</div>
         <div class="wave" id="tb-wave">1 / 4 웨이브</div>
@@ -1360,9 +1397,9 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     alchemist: {
       name: '비전 연금술사', art: 'alchemist', tagline: '한 병에 판이 뒤집힌다',
       hp: 135, gold: 14,
-      desc: '물약 효과 +50%, 물약을 쓰면 마나 +3. 마나 2당 마법 피해 +20%. 마나가 피해를 10% 막는다.',
+      desc: '물약 효과 +50%에 물약을 두 번 마신다. 물약마다 마나 +3, 마나 2당 마법 피해 +20%. 마나가 피해를 10% 막는다.',
       passive: 'alchemist',
-      passiveText: '물약 효과 +50% · 물약 사용 시 마나 +3 · 마나 2당 마법 피해 +20% · 피해 10% 감소',
+      passiveText: '물약 2회 충전 · 효과 +50% · 마나 +3 · 마나 2당 마법 피해 +20% · 피해 10% 감소',
       start: ['staff', 'dagger', 'potion_blue', 'potion_red']
     },
     runesmith: {
@@ -1896,6 +1933,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
         uses: s.once ? 1 : Infinity, timer: 0, ready: false, dealt: 0
       };
+      if (run.cls === 'alchemist' && rt.heal > 0) rt.uses = 2;
       if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
         if (rt.heal > 0) { rt.timer = 0; rt.cond = run.cls === 'alchemist' ? 0.72 : 0.62; }
@@ -1931,8 +1969,10 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       side.clsDmgBonus = () => Math.floor(side.block / 4);
     } else if (run.cls === 'alchemist') {
       side.potionMana = 3;
-      side.potionBoost = 1.5;
+      side.potionBoost = 1.6;
       side.takenMul = 0.9;
+      side.mana += 2;
+      side.potionRecharge = 7;
       side.magicMul = () => 1 + Math.floor(side.mana / 2) * 0.2;
     } else if (run.cls === 'assassin') {
       side.critBleed = 2;
@@ -2130,6 +2170,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         this.heal(side, it.heal * (side.potionBoost || 1));
         if (side.potionMana) { side.mana = Math.min(side.manaMax, side.mana + side.potionMana); }
         this.emit({ type: 'potion', side: side.isPlayer ? 'p' : 'e', name: it.name });
+        if (side.potionRecharge && it.uses > 0) it.timer = side.potionRecharge;
       }
       if (it.stun > 0) {
         foe.stunned = Math.max(foe.stunned, it.stun);
@@ -2201,7 +2242,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
   const A = PF.audio;
 
   let raf = 0, running = false, battle = null, speed = 1, onEndCb = null;
-  let paused = false, introTimer = 0;
+  let paused = false, introTimer = 0, fxOn = true;
   let pSide = null, eSide = null, lastTs = 0, acc = 0, chipMapP = {}, chipMapE = {};
   let ended = false;
 
@@ -2474,15 +2515,15 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     for (const ev of events) {
       if (ev.type === 'swing') {
         const isP = ev.side === 'p';
-        if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
+          if (!fxOn) { /* 연출 끔 */ } else if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
         else slash(isP, '#ffb066');
       } else if (ev.type === 'hit') {
         const isP = ev.side === 'p';
         floatText(isP, '-' + ev.amount, ev.crit ? 'crit' : '');
         const a = anchor(isP, 0.5);
         const col = ev.crit ? '#ffe08a' : ev.kind === 'magic' ? '#a99bff' : '#ff9d5c';
-        burst(a.x, a.y, col, ev.crit ? 30 : 16, ev.crit ? 240 : 165, 30);
-        if (ev.crit) { ring(a.x, a.y, 'rgba(255,220,140,.9)', 22); kick(6); }
+        if (fxOn) burst(a.x, a.y, col, ev.crit ? 30 : 16, ev.crit ? 240 : 165, 30);
+        if (ev.crit) { if (fxOn) ring(a.x, a.y, 'rgba(255,220,140,.9)', 22); kick(6); }
         else kick(3.2);
         shake(isP);
         A.play(ev.crit ? 'crit' : 'hit');
@@ -2490,36 +2531,34 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
       } else if (ev.type === 'heal') {
         floatText(ev.side === 'p', '+' + ev.amount, 'heal');
         const a = anchor(ev.side === 'p', 0.55);
-        burst(a.x, a.y, '#9be07a', 10, 60, 70);
+        if (fxOn) burst(a.x, a.y, '#9be07a', 10, 60, 70);
         A.play('heal');
         last = `회복 <b>+${ev.amount}</b>`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
         const a = anchor(ev.side === 'p', 0.45);
-        burst(a.x, a.y, '#8fce4f', 7, 55, 34);
+        if (fxOn) burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
         const a = anchor(ev.side === 'p', 0.5);
-        ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
+        if (fxOn) ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
       } else if (ev.type === 'stun') {
         floatText(ev.side === 'p', '기절', 'status');
         const a = anchor(ev.side === 'p', 0.35);
-        ring(a.x, a.y, 'rgba(255,214,120,.85)', 16);
-        burst(a.x, a.y, '#ffe08a', 8, 60, 50);
+        if (fxOn) { ring(a.x, a.y, 'rgba(255,214,120,.85)', 16); burst(a.x, a.y, '#ffe08a', 8, 60, 50); }
         last = '기절! 잠시 멈춘다';
       } else if (ev.type === 'zap') {
         const a = anchor(ev.side === 'p', 0.5);
-        bolt(a.x, a.y);
+        if (fxOn) bolt(a.x, a.y);
         A.play('zap');
         kick(2.4);
         last = `<b>번개</b> ${ev.amount} 피해`;
       } else if (ev.type === 'enrage') {
         floatText(ev.side === 'p', '격노', 'status');
         const a = anchor(ev.side === 'p', 0.5);
-        ring(a.x, a.y, 'rgba(224,82,74,.95)', 24);
-        burst(a.x, a.y, '#e0524a', 22, 170, 40);
+        if (fxOn) { ring(a.x, a.y, 'rgba(224,82,74,.95)', 24); burst(a.x, a.y, '#e0524a', 22, 170, 40); }
         kick(5);
         last = '<b>격노</b> — 공격이 거칠어졌다';
       } else if (ev.type === 'end') {
@@ -2634,6 +2673,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
       running = true; lastTs = 0; acc = 0;
       cancelAnimationFrame(raf);
+      fxOn = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.fx !== false);
       fxInit();
       fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.bolts.length = 0; fx.made = 0; fx.zaps = 0;
       if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
@@ -2678,6 +2718,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     },
     isPaused() { return paused; },
     setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
+    setFx(v) { fxOn = v !== false; if (!fxOn && fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h); },
     shakeLevel() { return shakeLv; },
     fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length + fx.bolts.length; },
     fxTotal() { return fx.made; },
@@ -2707,7 +2748,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, fx: true, motion: false, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
     asc: 0, daily: false,
     drag: null
   };
@@ -4060,16 +4101,57 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     });
   }
 
+  function showSettings() {
+    const seg = (id, cur) => [0, 1, 2].map(v =>
+      `<button class="seg-btn${cur === v ? ' on' : ''}" data-${id}="${v}">${v === 0 ? '끔' : v === 1 ? '약' : '강'}</button>`).join('');
+    modal(`<h3>설정</h3>
+      <div class="set-row"><span>소리</span><button class="set-switch ${S.meta.sound ? 'on' : ''}" id="set-sound">${S.meta.sound ? '켬' : '끔'}</button></div>
+      <div class="set-row"><span>전투 연출</span><button class="set-switch ${S.meta.fx !== false ? 'on' : ''}" id="set-fx">${S.meta.fx !== false ? '켬' : '끔'}</button></div>
+      <div class="set-row"><span>모션 줄이기</span><button class="set-switch ${S.meta.motion ? 'on' : ''}" id="set-motion">${S.meta.motion ? '켬' : '끔'}</button></div>
+      <div class="set-row col"><span>화면 흔들림</span><div class="seg">${seg('shake', S.meta.shake == null ? 1 : S.meta.shake)}</div></div>
+      <div class="set-row col"><span>전투 배속</span><div class="seg">${[1, 2, 4].map(v =>
+        `<button class="seg-btn${(+S.meta.speed || 1) === v ? ' on' : ''}" data-speed="${v}">${v}×</button>`).join('')}</div></div>
+      <div class="btn-row"><button class="btn" id="set-help">도움말</button><button class="btn primary" data-close>닫기</button></div>`);
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('set-sound', () => { S.meta.sound = !S.meta.sound; A.setEnabled(S.meta.sound); if (S.meta.sound && S.screen === 'shop') A.ambient('shop'); saveMeta(); closeModal(); showSettings(); });
+    on('set-fx', () => { S.meta.fx = S.meta.fx === false; PF.battleView.setFx(S.meta.fx !== false); saveMeta(); closeModal(); showSettings(); });
+    on('set-motion', () => { S.meta.motion = !S.meta.motion; applyMotion(); saveMeta(); closeModal(); showSettings(); });
+    on('set-help', () => { closeModal(); showHelp(); });
+    document.querySelectorAll('[data-shake]').forEach(el => el.onclick = () => {
+      S.meta.shake = +el.dataset.shake; PF.battleView.setShake(S.meta.shake); renderShakeBtn(); saveMeta(); closeModal(); showSettings();
+    });
+    document.querySelectorAll('[data-speed]').forEach(el => el.onclick = () => {
+      S.meta.speed = +el.dataset.speed; saveMeta(); closeModal(); showSettings();
+    });
+  }
+
+  function applyMotion() {
+    document.body.classList.toggle('reduce-motion', !!S.meta.motion);
+  }
+
+  function showHelp() {
+    modal(`<h3>모루의 안내서</h3>
+      <div class="help-sec"><b>가방</b><p>아이템을 탭해 배치하고, 별이 향한 방향에 맞는 태그가 있으면 시너지가 켜집니다. 아이템을 길게 누르면 상세가 뜹니다.</p></div>
+      <div class="help-sec"><b>합성</b><p>인접한 두 재료가 레시피를 만족하면 금빛 선이 이어지고, 오른쪽 아래 <b>합성</b> 단추로 한 번에 합칩니다. 도감의 '합성' 탭에서 계보를 미리 볼 수 있습니다.</p></div>
+      <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
+      <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물을 만날 수 있습니다.</p></div>
+      <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
+      <div class="btn-row"><button class="btn primary" data-close>알겠습니다</button></div>`);
+  }
+
   function maybeTutorial() {
     if (S.meta.tutorial) return;
     S.meta.tutorial = 1;
     saveMeta();
     modal(`<h3>모루에 오신 것을 환영합니다</h3>
       <div class="tut-row"><b>1</b><span>아이템을 눌러 가방에 배치하세요. 끌어다 놓아도 됩니다.</span></div>
-      <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 금빛 선이 이어집니다.</span></div>
-      <div class="tut-row"><b>3</b><span>인접한 재료 두 개로 <b>합성</b>하면 더 강한 장비가 됩니다.</span></div>
-      <div class="tut-row"><b>4</b><span>준비가 끝나면 전투는 자동으로 진행됩니다.</span></div>
-      <div class="btn-row"><button class="btn primary" data-close>가방 열기</button></div>`);
+      <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 길게 누르면 상세가 보입니다.</span></div>
+      <div class="tut-row"><b>3</b><span>인접한 재료는 금빛 선으로 이어집니다. 오른쪽 아래 <b>합성</b> 단추를 누르세요.</span></div>
+      <div class="tut-row"><b>4</b><span>전투는 자동입니다. 결과 화면의 <b>피해 기여</b>로 무엇이 강했는지 확인하세요.</span></div>
+      <div class="tut-row"><b>5</b><span>이기면 3막 보스 뒤에 <b>무한 심연</b>이 열립니다. 승천 난이도도 도전해 보세요.</span></div>
+      <div class="btn-row"><button class="btn" id="tut-help">도움말</button><button class="btn primary" data-close>가방 열기</button></div>`);
+    const th = document.getElementById('tut-help');
+    if (th) th.onclick = () => { closeModal(); showHelp(); };
   }
 
   /* ── 도감 ─────────────────────────────────── */
@@ -4294,6 +4376,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
         A.play('ui');
       };
     });
+    const sg = $('#btn-settings'); if (sg) sg.onclick = () => { A.unlock(); showSettings(); };
+    const sgs = $('#btn-settings-shop'); if (sgs) sgs.onclick = () => { A.unlock(); showSettings(); };
     const pb = $('#btn-pause');
     if (pb) pb.onclick = () => { PF.battleView.pause(); A.play('ui'); };
     const pov = $('#bt-pause');
@@ -4413,6 +4497,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.02
     renderClassSelect();
     renderTitle();
     renderShakeBtn();
+    applyMotion();
+    if (PF.battleView && PF.battleView.setFx) PF.battleView.setFx(S.meta.fx !== false);
     layoutCell();
     const saved = loadRun();
     if (saved) $('#btn-continue').disabled = false;

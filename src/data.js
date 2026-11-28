@@ -402,9 +402,9 @@
     alchemist: {
       name: '비전 연금술사', art: 'alchemist', tagline: '한 병에 판이 뒤집힌다',
       hp: 135, gold: 14,
-      desc: '물약 효과 +50%, 물약을 쓰면 마나 +3. 마나 2당 마법 피해 +20%. 마나가 피해를 10% 막는다.',
+      desc: '물약 효과 +50%에 물약을 두 번 마신다. 물약마다 마나 +3, 마나 2당 마법 피해 +20%. 마나가 피해를 10% 막는다.',
       passive: 'alchemist',
-      passiveText: '물약 효과 +50% · 물약 사용 시 마나 +3 · 마나 2당 마법 피해 +20% · 피해 10% 감소',
+      passiveText: '물약 2회 충전 · 효과 +50% · 마나 +3 · 마나 2당 마법 피해 +20% · 피해 10% 감소',
       start: ['staff', 'dagger', 'potion_blue', 'potion_red']
     },
     runesmith: {

@@ -5,7 +5,7 @@
   const A = PF.audio;
 
   let raf = 0, running = false, battle = null, speed = 1, onEndCb = null;
-  let paused = false, introTimer = 0;
+  let paused = false, introTimer = 0, fxOn = true;
   let pSide = null, eSide = null, lastTs = 0, acc = 0, chipMapP = {}, chipMapE = {};
   let ended = false;
 
@@ -278,15 +278,15 @@
     for (const ev of events) {
       if (ev.type === 'swing') {
         const isP = ev.side === 'p';
-        if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
+          if (!fxOn) { /* 연출 끔 */ } else if (ev.ranged || ev.magic) proj(isP, ev.magic ? '#9a8cff' : '#ffc46b');
         else slash(isP, '#ffb066');
       } else if (ev.type === 'hit') {
         const isP = ev.side === 'p';
         floatText(isP, '-' + ev.amount, ev.crit ? 'crit' : '');
         const a = anchor(isP, 0.5);
         const col = ev.crit ? '#ffe08a' : ev.kind === 'magic' ? '#a99bff' : '#ff9d5c';
-        burst(a.x, a.y, col, ev.crit ? 30 : 16, ev.crit ? 240 : 165, 30);
-        if (ev.crit) { ring(a.x, a.y, 'rgba(255,220,140,.9)', 22); kick(6); }
+        if (fxOn) burst(a.x, a.y, col, ev.crit ? 30 : 16, ev.crit ? 240 : 165, 30);
+        if (ev.crit) { if (fxOn) ring(a.x, a.y, 'rgba(255,220,140,.9)', 22); kick(6); }
         else kick(3.2);
         shake(isP);
         A.play(ev.crit ? 'crit' : 'hit');
@@ -294,36 +294,34 @@
       } else if (ev.type === 'heal') {
         floatText(ev.side === 'p', '+' + ev.amount, 'heal');
         const a = anchor(ev.side === 'p', 0.55);
-        burst(a.x, a.y, '#9be07a', 10, 60, 70);
+        if (fxOn) burst(a.x, a.y, '#9be07a', 10, 60, 70);
         A.play('heal');
         last = `회복 <b>+${ev.amount}</b>`;
       } else if (ev.type === 'status') {
         floatText(ev.side === 'p', '-' + ev.amount, 'status');
         const a = anchor(ev.side === 'p', 0.45);
-        burst(a.x, a.y, '#8fce4f', 7, 55, 34);
+        if (fxOn) burst(a.x, a.y, '#8fce4f', 7, 55, 34);
         last = `상태이상 <b>${ev.amount}</b> 피해`;
       } else if (ev.type === 'dodge') {
         floatText(ev.side === 'p', '회피', 'block');
         const a = anchor(ev.side === 'p', 0.5);
-        ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
+        if (fxOn) ring(a.x, a.y, 'rgba(207,214,221,.7)', 10);
         last = '그림자처럼 흘려보냈다';
       } else if (ev.type === 'stun') {
         floatText(ev.side === 'p', '기절', 'status');
         const a = anchor(ev.side === 'p', 0.35);
-        ring(a.x, a.y, 'rgba(255,214,120,.85)', 16);
-        burst(a.x, a.y, '#ffe08a', 8, 60, 50);
+        if (fxOn) { ring(a.x, a.y, 'rgba(255,214,120,.85)', 16); burst(a.x, a.y, '#ffe08a', 8, 60, 50); }
         last = '기절! 잠시 멈춘다';
       } else if (ev.type === 'zap') {
         const a = anchor(ev.side === 'p', 0.5);
-        bolt(a.x, a.y);
+        if (fxOn) bolt(a.x, a.y);
         A.play('zap');
         kick(2.4);
         last = `<b>번개</b> ${ev.amount} 피해`;
       } else if (ev.type === 'enrage') {
         floatText(ev.side === 'p', '격노', 'status');
         const a = anchor(ev.side === 'p', 0.5);
-        ring(a.x, a.y, 'rgba(224,82,74,.95)', 24);
-        burst(a.x, a.y, '#e0524a', 22, 170, 40);
+        if (fxOn) { ring(a.x, a.y, 'rgba(224,82,74,.95)', 24); burst(a.x, a.y, '#e0524a', 22, 170, 40); }
         kick(5);
         last = '<b>격노</b> — 공격이 거칠어졌다';
       } else if (ev.type === 'end') {
@@ -438,6 +436,7 @@
 
       running = true; lastTs = 0; acc = 0;
       cancelAnimationFrame(raf);
+      fxOn = (PF.ui && PF.ui.S && PF.ui.S.meta && PF.ui.S.meta.fx !== false);
       fxInit();
       fx.parts.length = 0; fx.arcs.length = 0; fx.projs.length = 0; fx.rings.length = 0; fx.bolts.length = 0; fx.made = 0; fx.zaps = 0;
       if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
@@ -482,6 +481,7 @@
     },
     isPaused() { return paused; },
     setShake(v) { shakeLv = v; if (!v && stage()) stage().style.transform = ''; },
+    setFx(v) { fxOn = v !== false; if (!fxOn && fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h); },
     shakeLevel() { return shakeLv; },
     fxCount() { return fx.parts.length + fx.arcs.length + fx.projs.length + fx.rings.length + fx.bolts.length; },
     fxTotal() { return fx.made; },

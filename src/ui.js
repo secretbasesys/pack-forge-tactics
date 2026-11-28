@@ -15,7 +15,7 @@
 
   const S = {
     screen: 'title', run: null, sel: null, cell: 44,
-    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
+    meta: { codex: {}, recipes: {}, history: [], sound: true, shake: 1, speed: 1, fx: true, motion: false, daily: null, ach: {}, stats: { forged: 0, wins: 0, victories: 0, runs: 0 } },
     asc: 0, daily: false,
     drag: null
   };
@@ -1368,16 +1368,57 @@
     });
   }
 
+  function showSettings() {
+    const seg = (id, cur) => [0, 1, 2].map(v =>
+      `<button class="seg-btn${cur === v ? ' on' : ''}" data-${id}="${v}">${v === 0 ? '끔' : v === 1 ? '약' : '강'}</button>`).join('');
+    modal(`<h3>설정</h3>
+      <div class="set-row"><span>소리</span><button class="set-switch ${S.meta.sound ? 'on' : ''}" id="set-sound">${S.meta.sound ? '켬' : '끔'}</button></div>
+      <div class="set-row"><span>전투 연출</span><button class="set-switch ${S.meta.fx !== false ? 'on' : ''}" id="set-fx">${S.meta.fx !== false ? '켬' : '끔'}</button></div>
+      <div class="set-row"><span>모션 줄이기</span><button class="set-switch ${S.meta.motion ? 'on' : ''}" id="set-motion">${S.meta.motion ? '켬' : '끔'}</button></div>
+      <div class="set-row col"><span>화면 흔들림</span><div class="seg">${seg('shake', S.meta.shake == null ? 1 : S.meta.shake)}</div></div>
+      <div class="set-row col"><span>전투 배속</span><div class="seg">${[1, 2, 4].map(v =>
+        `<button class="seg-btn${(+S.meta.speed || 1) === v ? ' on' : ''}" data-speed="${v}">${v}×</button>`).join('')}</div></div>
+      <div class="btn-row"><button class="btn" id="set-help">도움말</button><button class="btn primary" data-close>닫기</button></div>`);
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('set-sound', () => { S.meta.sound = !S.meta.sound; A.setEnabled(S.meta.sound); if (S.meta.sound && S.screen === 'shop') A.ambient('shop'); saveMeta(); closeModal(); showSettings(); });
+    on('set-fx', () => { S.meta.fx = S.meta.fx === false; PF.battleView.setFx(S.meta.fx !== false); saveMeta(); closeModal(); showSettings(); });
+    on('set-motion', () => { S.meta.motion = !S.meta.motion; applyMotion(); saveMeta(); closeModal(); showSettings(); });
+    on('set-help', () => { closeModal(); showHelp(); });
+    document.querySelectorAll('[data-shake]').forEach(el => el.onclick = () => {
+      S.meta.shake = +el.dataset.shake; PF.battleView.setShake(S.meta.shake); renderShakeBtn(); saveMeta(); closeModal(); showSettings();
+    });
+    document.querySelectorAll('[data-speed]').forEach(el => el.onclick = () => {
+      S.meta.speed = +el.dataset.speed; saveMeta(); closeModal(); showSettings();
+    });
+  }
+
+  function applyMotion() {
+    document.body.classList.toggle('reduce-motion', !!S.meta.motion);
+  }
+
+  function showHelp() {
+    modal(`<h3>모루의 안내서</h3>
+      <div class="help-sec"><b>가방</b><p>아이템을 탭해 배치하고, 별이 향한 방향에 맞는 태그가 있으면 시너지가 켜집니다. 아이템을 길게 누르면 상세가 뜹니다.</p></div>
+      <div class="help-sec"><b>합성</b><p>인접한 두 재료가 레시피를 만족하면 금빛 선이 이어지고, 오른쪽 아래 <b>합성</b> 단추로 한 번에 합칩니다. 도감의 '합성' 탭에서 계보를 미리 볼 수 있습니다.</p></div>
+      <div class="help-sec"><b>특수형 아이템</b><p>L자·T자 아이템은 오목한 빈 칸에 다른 아이템을 끼워 넣을 수 있습니다. 회전하면 모양과 별 방향이 함께 돕니다.</p></div>
+      <div class="help-sec"><b>승천과 심연</b><p>승천 0~5는 적이 강해지는 대신 기록이 남습니다. 3막 보스를 넘으면 <b>무한 심연</b>으로 내려가 층마다 더 강한 적과 유물을 만날 수 있습니다.</p></div>
+      <div class="help-sec"><b>오늘의 도전</b><p>날짜 시드로 모두가 같은 상점과 적을 받습니다. 하루 최고 기록이 타이틀에 남습니다.</p></div>
+      <div class="btn-row"><button class="btn primary" data-close>알겠습니다</button></div>`);
+  }
+
   function maybeTutorial() {
     if (S.meta.tutorial) return;
     S.meta.tutorial = 1;
     saveMeta();
     modal(`<h3>모루에 오신 것을 환영합니다</h3>
       <div class="tut-row"><b>1</b><span>아이템을 눌러 가방에 배치하세요. 끌어다 놓아도 됩니다.</span></div>
-      <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 금빛 선이 이어집니다.</span></div>
-      <div class="tut-row"><b>3</b><span>인접한 재료 두 개로 <b>합성</b>하면 더 강한 장비가 됩니다.</span></div>
-      <div class="tut-row"><b>4</b><span>준비가 끝나면 전투는 자동으로 진행됩니다.</span></div>
-      <div class="btn-row"><button class="btn primary" data-close>가방 열기</button></div>`);
+      <div class="tut-row"><b>2</b><span><b>★</b> 방향의 이웃 태그가 맞으면 시너지가 켜집니다. 길게 누르면 상세가 보입니다.</span></div>
+      <div class="tut-row"><b>3</b><span>인접한 재료는 금빛 선으로 이어집니다. 오른쪽 아래 <b>합성</b> 단추를 누르세요.</span></div>
+      <div class="tut-row"><b>4</b><span>전투는 자동입니다. 결과 화면의 <b>피해 기여</b>로 무엇이 강했는지 확인하세요.</span></div>
+      <div class="tut-row"><b>5</b><span>이기면 3막 보스 뒤에 <b>무한 심연</b>이 열립니다. 승천 난이도도 도전해 보세요.</span></div>
+      <div class="btn-row"><button class="btn" id="tut-help">도움말</button><button class="btn primary" data-close>가방 열기</button></div>`);
+    const th = document.getElementById('tut-help');
+    if (th) th.onclick = () => { closeModal(); showHelp(); };
   }
 
   /* ── 도감 ─────────────────────────────────── */
@@ -1602,6 +1643,8 @@
         A.play('ui');
       };
     });
+    const sg = $('#btn-settings'); if (sg) sg.onclick = () => { A.unlock(); showSettings(); };
+    const sgs = $('#btn-settings-shop'); if (sgs) sgs.onclick = () => { A.unlock(); showSettings(); };
     const pb = $('#btn-pause');
     if (pb) pb.onclick = () => { PF.battleView.pause(); A.play('ui'); };
     const pov = $('#bt-pause');
@@ -1721,6 +1764,8 @@
     renderClassSelect();
     renderTitle();
     renderShakeBtn();
+    applyMotion();
+    if (PF.battleView && PF.battleView.setFx) PF.battleView.setFx(S.meta.fx !== false);
     layoutCell();
     const saved = loadRun();
     if (saved) $('#btn-continue').disabled = false;

@@ -64,6 +64,7 @@
         stun: s.stun || 0, speed: 1 + (b.speed || 0),
         uses: s.once ? 1 : Infinity, timer: 0, ready: false, dealt: 0
       };
+      if (run.cls === 'alchemist' && rt.heal > 0) rt.uses = 2;
       if (rt.cd > 0) rt.cd = rt.cd * (1 / rt.speed) * rel.cdMul;
       if (rt.dmg > 0 || rt.heal > 0 || rt.stun > 0) {
         if (rt.heal > 0) { rt.timer = 0; rt.cond = run.cls === 'alchemist' ? 0.72 : 0.62; }
@@ -99,8 +100,10 @@
       side.clsDmgBonus = () => Math.floor(side.block / 4);
     } else if (run.cls === 'alchemist') {
       side.potionMana = 3;
-      side.potionBoost = 1.5;
+      side.potionBoost = 1.6;
       side.takenMul = 0.9;
+      side.mana += 2;
+      side.potionRecharge = 7;
       side.magicMul = () => 1 + Math.floor(side.mana / 2) * 0.2;
     } else if (run.cls === 'assassin') {
       side.critBleed = 2;
@@ -298,6 +301,7 @@
         this.heal(side, it.heal * (side.potionBoost || 1));
         if (side.potionMana) { side.mana = Math.min(side.manaMax, side.mana + side.potionMana); }
         this.emit({ type: 'potion', side: side.isPlayer ? 'p' : 'e', name: it.name });
+        if (side.potionRecharge && it.uses > 0) it.timer = side.potionRecharge;
       }
       if (it.stun > 0) {
         foe.stunned = Math.max(foe.stunned, it.stun);
